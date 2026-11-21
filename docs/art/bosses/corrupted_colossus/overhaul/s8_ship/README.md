@@ -3,6 +3,14 @@
 Script: `python tools/art/bosses/colossus_ship.py`, run after `colossus_s7.py`. Lit previews of every clip, plus the V8
 close up: [../s7_animation/lit/](../s7_animation/lit/).
 
+**Showcase:** [colossus_showcase.gif](colossus_showcase.gif) shows the fight in one take from one camera, made by
+`tools/art/bosses/colossus_showcase.py`:
+- the spawn and roar;
+- the idle, the knuckle-walk and the haymaker;
+- the slam;
+- the overload, with its walk in orange;
+- the collapse.
+
 ## What shipped
 
 **`src/main/models/occultech_corrupted_colossus.bbmodel`:** the final rig.
