@@ -1108,6 +1108,22 @@ final class SelfTest {
                     carrier.getType() + ", invisible " + carrier.isInvisible() + ", bare " + bare);
             }
         }
+        if ("CORRUPTED_COLOSSUS".equals(bossId) && currentFight.usesMythicBody()
+            && plugin.getServer().getPluginManager().isPluginEnabled("BetterModel")
+            && io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.available("occultech_corrupted_colossus")) {
+            LivingEntity carrier = currentFight.bosses().isEmpty() ? null : currentFight.bosses().get(0);
+            if (carrier != null) {
+                check("Corrupted Colossus wears the Wired Brute once, with its hitbox",
+                    io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.count(carrier, "occultech_corrupted_colossus") == 1
+                        && io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.hasHitbox(carrier, "occultech_corrupted_colossus"),
+                    io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.trackerNames(carrier).toString());
+                // an invisible iron golem draws nothing (the 26.2 client skips its cracks when invisible)
+                check("Corrupted Colossus's carrier is an unscaled, invisible iron golem",
+                    carrier instanceof org.bukkit.entity.IronGolem && carrier.isInvisible()
+                        && Math.abs(carrier.getAttribute(org.bukkit.attribute.Attribute.SCALE).getValue() - 1.0) < 0.001,
+                    carrier.getType() + ", invisible " + carrier.isInvisible());
+            }
+        }
         if ("HEARTWOOD_HORROR".equals(bossId) && currentFight.usesMythicBody()
             && plugin.getServer().getPluginManager().isPluginEnabled("BetterModel")
             && io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.available("occultech_heartwood_horror")) {

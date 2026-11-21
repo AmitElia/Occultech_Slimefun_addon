@@ -1,0 +1,202 @@
+{
+ "idle": {
+  "length": 3.2,
+  "loop": "loop",
+  "largest_euler_step": [
+   0.5,
+   "hi_head",
+   0.05
+  ],
+  "largest_true_step": [
+   0.6,
+   "hi_head",
+   1.575
+  ],
+  "lowest_blocks": -0.0,
+  "piston_travel_blocks": {
+   "piston_l0": 0.375,
+   "piston_l1": 0.375,
+   "piston_l2": 0.375,
+   "piston_l3": 0.375,
+   "piston_r0": 0.375,
+   "piston_r1": 0.375,
+   "piston_r2": 0.375,
+   "piston_r3": 0.375
+  }
+ },
+ "walk": {
+  "length": 1.6,
+  "loop": "loop",
+  "largest_euler_step": [
+   5.5,
+   "shin_right",
+   0.8
+  ],
+  "largest_true_step": [
+   5.4,
+   "shin_right",
+   0.8
+  ],
+  "lowest_blocks": -0.0,
+  "piston_travel_blocks": {
+   "piston_l0": 0.375,
+   "piston_l1": 0.375,
+   "piston_l2": 0.375,
+   "piston_l3": 0.375,
+   "piston_r0": 0.375,
+   "piston_r1": 0.375,
+   "piston_r2": 0.375,
+   "piston_r3": 0.375
+  }
+ },
+ "slam": {
+  "length": 2.6,
+  "loop": "once",
+  "largest_euler_step": [
+   55.8,
+   "forearm_left",
+   0.375
+  ],
+  "largest_true_step": [
+   40.9,
+   "forearm_left",
+   0.35
+  ],
+  "lowest_blocks": -0.25,
+  "piston_travel_blocks": {
+   "piston_l0": 0.375,
+   "piston_l1": 0.375,
+   "piston_l2": 0.375,
+   "piston_l3": 0.375,
+   "piston_r0": 0.375,
+   "piston_r1": 0.375,
+   "piston_r2": 0.375,
+   "piston_r3": 0.375
+  }
+ },
+ "smash": {
+  "length": 1.2,
+  "loop": "once",
+  "largest_euler_step": [
+   67.2,
+   "forearm_right",
+   0.45
+  ],
+  "largest_true_step": [
+   71.2,
+   "forearm_right",
+   0.5
+  ],
+  "lowest_blocks": -0.13,
+  "piston_travel_blocks": {
+   "piston_l0": 0.375,
+   "piston_l1": 0.374,
+   "piston_l2": 0.375,
+   "piston_l3": 0.375,
+   "piston_r0": 0.375,
+   "piston_r1": 0.375,
+   "piston_r2": 0.375,
+   "piston_r3": 0.374
+  }
+ },
+ "overload": {
+  "length": 3.2,
+  "loop": "once",
+  "largest_euler_step": [
+   32.5,
+   "forearm_left",
+   0.65
+  ],
+  "largest_true_step": [
+   20.0,
+   "forearm_left",
+   0.55
+  ],
+  "lowest_blocks": -0.25,
+  "piston_travel_blocks": {
+   "piston_l0": 0.375,
+   "piston_l1": 0.375,
+   "piston_l2": 0.375,
+   "piston_l3": 0.375,
+   "piston_r0": 0.375,
+   "piston_r1": 0.375,
+   "piston_r2": 0.375,
+   "piston_r3": 0.375
+  }
+ },
+ "flinch": {
+  "length": 0.45,
+  "loop": "once",
+  "largest_euler_step": [
+   11.1,
+   "hi_head",
+   0.025
+  ],
+  "largest_true_step": [
+   13.6,
+   "hi_head",
+   0.025
+  ],
+  "lowest_blocks": -0.0,
+  "piston_travel_blocks": {
+   "piston_l0": 0.375,
+   "piston_l1": 0.374,
+   "piston_l2": 0.375,
+   "piston_l3": 0.375,
+   "piston_r0": 0.373,
+   "piston_r1": 0.373,
+   "piston_r2": 0.375,
+   "piston_r3": 0.374
+  }
+ },
+ "spawn": {
+  "length": 3.4,
+  "loop": "once",
+  "largest_euler_step": [
+   23.2,
+   "forearm_left",
+   1.725
+  ],
+  "largest_true_step": [
+   15.7,
+   "forearm_left",
+   1.725
+  ],
+  "lowest_blocks": -0.0,
+  "piston_travel_blocks": {
+   "piston_l0": 0.375,
+   "piston_l1": 0.374,
+   "piston_l2": 0.375,
+   "piston_l3": 0.375,
+   "piston_r0": 0.375,
+   "piston_r1": 0.375,
+   "piston_r2": 0.375,
+   "piston_r3": 0.375
+  }
+ },
+ "death": {
+  "length": 3.4,
+  "loop": "hold",
+  "largest_euler_step": [
+   7.9,
+   "arm_right",
+   2.5
+  ],
+  "largest_true_step": [
+   8.7,
+   "arm_left",
+   2.5
+  ],
+  "lowest_blocks": -0.0,
+  "piston_travel_blocks": {
+   "piston_l0": 0.375,
+   "piston_l1": 0.375,
+   "piston_l2": 0.375,
+   "piston_l3": 0.375,
+   "piston_r0": 0.375,
+   "piston_r1": 0.375,
+   "piston_r2": 0.375,
+   "piston_r3": 0.375
+  }
+ }
+}

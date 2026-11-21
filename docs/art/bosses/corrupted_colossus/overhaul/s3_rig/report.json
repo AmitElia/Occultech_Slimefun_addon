@@ -1,0 +1,137 @@
+{
+  "bones_with_cubes": 24,
+  "cubes": 548,
+  "displays": 100,
+  "flicker_pairs": 0,
+  "pivots_to_check": [
+    "glow_eyes",
+    "glow_circuit",
+    "glow_rot",
+    "glow_thigh_left",
+    "glow_thigh_right",
+    "glow_arm_left",
+    "glow_fore_left",
+    "glow_arm_right",
+    "glow_fore_right"
+  ],
+  "tags": {
+    "hi_head": [
+      "hi"
+    ],
+    "glow_eyes": [
+      "glow"
+    ],
+    "glow_circuit": [
+      "glow"
+    ],
+    "glow_rot": [
+      "glow"
+    ],
+    "glow_thigh_left": [
+      "glow"
+    ],
+    "glow_thigh_right": [
+      "glow"
+    ],
+    "glow_arm_left": [
+      "glow"
+    ],
+    "glow_fore_left": [
+      "glow"
+    ],
+    "glow_arm_right": [
+      "glow"
+    ],
+    "glow_fore_right": [
+      "glow"
+    ],
+    "ob_hitbox": [
+      "ob"
+    ]
+  },
+  "unintended_tags": {},
+  "hitbox_blocks": [
+    4.0,
+    5.62,
+    4.62
+  ],
+  "displays_per_bone": {
+    "body": 22,
+    "glow_rot": 9,
+    "arm_left": 7,
+    "thigh_left": 6,
+    "arm_right": 6,
+    "forearm_left": 5,
+    "forearm_right": 5,
+    "thigh_right": 5,
+    "glow_arm_right": 4,
+    "glow_eyes": 3,
+    "fist_left": 3,
+    "shin_left": 3,
+    "fist_right": 3,
+    "shin_right": 3,
+    "glow_thigh_left": 3,
+    "glow_arm_left": 3,
+    "glow_fore_left": 2,
+    "glow_fore_right": 2,
+    "hi_head": 1,
+    "piston": 1,
+    "foot_left": 1,
+    "foot_right": 1,
+    "glow_circuit": 1,
+    "glow_thigh_right": 1
+  },
+  "animations": [
+    "idle",
+    "walk",
+    "rear",
+    "slam",
+    "smash",
+    "overload",
+    "death"
+  ],
+  "nudges": 194,
+  "split": [
+    [
+      "yoke_h",
+      52.0,
+      2
+    ]
+  ],
+  "glow_bones": [
+    "glow_eyes",
+    "glow_circuit",
+    "glow_rot",
+    "glow_thigh_left",
+    "glow_thigh_right",
+    "glow_arm_left",
+    "glow_fore_left",
+    "glow_arm_right",
+    "glow_fore_right"
+  ],
+  "position_keys": {
+    "walk": [
+      "colossus"
+    ],
+    "rear": [
+      "colossus"
+    ],
+    "slam": [
+      "colossus"
+    ],
+    "smash": [
+      "colossus"
+    ],
+    "overload": [
+      "colossus",
+      "piston"
+    ],
+    "death": [
+      "colossus"
+    ]
+  },
+  "longest_cube": [
+    44.0,
+    "ribs_h"
+  ]
+}

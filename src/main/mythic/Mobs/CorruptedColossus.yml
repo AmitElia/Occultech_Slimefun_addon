@@ -1,0 +1,31 @@
+# The Corrupted Colossus's body: the Wired Brute (a knuckle-walking iron golem, the vanilla golem's face, its back
+# torn open on a running V8, an iron mane, glowing redstone cracks) on an invisible iron golem carrier, which draws
+# nothing when invisible (the 26.2 client skips its crack layer then). Occultech steers it, decides every slam and
+# swing, deals all damage (CorruptedColossus.java) and hands out loot. Health is the solo value; Occultech scales it.
+
+OCCULTECH_CORRUPTED_COLOSSUS:
+  Type: IRON_GOLEM
+  Display: '&dCorrupted Colossus'
+  Health: 400
+  Damage: 0
+  Armor: 0
+  Options:
+    # Occultech rebuilds the fight from its saved state; Mythic never restores it
+    Despawn: true
+    PreventOtherDrops: true
+    PreventMobKillDrops: true
+    PreventItemPickup: true
+    MovementSpeed: 0.32
+    KnockbackResistance: 1
+    FollowRange: 48
+    AlwaysShowName: true
+  Drops: []
+  # The carrier stays at normal size; the model is drawn as authored (about 5.6 blocks to the hump). Its ob_hitbox
+  # bone covers the body and arms and passes hits to the carrier. idle and walk play by themselves; the fight starts
+  # every other clip (Skills/CorruptedColossus.yml).
+  Skills:
+  - model{m=occultech_corrupted_colossus} @self ~onSpawn
+  - state{m=occultech_corrupted_colossus;s=spawn} @self ~onSpawn
+  - bodyrotation{mh=35;mnh=-35;rde=0;rdu=3} @self ~onSpawn
+  - skill{s=CORRUPTED_COLOSSUS_STATE_CALM} @self ~onSpawn
+  - skill{s=CORRUPTED_COLOSSUS_DEATH} @self ~onDeath
