@@ -1,0 +1,81 @@
+{
+ "sweep": {
+  "loop_s": 8,
+  "tilt_range": [
+   42.0,
+   64.0
+  ],
+  "inside_20_160": true,
+  "top_speed_deg_per_s": 41,
+  "loop_closes": true,
+  "worst_key_error_deg": 0.04
+ },
+ "circle": {
+  "loop_s": 6,
+  "tilt_range": [
+   50.0,
+   66.0
+  ],
+  "inside_20_160": true,
+  "top_speed_deg_per_s": 39,
+  "loop_closes": true,
+  "worst_key_error_deg": 0.04
+ },
+ "figure8": {
+  "loop_s": 10,
+  "tilt_range": [
+   46.0,
+   98.0
+  ],
+  "inside_20_160": true,
+  "top_speed_deg_per_s": 35,
+  "loop_closes": true,
+  "worst_key_error_deg": 0.05
+ },
+ "scan": {
+  "loop_s": 8,
+  "tilt_range": [
+   37.2,
+   66.8
+  ],
+  "inside_20_160": true,
+  "top_speed_deg_per_s": 164,
+  "loop_closes": true,
+  "worst_key_error_deg": 0.84
+ },
+ "ballyhoo": {
+  "loop_s": 12,
+  "tilt_range": [
+   28.0,
+   152.0
+  ],
+  "inside_20_160": true,
+  "top_speed_deg_per_s": 65,
+  "loop_closes": true,
+  "worst_key_error_deg": 0.09
+ },
+ "drift": {
+  "loop_s": 24,
+  "tilt_range": [
+   42.3,
+   120.3
+  ],
+  "inside_20_160": true,
+  "top_speed_deg_per_s": 27,
+  "loop_closes": true,
+  "worst_key_error_deg": 0.03
+ },
+ "still": {
+  "loop_s": 2,
+  "tilt_range": [
+   90.0,
+   90.0
+  ],
+  "inside_20_160": true,
+  "top_speed_deg_per_s": 0,
+  "loop_closes": true,
+  "worst_key_error_deg": 0.0
+ },
+ "default": "sweep",
+ "key_step_s": 0.1
+}

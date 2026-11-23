@@ -1,0 +1,132 @@
+{
+ "eclipse": {
+  "displays": 59,
+  "atlas": [
+   1024,
+   1024
+  ],
+  "tint_bones": [
+   "glow_brake_fl",
+   "glow_brake_fr",
+   "glow_brake_rl",
+   "glow_brake_rr",
+   "glow_rain",
+   "tyre_fl",
+   "tyre_fr",
+   "tyre_rl",
+   "tyre_rr"
+  ]
+ },
+ "sunset": {
+  "displays": 59,
+  "atlas": [
+   1024,
+   1024
+  ],
+  "tint_bones": [
+   "glow_brake_fl",
+   "glow_brake_fr",
+   "glow_brake_rl",
+   "glow_brake_rr",
+   "glow_rain",
+   "tyre_fl",
+   "tyre_fr",
+   "tyre_rl",
+   "tyre_rr"
+  ]
+ },
+ "arcane": {
+  "displays": 60,
+  "atlas": [
+   1024,
+   1024
+  ],
+  "tint_bones": [
+   "glow_brake_fl",
+   "glow_brake_fr",
+   "glow_brake_rl",
+   "glow_brake_rr",
+   "glow_halo",
+   "glow_rain",
+   "tyre_fl",
+   "tyre_fr",
+   "tyre_rl",
+   "tyre_rr"
+  ]
+ },
+ "tints": {
+  "compound": {
+   "soft": [
+    232,
+    44,
+    44
+   ],
+   "medium": [
+    244,
+    206,
+    44
+   ],
+   "hard": [
+    246,
+    246,
+    246
+   ]
+  },
+  "brake": {
+   "cold": [
+    46,
+    40,
+    44
+   ],
+   "warm": [
+    190,
+    120,
+    90
+   ],
+   "hot": [
+    255,
+    255,
+    255
+   ]
+  },
+  "rain": {
+   "dim": [
+    80,
+    80,
+    80
+   ],
+   "on": [
+    255,
+    255,
+    255
+   ]
+  },
+  "states": {
+   "parked": {
+    "compound": "medium",
+    "brake": "cold",
+    "rain": "dim"
+   },
+   "racing": {
+    "compound": "soft",
+    "brake": "cold",
+    "rain": "on"
+   },
+   "braking": {
+    "compound": "soft",
+    "brake": "hot",
+    "rain": "on"
+   },
+   "cooling": {
+    "compound": "soft",
+    "brake": "warm",
+    "rain": "on"
+   },
+   "hard tyres": {
+    "compound": "hard",
+    "brake": "cold",
+    "rain": "dim"
+   }
+  }
+ }
+}

@@ -131,6 +131,15 @@ public final class MythicBody implements BossBody {
     }
 
     @Override
+    public io.github.amitelia.occultech.boss.Prop wearModel(String modelId, LivingEntity entity,
+                                                           @javax.annotation.Nullable org.bukkit.entity.Player skin) {
+        if (!plugin.getServer().getPluginManager().isPluginEnabled("BetterModel") || !BetterModelVisuals.available(modelId)) {
+            return null;
+        }
+        return BetterModelVisuals.wear(modelId, entity, skin);
+    }
+
+    @Override
     public List<String> extraRewards(String id) {
         return MythicLoot.roll(id, plugin.getLogger());
     }

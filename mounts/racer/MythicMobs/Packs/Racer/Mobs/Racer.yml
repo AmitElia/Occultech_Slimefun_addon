@@ -1,0 +1,138 @@
+# The F1 racers: a pig wearing each car's model (BetterModel racer_mount_<paint job>), made like the Subawu.
+# The skills are in ../Skills/Racer.yml. Spawn: /mm mobs spawn RACER_ECLIPSE (or RACER_SUNSET, RACER_ARCANE)
+# Remove: /mm mobs kill RACER_ECLIPSE (/kill doesn't work: they are invincible)
+
+RACER_ECLIPSE:
+  Type: PIG
+  Display: '&5&lEclipse &7#13'
+  Health: 40
+  Options:
+    Silent: true
+    Invincible: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    PreventRenaming: true
+    PreventLeashing: true
+    PreventTransformation: true
+    PreventKnockback: true
+    # can't be pushed by players or mobs (a pushed car rolled and made its driving sounds)
+    Collidable: false
+    KnockbackResistance: 1
+    # a box 1.62 blocks tall and wide (the pig's 0.9 times 1.8): it can't drive under a one-block gap,
+    # so the driver's head never ends up inside a block. The model is made for this scale: change both
+    Scale: 1.8
+    # the speed ladder's reference (12 blocks a second): the skills set the speed with setspeed{s=..}
+    # (multiples of this), from 5 to 16 blocks a second; RUNGS in tools/art/mounts/racer_ship.py
+    MovementSpeed: 1.0
+  # drives up full blocks by itself (a top-level key, not under Options); the skills lift the car early
+  StepHeight: 1.0
+  AIGoalSelectors:
+  - clear
+  AITargetSelectors:
+  - clear
+  Skills:
+  - model{m=racer_mount_eclipse} @self ~onSpawn
+  - bodyrotation{mh=30;mnh=-30;rde=0;rdu=1} @self ~onSpawn
+  - attributeModifier{attr=JUMP_STRENGTH;op=MULTIPLY_SCALAR_1;amount=-1;name=eclipse_no_jump} @self ~onSpawn
+  - skill{s=RACER_ECLIPSE_SETUP} @self ~onSpawn
+  - skill{s=RACER_ECLIPSE_SETUP} @self ~onLoad
+  - skill{s=RACER_ECLIPSE_PROTECT} @self ~onSpawn
+  - skill{s=RACER_ECLIPSE_PROTECT} @self ~onLoad
+  - skill{s=RACER_ECLIPSE_PROTECT} @self ~onTimer:1200
+  - skill{s=RACER_ECLIPSE_PARKED} @self ~onTimer:1200
+  - skill{s=RACER_ECLIPSE_CLICKED} @trigger ~onInteract
+  - skill{s=RACER_ECLIPSE_TICK} @self ~onTimer:1
+  - skill{s=RACER_ECLIPSE_BLINK} @self ~onTimer:3
+  - skill{s=RACER_ECLIPSE_ENGINE} @self ~onTimer:30
+  - skill{s=RACER_ECLIPSE_EXHAUST} @self ~onTimer:6
+
+RACER_SUNSET:
+  Type: PIG
+  Display: '&d&lSunset &7#21'
+  Health: 40
+  Options:
+    Silent: true
+    Invincible: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    PreventRenaming: true
+    PreventLeashing: true
+    PreventTransformation: true
+    PreventKnockback: true
+    # can't be pushed by players or mobs (a pushed car rolled and made its driving sounds)
+    Collidable: false
+    KnockbackResistance: 1
+    # a box 1.62 blocks tall and wide (the pig's 0.9 times 1.8): it can't drive under a one-block gap,
+    # so the driver's head never ends up inside a block. The model is made for this scale: change both
+    Scale: 1.8
+    # the speed ladder's reference (12 blocks a second): the skills set the speed with setspeed{s=..}
+    # (multiples of this), from 5 to 16 blocks a second; RUNGS in tools/art/mounts/racer_ship.py
+    MovementSpeed: 1.0
+  # drives up full blocks by itself (a top-level key, not under Options); the skills lift the car early
+  StepHeight: 1.0
+  AIGoalSelectors:
+  - clear
+  AITargetSelectors:
+  - clear
+  Skills:
+  - model{m=racer_mount_sunset} @self ~onSpawn
+  - bodyrotation{mh=30;mnh=-30;rde=0;rdu=1} @self ~onSpawn
+  - attributeModifier{attr=JUMP_STRENGTH;op=MULTIPLY_SCALAR_1;amount=-1;name=sunset_no_jump} @self ~onSpawn
+  - skill{s=RACER_SUNSET_SETUP} @self ~onSpawn
+  - skill{s=RACER_SUNSET_SETUP} @self ~onLoad
+  - skill{s=RACER_SUNSET_PROTECT} @self ~onSpawn
+  - skill{s=RACER_SUNSET_PROTECT} @self ~onLoad
+  - skill{s=RACER_SUNSET_PROTECT} @self ~onTimer:1200
+  - skill{s=RACER_SUNSET_PARKED} @self ~onTimer:1200
+  - skill{s=RACER_SUNSET_CLICKED} @trigger ~onInteract
+  - skill{s=RACER_SUNSET_TICK} @self ~onTimer:1
+  - skill{s=RACER_SUNSET_BLINK} @self ~onTimer:3
+  - skill{s=RACER_SUNSET_ENGINE} @self ~onTimer:30
+  - skill{s=RACER_SUNSET_EXHAUST} @self ~onTimer:6
+
+RACER_ARCANE:
+  Type: PIG
+  Display: '&b&lArcane &7#66'
+  Health: 40
+  Options:
+    Silent: true
+    Invincible: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    PreventRenaming: true
+    PreventLeashing: true
+    PreventTransformation: true
+    PreventKnockback: true
+    # can't be pushed by players or mobs (a pushed car rolled and made its driving sounds)
+    Collidable: false
+    KnockbackResistance: 1
+    # a box 1.62 blocks tall and wide (the pig's 0.9 times 1.8): it can't drive under a one-block gap,
+    # so the driver's head never ends up inside a block. The model is made for this scale: change both
+    Scale: 1.8
+    # the speed ladder's reference (12 blocks a second): the skills set the speed with setspeed{s=..}
+    # (multiples of this), from 5 to 16 blocks a second; RUNGS in tools/art/mounts/racer_ship.py
+    MovementSpeed: 1.0
+  # drives up full blocks by itself (a top-level key, not under Options); the skills lift the car early
+  StepHeight: 1.0
+  AIGoalSelectors:
+  - clear
+  AITargetSelectors:
+  - clear
+  Skills:
+  - model{m=racer_mount_arcane} @self ~onSpawn
+  - bodyrotation{mh=30;mnh=-30;rde=0;rdu=1} @self ~onSpawn
+  - attributeModifier{attr=JUMP_STRENGTH;op=MULTIPLY_SCALAR_1;amount=-1;name=arcane_no_jump} @self ~onSpawn
+  - skill{s=RACER_ARCANE_SETUP} @self ~onSpawn
+  - skill{s=RACER_ARCANE_SETUP} @self ~onLoad
+  - skill{s=RACER_ARCANE_PROTECT} @self ~onSpawn
+  - skill{s=RACER_ARCANE_PROTECT} @self ~onLoad
+  - skill{s=RACER_ARCANE_PROTECT} @self ~onTimer:1200
+  - skill{s=RACER_ARCANE_PARKED} @self ~onTimer:1200
+  - skill{s=RACER_ARCANE_CLICKED} @trigger ~onInteract
+  - skill{s=RACER_ARCANE_TICK} @self ~onTimer:1
+  - skill{s=RACER_ARCANE_BLINK} @self ~onTimer:3
+  - skill{s=RACER_ARCANE_ENGINE} @self ~onTimer:30
+  - skill{s=RACER_ARCANE_EXHAUST} @self ~onTimer:6

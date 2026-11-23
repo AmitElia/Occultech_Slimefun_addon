@@ -350,6 +350,34 @@ def main():
                 files[f"assets/{NS}/textures/item/{key}.png.mcmeta"] = {"animation": {"frametime": FRAMETIME}}
         with_models.append(item_id)
 
+    # decor: the lava lamp items (not in recipes.yml; given by /occultech lamp give), item ids LAVA_LAMP_<COLOURWAY>,
+    # icons from tools/art/decor/lava_lamp_ship.py
+    ldir = os.path.join(ART, "decor", "lava_lamp", "s8_ship", "icons")
+    for name in sorted(os.listdir(ldir)) if os.path.isdir(ldir) else []:
+        if not name.endswith(".png"):
+            continue
+        key = name[:-4]
+        img = Image.open(os.path.join(ldir, name)).convert("RGBA")
+        assert img.size == (16, 16), (name, img.size)
+        files[f"assets/{NS}/items/{key}.json"] = plain_definition(key)
+        files[f"assets/{NS}/models/item/{key}.json"] = {"parent": "minecraft:item/generated", "textures": {"layer0": model_ref(key)}}
+        files[f"assets/{NS}/textures/item/{key}.png"] = png_bytes(img)
+        with_models.append(key.upper())
+
+    # decor: the strobe light items (given by /occultech strobe give), item ids STROBE_<LIGHT>, icons from
+    # tools/art/decor/strobe_ship.py
+    sdir = os.path.join(ART, "decor", "strobe", "s8_ship", "icons")
+    for name in sorted(os.listdir(sdir)) if os.path.isdir(sdir) else []:
+        if not name.endswith(".png"):
+            continue
+        key = name[:-4]
+        img = Image.open(os.path.join(sdir, name)).convert("RGBA")
+        assert img.size == (16, 16), (name, img.size)
+        files[f"assets/{NS}/items/{key}.json"] = plain_definition(key)
+        files[f"assets/{NS}/models/item/{key}.json"] = {"parent": "minecraft:item/generated", "textures": {"layer0": model_ref(key)}}
+        files[f"assets/{NS}/textures/item/{key}.png"] = png_bytes(img)
+        with_models.append(key.upper())
+
     # blocks (Session G): each model folder becomes a block model + its textures; the item definition (used by the
     # block's item in the inventory and by the skin display over the placed block) points at that model
     skins = {}

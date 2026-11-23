@@ -1,0 +1,66 @@
+{
+  "bones_with_cubes": 12,
+  "cubes": 900,
+  "displays": 149,
+  "flicker_pairs": 0,
+  "pivots_to_check": [
+    "glow_head",
+    "glow_tail"
+  ],
+  "tags": {
+    "glow_head": [
+      "glow"
+    ],
+    "glow_tail": [
+      "glow"
+    ],
+    "p_seat": [
+      "p"
+    ],
+    "p_seat2": [
+      "p"
+    ],
+    "p_seat3": [
+      "p"
+    ],
+    "p_seat4": [
+      "p"
+    ],
+    "ob_hitbox": [
+      "ob"
+    ]
+  },
+  "unintended_tags": {},
+  "hitbox_blocks": [
+    2.68,
+    1.4,
+    6.81
+  ],
+  "displays_per_bone": {
+    "chassis": 134,
+    "glow_tail": 4,
+    "glow_head": 2,
+    "steering_wheel": 1,
+    "p_seat": 1,
+    "p_seat2": 1,
+    "p_seat3": 1,
+    "p_seat4": 1,
+    "wheel_fl": 1,
+    "wheel_fr": 1,
+    "wheel_rl": 1,
+    "wheel_rr": 1
+  },
+  "animations": [
+    "parked",
+    "full_lock_left",
+    "full_lock_right",
+    "braking",
+    "launch",
+    "roll"
+  ],
+  "displays_before": 534,
+  "tolerance_degrees": 6.0,
+  "largest_turn_change_degrees": 5.93,
+  "flicker_pairs_before": 1206,
+  "nudges": 314
+}

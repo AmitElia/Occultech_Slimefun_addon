@@ -1,0 +1,41 @@
+LAVA_LAMP_T1:
+  Type: COW
+  Display: '&6Lava lamp (lava_lamp_t1)'
+  Health: 20
+  Options:
+    NoAI: true
+    NoGravity: true
+    Silent: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    PreventRenaming: true
+    PreventLeashing: true
+    Collidable: false
+    KnockbackResistance: 1
+  Skills:
+  - skill{s=LAVA_LAMP_T1_PLACE} @self ~onSpawn
+  - skill{s=LAVA_LAMP_T1_SETUP} @self ~onLoad
+  - skill{s=LAVA_LAMP_T1_HURT} @trigger ~onDamaged
+  - skill{s=LAVA_LAMP_T1_CLICKED} @trigger ~onInteract
+
+LAVA_LAMP_T2:
+  Type: COW
+  Display: '&6Lava lamp (lava_lamp_t2)'
+  Health: 20
+  Options:
+    NoAI: true
+    NoGravity: true
+    Silent: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    PreventRenaming: true
+    PreventLeashing: true
+    Collidable: false
+    KnockbackResistance: 1
+  Skills:
+  - skill{s=LAVA_LAMP_T2_PLACE} @self ~onSpawn
+  - skill{s=LAVA_LAMP_T2_SETUP} @self ~onLoad
+  - skill{s=LAVA_LAMP_T2_HURT} @trigger ~onDamaged
+  - skill{s=LAVA_LAMP_T2_CLICKED} @trigger ~onInteract

@@ -1,0 +1,51 @@
+LAVA_LAMP_T1_PLACE:
+  Skills:
+  - teleport @selflocation{centered=true}
+  - delay 1
+  - skill{s=LAVA_LAMP_T1_SETUP}
+LAVA_LAMP_T1_SETUP:
+  Skills:
+  - model{m=lava_lamp_t1;st=false} @self
+  - delay 2
+  - brightness{m=lava_lamp_t1;p=glass;b=15;s=15} @self
+  - setblocktype{type="minecraft:light[level=12]"} @selflocation ?blocktype{t=AIR}
+LAVA_LAMP_T1_CLICKED:
+  Skills:
+  - cancelevent
+LAVA_LAMP_T1_HURT:
+  Skills:
+  - cancelevent
+  - skill{s=LAVA_LAMP_T1_PICKUP}
+LAVA_LAMP_T1_PICKUP:
+  TargetConditions:
+  - isplayer true
+  Skills:
+  - setblocktype{type=AIR} @selflocation ?blocktype{t=LIGHT}
+  - command{c="mm eggs give <target.name> LAVA_LAMP_T1 1"}
+  - remove @self
+
+LAVA_LAMP_T2_PLACE:
+  Skills:
+  - teleport @selflocation{centered=true}
+  - delay 1
+  - skill{s=LAVA_LAMP_T2_SETUP}
+LAVA_LAMP_T2_SETUP:
+  Skills:
+  - model{m=lava_lamp_t2;st=false} @self
+  - delay 2
+  - brightness{m=lava_lamp_t2;p=glass;b=15;s=15} @self
+  - setblocktype{type="minecraft:light[level=12]"} @selflocation ?blocktype{t=AIR}
+LAVA_LAMP_T2_CLICKED:
+  Skills:
+  - cancelevent
+LAVA_LAMP_T2_HURT:
+  Skills:
+  - cancelevent
+  - skill{s=LAVA_LAMP_T2_PICKUP}
+LAVA_LAMP_T2_PICKUP:
+  TargetConditions:
+  - isplayer true
+  Skills:
+  - setblocktype{type=AIR} @selflocation ?blocktype{t=LIGHT}
+  - command{c="mm eggs give <target.name> LAVA_LAMP_T2 1"}
+  - remove @self

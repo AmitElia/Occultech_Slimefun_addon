@@ -86,6 +86,18 @@ public final class OccultechCommand implements TabExecutor {
             io.github.amitelia.occultech.event.RaidCommand.run(plugin.raids(), sender, args);
             return true;
         }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("strobe")) {
+            strobe(sender, args);
+            return true;
+        }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("lamp")) {
+            lamp(sender, args);
+            return true;
+        }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("skinrig")) {
+            skinRig(sender, args);
+            return true;
+        }
         if (args.length == 1 && args[0].equalsIgnoreCase("models")) {
             // where BetterModel puts each boss model relative to its carrier (positions in blocks from the feet)
             if (!plugin.getServer().getPluginManager().isPluginEnabled("BetterModel")) {
@@ -288,7 +300,26 @@ public final class OccultechCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
-            return List.of("selftest", "showcase", "studio", "restock", "inspect", "unlockhalos", "iteminfo", "setslot", "fights", "begin", "kit", "balance", "event", "models");
+            return List.of("selftest", "showcase", "studio", "restock", "inspect", "unlockhalos", "iteminfo", "setslot", "fights", "begin", "kit", "balance", "event", "models", "lamp", "strobe");
+        }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("lamp") || args[0].equalsIgnoreCase("strobe"))) {
+            return List.of("give", "list");
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("strobe") && args[1].equalsIgnoreCase("give")) {
+            return null;   // player names
+        }
+        if (args.length == 4 && args[0].equalsIgnoreCase("strobe") && args[1].equalsIgnoreCase("give")) {
+            List<String> names = new java.util.ArrayList<>(io.github.amitelia.occultech.decor.StrobeRecords.LIGHTS);
+            names.add("all");
+            return names;
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("lamp") && args[1].equalsIgnoreCase("give")) {
+            return null;   // player names
+        }
+        if (args.length == 4 && args[0].equalsIgnoreCase("lamp") && args[1].equalsIgnoreCase("give")) {
+            List<String> names = new java.util.ArrayList<>(io.github.amitelia.occultech.decor.LampRecords.COLOURWAYS);
+            names.add("all");
+            return names;
         }
         if (args.length >= 2 && args[0].equalsIgnoreCase("event")) {
             return io.github.amitelia.occultech.event.RaidCommand.complete(args, plugin.raids().roster());
@@ -306,5 +337,149 @@ public final class OccultechCommand implements TabExecutor {
             return List.of("end", "stats");
         }
         return List.of();
+    }
+
+    /**
+     * {@code /occultech lamp give <player> <colourway|all> [amount]}: lava lamp items; {@code lamp list}: the lamps
+     * drawn now (in loaded chunks).
+     */
+    private void lamp(CommandSender sender, String[] args) {
+        io.github.amitelia.occultech.decor.LavaLamps lamps = plugin.lavaLamps();
+        if (lamps == null) {
+            sender.sendMessage("Lava lamps need BetterModel.");
+            return;
+        }
+        List<String> all = io.github.amitelia.occultech.decor.LampRecords.COLOURWAYS;
+        if (args.length == 2 && args[1].equalsIgnoreCase("list")) {
+            List<String> lines = lamps.summary();
+            sender.sendMessage(lines.isEmpty() ? "No lava lamps in loaded chunks." : "Lava lamps in loaded chunks: " + String.join(", ", lines));
+            return;
+        }
+        if (args.length < 4 || !args[1].equalsIgnoreCase("give")) {
+            sender.sendMessage("Usage: /occultech lamp give <player> <" + String.join("|", all) + "|all> [amount], or /occultech lamp list");
+            return;
+        }
+        org.bukkit.entity.Player target = Bukkit.getPlayerExact(args[2]);
+        if (target == null) {
+            sender.sendMessage("No player " + args[2] + " online.");
+            return;
+        }
+        int amount = 1;
+        if (args.length >= 5) {
+            try {
+                amount = Math.max(1, Math.min(64, Integer.parseInt(args[4])));
+            } catch (NumberFormatException e) {
+                sender.sendMessage("The amount must be a number.");
+                return;
+            }
+        }
+        List<String> colourways = args[3].equalsIgnoreCase("all") ? all : List.of(args[3]);
+        for (String cw : colourways) {
+            if (!io.github.amitelia.occultech.decor.LampRecords.isColourway(cw)) {
+                sender.sendMessage("Unknown colourway " + cw + "; one of " + all + " or all.");
+                return;
+            }
+        }
+        for (String cw : colourways) {
+            target.getInventory().addItem(lamps.item(cw, amount)).values()
+                .forEach(left -> target.getWorld().dropItemNaturally(target.getLocation(), left));
+        }
+        sender.sendMessage("Gave " + target.getName() + " " + amount + " of each: " + String.join(", ", colourways) + ".");
+    }
+
+    /**
+     * {@code /occultech strobe give <player> <light|all> [amount]}: strobe light items; {@code strobe list}: the strobes
+     * drawn now (in loaded chunks).
+     */
+    private void strobe(CommandSender sender, String[] args) {
+        io.github.amitelia.occultech.decor.Strobes strobes = plugin.strobes();
+        if (strobes == null) {
+            sender.sendMessage("Strobe lights need BetterModel.");
+            return;
+        }
+        List<String> all = io.github.amitelia.occultech.decor.StrobeRecords.LIGHTS;
+        if (args.length == 2 && args[1].equalsIgnoreCase("list")) {
+            List<String> lines = strobes.summary();
+            sender.sendMessage(lines.isEmpty() ? "No strobes in loaded chunks." : "Strobes in loaded chunks: " + String.join(", ", lines));
+            return;
+        }
+        if (args.length < 4 || !args[1].equalsIgnoreCase("give")) {
+            sender.sendMessage("Usage: /occultech strobe give <player> <" + String.join("|", all) + "|all> [amount], or /occultech strobe list");
+            return;
+        }
+        org.bukkit.entity.Player target = Bukkit.getPlayerExact(args[2]);
+        if (target == null) {
+            sender.sendMessage("No player " + args[2] + " online.");
+            return;
+        }
+        int amount = 1;
+        if (args.length >= 5) {
+            try {
+                amount = Math.max(1, Math.min(64, Integer.parseInt(args[4])));
+            } catch (NumberFormatException e) {
+                sender.sendMessage("The amount must be a number.");
+                return;
+            }
+        }
+        List<String> lights = args[3].equalsIgnoreCase("all") ? all : List.of(args[3]);
+        for (String light : lights) {
+            if (!io.github.amitelia.occultech.decor.StrobeRecords.isLight(light)) {
+                sender.sendMessage("Unknown light " + light + "; one of " + all + " or all.");
+                return;
+            }
+        }
+        for (String light : lights) {
+            target.getInventory().addItem(strobes.item(light, amount)).values()
+                .forEach(left -> target.getWorld().dropItemNaturally(target.getLocation(), left));
+        }
+        sender.sendMessage("Gave " + target.getName() + " " + amount + " of each: " + String.join(", ", lights) + ".");
+    }
+
+    /** Review models placed by {@code skinrig}, removed by {@code skinrig clear}. */
+    private final List<io.github.amitelia.occultech.boss.Prop> skinRigs = new java.util.ArrayList<>();
+
+    /**
+     * Art review (Doppelganger, session 3): {@code /occultech skinrig [clip] [echo clip] }: the Doppelganger rig 3 blocks
+     * ahead wearing your skin and armor, the echo rig to its left and a reflection rig, also in your skin, to its
+     * right. {@code skinrig clear} removes them.
+     */
+    private void skinRig(CommandSender sender, String[] args) {
+        skinRigs.forEach(io.github.amitelia.occultech.boss.Prop::remove);
+        skinRigs.clear();
+        if (args.length >= 2 && args[1].equalsIgnoreCase("clear")) {
+            sender.sendMessage("Review rigs removed.");
+            return;
+        }
+        if (!(sender instanceof org.bukkit.entity.Player player)) {
+            sender.sendMessage("Only a player can place a skin rig (it wears your skin).");
+            return;
+        }
+        if (!plugin.getServer().getPluginManager().isPluginEnabled("BetterModel")) {
+            sender.sendMessage("BetterModel is not installed.");
+            return;
+        }
+        String clip = args.length >= 2 ? args[1] : "idle";
+        String echoClip = args.length >= 3 ? args[2] : "run";
+        org.bukkit.Location eye = player.getLocation();
+        org.bukkit.util.Vector ahead = eye.getDirection().setY(0).normalize();
+        org.bukkit.util.Vector left = new org.bukkit.util.Vector(ahead.getZ(), 0, -ahead.getX());
+        float facing = eye.getYaw() + 180;
+        String[][] rigs = {{"occultech_doppelganger_rig", clip, "0"}, {"occultech_doppelganger_echo_rig", echoClip, "1"},
+            {"occultech_doppelganger_reflection_rig", "idle", "-1"}};
+        for (String[] rig : rigs) {
+            org.bukkit.Location at = eye.clone().add(ahead.clone().multiply(3)).add(left.clone().multiply(2.2 * Integer.parseInt(rig[2])));
+            at.setYaw(facing);
+            at.setPitch(0F);
+            io.github.amitelia.occultech.boss.Prop prop = rig[0].contains("echo")
+                ? io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.prop(rig[0], at)
+                : io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.profiledProp(rig[0], at, player);
+            if (prop == null) {
+                sender.sendMessage("BetterModel has no model " + rig[0] + " (copy it into plugins/BetterModel/models and /bm reload).");
+                continue;
+            }
+            prop.animate(rig[1]);
+            skinRigs.add(prop);
+            sender.sendMessage("Placed " + rig[0] + " playing " + rig[1] + ".");
+        }
     }
 }

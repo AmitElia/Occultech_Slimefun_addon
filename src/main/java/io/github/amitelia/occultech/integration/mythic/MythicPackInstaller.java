@@ -53,7 +53,18 @@ public final class MythicPackInstaller {
         "occultech_heartwood_horror.bbmodel",
         "occultech_dread_riders_vanguard.bbmodel", "occultech_dread_riders_vanguard_mount.bbmodel",
         "occultech_dread_riders_outrider.bbmodel", "occultech_dread_riders_outrider_mount.bbmodel",
-        "occultech_corrupted_colossus.bbmodel"
+        "occultech_corrupted_colossus.bbmodel",
+        "occultech_doppelganger.bbmodel", "occultech_doppelganger_echo.bbmodel", "occultech_doppelganger_echo_ghost.bbmodel",
+        // decor: the lava lamps (docs/art/decor/lava_lamp), on and off, per colourway
+        "occultech_lava_lamp_classic.bbmodel", "occultech_lava_lamp_classic_off.bbmodel",
+        "occultech_lava_lamp_ember.bbmodel", "occultech_lava_lamp_ember_off.bbmodel",
+        "occultech_lava_lamp_midnight.bbmodel", "occultech_lava_lamp_midnight_off.bbmodel",
+        "occultech_lava_lamp_orchid.bbmodel", "occultech_lava_lamp_orchid_off.bbmodel",
+        "occultech_lava_lamp_lagoon.bbmodel", "occultech_lava_lamp_lagoon_off.bbmodel",
+        "occultech_lava_lamp_frost.bbmodel", "occultech_lava_lamp_frost_off.bbmodel",
+        "occultech_lava_lamp_soul.bbmodel", "occultech_lava_lamp_soul_off.bbmodel",
+        // decor: the strobe light (docs/art/decor/strobe), on a floor and hung; every light colour is a tint
+        "occultech_strobe.bbmodel", "occultech_strobe_ceiling.bbmodel"
     };
     private static final String STAMP = ".occultech-installed.properties";
 

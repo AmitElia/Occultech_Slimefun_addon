@@ -38,6 +38,9 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
     private ServitorService servitors;
     private MinionService minions;
     private DecorationService decorations;
+    @javax.annotation.Nullable
+    private io.github.amitelia.occultech.decor.LavaLamps lavaLamps;
+    private io.github.amitelia.occultech.decor.Strobes strobes;
     private io.github.amitelia.occultech.items.TalismanService talismans;
     private ContentRegistrar registrar;
     private io.github.amitelia.occultech.pack.ResourcePackService resourcePack;
@@ -140,6 +143,27 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
         getServer().getPluginManager().registerEvents(new HeldWeapons(this), this);
         getServer().getPluginManager().registerEvents(new io.github.amitelia.occultech.items.HollowGearListener(this), this);
         getServer().getPluginManager().registerEvents(new io.github.amitelia.occultech.items.CosmeticListener(decorations), this);
+        if (getServer().getPluginManager().isPluginEnabled("BetterModel")) {
+            try {
+                // decor blocks drawn by BetterModel (no MythicMobs needed)
+                lavaLamps = new io.github.amitelia.occultech.decor.LavaLamps(this,
+                    io.github.amitelia.occultech.integration.mythic.BetterModelVisuals::prop, resourcePack::modelFor);
+                getServer().getPluginManager().registerEvents(lavaLamps, this);
+                lavaLamps.start();
+            } catch (LinkageError e) {
+                getLogger().warning("Lava lamps unavailable: " + e);
+                lavaLamps = null;
+            }
+            try {
+                strobes = new io.github.amitelia.occultech.decor.Strobes(this,
+                    io.github.amitelia.occultech.integration.mythic.BetterModelVisuals::prop, resourcePack::modelFor);
+                getServer().getPluginManager().registerEvents(strobes, this);
+                strobes.start();
+            } catch (LinkageError e) {
+                getLogger().warning("Strobes unavailable: " + e);
+                strobes = null;
+            }
+        }
         getCommand("occultech").setExecutor(new OccultechCommand(this));
         io.github.amitelia.occultech.debug.OccultechCommand.startShowcaseLoop(this);
 
@@ -166,6 +190,12 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
         }
         if (decorations != null) {
             decorations.shutdown();
+        }
+        if (lavaLamps != null) {
+            lavaLamps.shutdown();
+        }
+        if (strobes != null) {
+            strobes.shutdown();
         }
         if (talismans != null) {
             talismans.shutdown();
@@ -215,6 +245,18 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
     }
 
     @Nonnull
+    /** The lava lamps, or null without BetterModel. */
+    @javax.annotation.Nullable
+    public io.github.amitelia.occultech.decor.LavaLamps lavaLamps() {
+        return lavaLamps;
+    }
+
+    /** The strobe lights, or null without BetterModel. */
+    @javax.annotation.Nullable
+    public io.github.amitelia.occultech.decor.Strobes strobes() {
+        return strobes;
+    }
+
     public DecorationService decorations() {
         return decorations;
     }

@@ -1,0 +1,183 @@
+{
+  "cubes": 72,
+  "bones": 6,
+  "displays": 6,
+  "texels_per_block": 48,
+  "atlas": [
+    256,
+    256
+  ],
+  "rows_used": 184,
+  "islands": 404,
+  "faces_buried_and_left_out": 16,
+  "casing_fill": 0.47,
+  "worst_stretch": "17% (bar north)",
+  "half_clear_texels_outside_the_beam": 0,
+  "neighbours_too_close_in_value": [],
+  "beam_against_the_room": {
+    "white": {
+      "night (L* 5)": {
+        "at_lens_apart": 65,
+        "readable_blocks": 3.8
+      },
+      "dark room (L* 20)": {
+        "at_lens_apart": 54,
+        "readable_blocks": 3.5
+      },
+      "mid (L* 45)": {
+        "at_lens_apart": 36,
+        "readable_blocks": 2.6
+      },
+      "daylight (L* 70)": {
+        "at_lens_apart": 20,
+        "readable_blocks": 0.8
+      }
+    },
+    "red": {
+      "night (L* 5)": {
+        "at_lens_apart": 33,
+        "readable_blocks": 2.2
+      },
+      "dark room (L* 20)": {
+        "at_lens_apart": 22,
+        "readable_blocks": 0.9
+      },
+      "mid (L* 45)": {
+        "at_lens_apart": 4,
+        "readable_blocks": 0.0
+      },
+      "daylight (L* 70)": {
+        "at_lens_apart": 13,
+        "readable_blocks": 0.0
+      }
+    },
+    "green": {
+      "night (L* 5)": {
+        "at_lens_apart": 56,
+        "readable_blocks": 3.6
+      },
+      "dark room (L* 20)": {
+        "at_lens_apart": 45,
+        "readable_blocks": 3.0
+      },
+      "mid (L* 45)": {
+        "at_lens_apart": 28,
+        "readable_blocks": 1.7
+      },
+      "daylight (L* 70)": {
+        "at_lens_apart": 10,
+        "readable_blocks": 0.0
+      }
+    },
+    "blue": {
+      "night (L* 5)": {
+        "at_lens_apart": 28,
+        "readable_blocks": 1.8
+      },
+      "dark room (L* 20)": {
+        "at_lens_apart": 17,
+        "readable_blocks": 0.4
+      },
+      "mid (L* 45)": {
+        "at_lens_apart": 0,
+        "readable_blocks": 0.0
+      },
+      "daylight (L* 70)": {
+        "at_lens_apart": 16,
+        "readable_blocks": 0.3
+      }
+    },
+    "magenta": {
+      "night (L* 5)": {
+        "at_lens_apart": 39,
+        "readable_blocks": 2.6
+      },
+      "dark room (L* 20)": {
+        "at_lens_apart": 27,
+        "readable_blocks": 1.6
+      },
+      "mid (L* 45)": {
+        "at_lens_apart": 9,
+        "readable_blocks": 0.0
+      },
+      "daylight (L* 70)": {
+        "at_lens_apart": 7,
+        "readable_blocks": 0.0
+      }
+    },
+    "amber": {
+      "night (L* 5)": {
+        "at_lens_apart": 49,
+        "readable_blocks": 3.3
+      },
+      "dark room (L* 20)": {
+        "at_lens_apart": 38,
+        "readable_blocks": 2.7
+      },
+      "mid (L* 45)": {
+        "at_lens_apart": 21,
+        "readable_blocks": 1.0
+      },
+      "daylight (L* 70)": {
+        "at_lens_apart": 4,
+        "readable_blocks": 0.0
+      }
+    }
+  },
+  "zones": {
+    "casing": [
+      [
+        34,
+        34,
+        40
+      ],
+      13,
+      5
+    ],
+    "casing_hi": [
+      [
+        72,
+        72,
+        82
+      ],
+      31,
+      24
+    ],
+    "trim": [
+      [
+        124,
+        124,
+        136
+      ],
+      52,
+      22
+    ],
+    "chrome": [
+      [
+        204,
+        208,
+        216
+      ],
+      83,
+      14
+    ],
+    "screen": [
+      [
+        80,
+        220,
+        255
+      ],
+      82,
+      1
+    ],
+    "lens": [
+      [
+        240,
+        248,
+        255
+      ],
+      97,
+      4
+    ]
+  }
+}

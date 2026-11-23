@@ -1,0 +1,93 @@
+{
+  "cubes": 141,
+  "bones": 8,
+  "displays": 8,
+  "texels_per_block": 48,
+  "atlas": [
+    256,
+    128
+  ],
+  "rows_used": 128,
+  "islands": 846,
+  "faces_buried_and_left_out": 0,
+  "fill": 0.42,
+  "worst_stretch": "13% (cap_0_s-1_1 north)",
+  "half_clear_texels": 16376,
+  "of_which_glass_at_most": 16376,
+  "neighbours_too_close_in_value": [],
+  "wax_against_the_room_through_glass": {
+    "wall L30": {
+      "wax_through_glass": 67,
+      "room_through_glass": 71,
+      "apart": 4
+    },
+    "wall L50": {
+      "wax_through_glass": 67,
+      "room_through_glass": 77,
+      "apart": 10
+    },
+    "wall L70": {
+      "wax_through_glass": 67,
+      "room_through_glass": 83,
+      "apart": 16
+    }
+  },
+  "zones": {
+    "shell": [
+      [
+        214,
+        150,
+        104
+      ],
+      67,
+      40
+    ],
+    "ring": [
+      [
+        124,
+        70,
+        42
+      ],
+      36,
+      2
+    ],
+    "lid": [
+      [
+        96,
+        54,
+        32
+      ],
+      27,
+      1
+    ],
+    "glass": [
+      [
+        250,
+        222,
+        120,
+        110
+      ],
+      89,
+      12
+    ],
+    "glass_edge": [
+      [
+        252,
+        236,
+        170,
+        110
+      ],
+      93,
+      56
+    ],
+    "wax": [
+      [
+        240,
+        64,
+        30
+      ],
+      54,
+      30
+    ]
+  }
+}

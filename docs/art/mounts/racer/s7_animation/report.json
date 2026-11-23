@@ -1,0 +1,39 @@
+{
+ "speed_blocks_per_second": 10.472,
+ "roll_seconds": 0.3,
+ "movement_speed_at_12_per_point": 0.873,
+ "clips": {
+  "park": {
+   "length": 0.1,
+   "loop": "loop"
+  },
+  "drive": {
+   "length": 0.3,
+   "loop": "loop"
+  },
+  "steer_left": {
+   "length": 0.2,
+   "loop": "hold"
+  },
+  "steer_right": {
+   "length": 0.2,
+   "loop": "hold"
+  },
+  "drs_open": {
+   "length": 0.25,
+   "loop": "hold"
+  },
+  "drs_close": {
+   "length": 0.25,
+   "loop": "hold"
+  },
+  "brake": {
+   "length": 0.15,
+   "loop": "hold"
+  },
+  "launch": {
+   "length": 0.6,
+   "loop": "once"
+  }
+ }
+}

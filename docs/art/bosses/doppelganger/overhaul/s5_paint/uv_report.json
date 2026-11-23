@@ -1,0 +1,135 @@
+{
+  "occultech_doppelganger_rig": {
+    "cubes": 36,
+    "atlas": [
+      128,
+      128
+    ],
+    "prop_rows_used": 44,
+    "half_clear_texels": 0,
+    "layout": "blank"
+  },
+  "occultech_doppelganger_echo_rig": {
+    "cubes": 23,
+    "atlas": [
+      128,
+      128
+    ],
+    "prop_rows_used": 12,
+    "half_clear_texels": 0,
+    "layout": "ink"
+  },
+  "occultech_doppelganger_reflection_rig": {
+    "cubes": 12,
+    "atlas": [
+      128,
+      128
+    ],
+    "prop_rows_used": 0,
+    "half_clear_texels": 0,
+    "layout": "glass"
+  },
+  "neighbours_too_close_in_value": [
+    "ink/ink_tatter: 5",
+    "ink/ink_hi: 9",
+    "ink/drip: 6"
+  ],
+  "zones": {
+    "blank": [
+      [
+        150,
+        146,
+        162
+      ],
+      61
+    ],
+    "blank_face": [
+      [
+        196,
+        192,
+        204
+      ],
+      78
+    ],
+    "blank_seam": [
+      [
+        98,
+        92,
+        112
+      ],
+      40
+    ],
+    "ink": [
+      [
+        30,
+        24,
+        40
+      ],
+      10
+    ],
+    "ink_hi": [
+      [
+        52,
+        40,
+        70
+      ],
+      19
+    ],
+    "ink_eye": [
+      [
+        204,
+        120,
+        255
+      ],
+      65
+    ],
+    "ink_tatter": [
+      [
+        44,
+        32,
+        62
+      ],
+      15
+    ],
+    "drip": [
+      [
+        14,
+        10,
+        20
+      ],
+      3
+    ],
+    "glass": [
+      [
+        206,
+        236,
+        246
+      ],
+      92
+    ],
+    "glass_rim": [
+      [
+        240,
+        252,
+        255
+      ],
+      98
+    ],
+    "strand": [
+      [
+        236,
+        220,
+        255
+      ],
+      90
+    ],
+    "shard": [
+      [
+        184,
+        202,
+        218
+      ],
+      80
+    ]
+  }
+}

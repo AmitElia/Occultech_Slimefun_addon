@@ -21,4 +21,16 @@ public interface Prop {
 
     /** Called every fight step: shows the model to players who have come near since it appeared. */
     default void refresh() {}
+
+    /** Tints every bone of the model (a whole-model fade, an afterimage dimming). */
+    default void tintAll(int rgb) {}
+
+    /** Draws the model at a fixed light level (0-15 each) whatever the light where it stands; -1, -1 goes back. */
+    default void brightness(int block, int sky) {}
+
+    /** Draws the named bones (tag prefix dropped) at a fixed light level, e.g. a lamp's glass lit from inside. */
+    default void brightness(int block, int sky, String... parts) {}
+
+    /** The model's glowing outline, in {@code rgb}. */
+    default void glow(boolean on, int rgb) {}
 }

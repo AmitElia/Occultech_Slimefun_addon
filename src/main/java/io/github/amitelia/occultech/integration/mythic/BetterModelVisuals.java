@@ -24,7 +24,24 @@ public final class BetterModelVisuals {
         if (renderer == null) {
             return null;
         }
-        DummyTracker tracker = renderer.create(BukkitAdapter.adapt(at));
+        return wrap(renderer.create(BukkitAdapter.adapt(at)), at);
+    }
+
+    /**
+     * A model standing on {@code at} wearing {@code skin}'s skin and armor: BetterModel's player-limb bones draw them
+     * from the profile (live, so it follows the player's armor). Null if BetterModel has no such model.
+     */
+    public static io.github.amitelia.occultech.boss.Prop profiledProp(String modelId, org.bukkit.Location at,
+                                                                      org.bukkit.entity.Player skin) {
+        var renderer = BetterModel.model(modelId).orElse(null);
+        if (renderer == null) {
+            return null;
+        }
+        return wrap(renderer.create(BukkitAdapter.adapt(at),
+            kr.toxicity.model.api.profile.ModelProfile.of(BukkitAdapter.adapt(skin))), at);
+    }
+
+    private static io.github.amitelia.occultech.boss.Prop wrap(DummyTracker tracker, org.bukkit.Location at) {
         Runnable show = () -> {
             for (org.bukkit.entity.Player player : at.getWorld().getPlayers()) {
                 if (player.getLocation().distanceSquared(at) < PROP_VIEW * PROP_VIEW && !tracker.isSpawned(player.getUniqueId())) {
@@ -33,6 +50,11 @@ public final class BetterModelVisuals {
             }
         };
         show.run();
+        return wrap(tracker, show);
+    }
+
+    /** A Prop over any tracker; {@code show} brings it to players who came near since (props at a location only). */
+    private static io.github.amitelia.occultech.boss.Prop wrap(kr.toxicity.model.api.tracker.Tracker tracker, Runnable show) {
         return new io.github.amitelia.occultech.boss.Prop() {
             @Override
             public void refresh() {
@@ -71,12 +93,69 @@ public final class BetterModelVisuals {
             }
 
             @Override
+            public void tintAll(int rgb) {
+                if (!tracker.isClosed()) {
+                    tracker.update(TrackerUpdateAction.tint(rgb));
+                }
+            }
+
+            @Override
+            public void brightness(int block, int sky) {
+                if (!tracker.isClosed()) {
+                    tracker.update(TrackerUpdateAction.brightness(block, sky));
+                }
+            }
+
+            @Override
+            public void brightness(int block, int sky, String... parts) {
+                java.util.List<String> names = java.util.List.of(parts);
+                if (!tracker.isClosed()) {
+                    tracker.update(TrackerUpdateAction.brightness(block, sky), bone -> names.contains(bone.name().name()));
+                }
+            }
+
+            @Override
+            public void glow(boolean on, int rgb) {
+                if (!tracker.isClosed()) {
+                    tracker.update(TrackerUpdateAction.composite(TrackerUpdateAction.glow(on), TrackerUpdateAction.glowColor(rgb)));
+                }
+            }
+
+            @Override
             public void remove() {
                 if (!tracker.isClosed()) {
                     tracker.close();
                 }
             }
         };
+    }
+
+    /** Whose skin a carrier's model was drawn in (by carrier), so its corpse keeps the same face. */
+    private static final java.util.Map<java.util.UUID, java.util.UUID> SKINS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Puts {@code modelId} on {@code entity}, replacing any copy of it already there, and hides the entity. With
+     * {@code skin}, the model's player-limb bones draw that player's skin and armor (read live from the player). Needs
+     * BetterModel's {@code module.player-animation} for the skin limbs.
+     */
+    public static io.github.amitelia.occultech.boss.Prop wear(String modelId, Entity entity,
+                                                               @javax.annotation.Nullable org.bukkit.entity.Player skin) {
+        var renderer = BetterModel.model(modelId).orElse(null);
+        if (renderer == null) {
+            return null;
+        }
+        BetterModel.registry(entity.getUniqueId()).ifPresent(registry -> registry.trackers().stream()
+            .filter(tracker -> tracker.renderer().name().equals(modelId)).toList().forEach(kr.toxicity.model.api.tracker.Tracker::close));
+        kr.toxicity.model.api.tracker.EntityTracker tracker = skin == null
+            ? renderer.create(BukkitAdapter.adapt(entity))
+            : renderer.create(BukkitAdapter.adapt(entity), kr.toxicity.model.api.profile.ModelProfile.of(BukkitAdapter.adapt(skin)).asUncompleted());
+        if (skin != null) {
+            SKINS.put(entity.getUniqueId(), skin.getUniqueId());
+        } else {
+            SKINS.remove(entity.getUniqueId());
+        }
+        entity.setInvisible(true);
+        return wrap(tracker, () -> { });
     }
 
     /** How long a corpse stays: the longest death clip (2.8 s) and a moment lying still. */
@@ -92,7 +171,10 @@ public final class BetterModelVisuals {
         org.bukkit.Location at = dead.getLocation();
         at.setYaw(dead instanceof org.bukkit.entity.LivingEntity living ? living.getBodyYaw() : at.getYaw());
         at.setPitch(0F);
-        io.github.amitelia.occultech.boss.Prop corpse = prop(modelId, at);
+        // a model drawn in a player's skin keeps that face in death, if the player is still here
+        java.util.UUID skinId = SKINS.remove(dead.getUniqueId());
+        org.bukkit.entity.Player skin = skinId == null ? null : org.bukkit.Bukkit.getPlayer(skinId);
+        io.github.amitelia.occultech.boss.Prop corpse = skin != null ? profiledProp(modelId, at, skin) : prop(modelId, at);
         if (corpse == null) {
             return null;
         }

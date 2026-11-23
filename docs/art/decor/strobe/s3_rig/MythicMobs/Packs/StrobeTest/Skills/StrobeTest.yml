@@ -1,0 +1,439 @@
+STROBE_T1_PLACE:
+  Skills:
+  - teleport @selflocation{centered=true}
+  - delay 1
+  - skill{s=STROBE_T1_SETUP}
+STROBE_T1_SETUP:
+  Skills:
+  - model{m=strobe_t1;st=false} @self
+STROBE_T1_DEMO:
+  Cooldown: 12
+  Skills:
+  - cancelevent
+  - tint{m=strobe_t1;p=glow_beam;color=FF3030} @self
+  - tint{m=strobe_t1;p=glow_lens;color=FF3030} @self
+  - delay 40
+  - tint{m=strobe_t1;p=glow_beam;color=30FF60} @self
+  - tint{m=strobe_t1;p=glow_lens;color=30FF60} @self
+  - delay 40
+  - tint{m=strobe_t1;p=glow_beam;color=3060FF} @self
+  - tint{m=strobe_t1;p=glow_lens;color=3060FF} @self
+  - delay 40
+  - tint{m=strobe_t1;p=glow_beam;color=FF40FF} @self
+  - tint{m=strobe_t1;p=glow_lens;color=FF40FF} @self
+  - delay 40
+  - tint{m=strobe_t1;p=glow_beam;color=FFB030} @self
+  - tint{m=strobe_t1;p=glow_lens;color=FFB030} @self
+  - delay 40
+  - tint{m=strobe_t1;p=glow_beam;color=FFFFFF} @self
+  - tint{m=strobe_t1;p=glow_lens;color=FFFFFF} @self
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=true} @self
+STROBE_T1_HURT:
+  Skills:
+  - cancelevent
+  - remove @self
+
+STROBE_T1_CEILING_PLACE:
+  Skills:
+  - teleport @selflocation{centered=true}
+  - delay 1
+  - skill{s=STROBE_T1_CEILING_SETUP}
+STROBE_T1_CEILING_SETUP:
+  Skills:
+  - model{m=strobe_t1_ceiling;st=false} @self
+STROBE_T1_CEILING_DEMO:
+  Cooldown: 12
+  Skills:
+  - cancelevent
+  - tint{m=strobe_t1_ceiling;p=glow_beam;color=FF3030} @self
+  - tint{m=strobe_t1_ceiling;p=glow_lens;color=FF3030} @self
+  - delay 40
+  - tint{m=strobe_t1_ceiling;p=glow_beam;color=30FF60} @self
+  - tint{m=strobe_t1_ceiling;p=glow_lens;color=30FF60} @self
+  - delay 40
+  - tint{m=strobe_t1_ceiling;p=glow_beam;color=3060FF} @self
+  - tint{m=strobe_t1_ceiling;p=glow_lens;color=3060FF} @self
+  - delay 40
+  - tint{m=strobe_t1_ceiling;p=glow_beam;color=FF40FF} @self
+  - tint{m=strobe_t1_ceiling;p=glow_lens;color=FF40FF} @self
+  - delay 40
+  - tint{m=strobe_t1_ceiling;p=glow_beam;color=FFB030} @self
+  - tint{m=strobe_t1_ceiling;p=glow_lens;color=FFB030} @self
+  - delay 40
+  - tint{m=strobe_t1_ceiling;p=glow_beam;color=FFFFFF} @self
+  - tint{m=strobe_t1_ceiling;p=glow_lens;color=FFFFFF} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t1_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1_ceiling;p=glow_lens;visible=true} @self
+STROBE_T1_CEILING_HURT:
+  Skills:
+  - cancelevent
+  - remove @self
+
+STROBE_DIAG_LONG_PLACE:
+  Skills:
+  - teleport @selflocation{centered=true}
+  - delay 1
+  - skill{s=STROBE_DIAG_LONG_SETUP}
+STROBE_DIAG_LONG_SETUP:
+  Skills:
+  - model{m=strobe_diag_long;st=false} @self
+STROBE_DIAG_LONG_DEMO:
+  Cooldown: 12
+  Skills:
+  - cancelevent
+  - tint{m=strobe_diag_long;p=glow_beam;color=FF3030} @self
+  - tint{m=strobe_diag_long;p=glow_lens;color=FF3030} @self
+  - delay 40
+  - tint{m=strobe_diag_long;p=glow_beam;color=30FF60} @self
+  - tint{m=strobe_diag_long;p=glow_lens;color=30FF60} @self
+  - delay 40
+  - tint{m=strobe_diag_long;p=glow_beam;color=3060FF} @self
+  - tint{m=strobe_diag_long;p=glow_lens;color=3060FF} @self
+  - delay 40
+  - tint{m=strobe_diag_long;p=glow_beam;color=FF40FF} @self
+  - tint{m=strobe_diag_long;p=glow_lens;color=FF40FF} @self
+  - delay 40
+  - tint{m=strobe_diag_long;p=glow_beam;color=FFB030} @self
+  - tint{m=strobe_diag_long;p=glow_lens;color=FFB030} @self
+  - delay 40
+  - tint{m=strobe_diag_long;p=glow_beam;color=FFFFFF} @self
+  - tint{m=strobe_diag_long;p=glow_lens;color=FFFFFF} @self
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_long;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_long;p=glow_lens;visible=true} @self
+STROBE_DIAG_LONG_HURT:
+  Skills:
+  - cancelevent
+  - remove @self
+
+STROBE_DIAG_SHORT_PLACE:
+  Skills:
+  - teleport @selflocation{centered=true}
+  - delay 1
+  - skill{s=STROBE_DIAG_SHORT_SETUP}
+STROBE_DIAG_SHORT_SETUP:
+  Skills:
+  - model{m=strobe_diag_short;st=false} @self
+STROBE_DIAG_SHORT_DEMO:
+  Cooldown: 12
+  Skills:
+  - cancelevent
+  - tint{m=strobe_diag_short;p=glow_beam;color=FF3030} @self
+  - tint{m=strobe_diag_short;p=glow_lens;color=FF3030} @self
+  - delay 40
+  - tint{m=strobe_diag_short;p=glow_beam;color=30FF60} @self
+  - tint{m=strobe_diag_short;p=glow_lens;color=30FF60} @self
+  - delay 40
+  - tint{m=strobe_diag_short;p=glow_beam;color=3060FF} @self
+  - tint{m=strobe_diag_short;p=glow_lens;color=3060FF} @self
+  - delay 40
+  - tint{m=strobe_diag_short;p=glow_beam;color=FF40FF} @self
+  - tint{m=strobe_diag_short;p=glow_lens;color=FF40FF} @self
+  - delay 40
+  - tint{m=strobe_diag_short;p=glow_beam;color=FFB030} @self
+  - tint{m=strobe_diag_short;p=glow_lens;color=FFB030} @self
+  - delay 40
+  - tint{m=strobe_diag_short;p=glow_beam;color=FFFFFF} @self
+  - tint{m=strobe_diag_short;p=glow_lens;color=FFFFFF} @self
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_diag_short;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_diag_short;p=glow_lens;visible=true} @self
+STROBE_DIAG_SHORT_HURT:
+  Skills:
+  - cancelevent
+  - remove @self
+
+STROBE_T2_PLACE:
+  Skills:
+  - teleport @selflocation{centered=true}
+  - delay 1
+  - skill{s=STROBE_T2_SETUP}
+STROBE_T2_SETUP:
+  Skills:
+  - model{m=strobe_t2;st=false} @self
+STROBE_T2_DEMO:
+  Cooldown: 12
+  Skills:
+  - cancelevent
+  - tint{m=strobe_t2;p=glow_beam;color=FF3030} @self
+  - tint{m=strobe_t2;p=glow_lens;color=FF3030} @self
+  - delay 40
+  - tint{m=strobe_t2;p=glow_beam;color=30FF60} @self
+  - tint{m=strobe_t2;p=glow_lens;color=30FF60} @self
+  - delay 40
+  - tint{m=strobe_t2;p=glow_beam;color=3060FF} @self
+  - tint{m=strobe_t2;p=glow_lens;color=3060FF} @self
+  - delay 40
+  - tint{m=strobe_t2;p=glow_beam;color=FF40FF} @self
+  - tint{m=strobe_t2;p=glow_lens;color=FF40FF} @self
+  - delay 40
+  - tint{m=strobe_t2;p=glow_beam;color=FFB030} @self
+  - tint{m=strobe_t2;p=glow_lens;color=FFB030} @self
+  - delay 40
+  - tint{m=strobe_t2;p=glow_beam;color=FFFFFF} @self
+  - tint{m=strobe_t2;p=glow_lens;color=FFFFFF} @self
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2;p=glow_lens;visible=true} @self
+STROBE_T2_HURT:
+  Skills:
+  - cancelevent
+  - remove @self
+
+STROBE_T2_CEILING_PLACE:
+  Skills:
+  - teleport @selflocation{centered=true}
+  - delay 1
+  - skill{s=STROBE_T2_CEILING_SETUP}
+STROBE_T2_CEILING_SETUP:
+  Skills:
+  - model{m=strobe_t2_ceiling;st=false} @self
+STROBE_T2_CEILING_DEMO:
+  Cooldown: 12
+  Skills:
+  - cancelevent
+  - tint{m=strobe_t2_ceiling;p=glow_beam;color=FF3030} @self
+  - tint{m=strobe_t2_ceiling;p=glow_lens;color=FF3030} @self
+  - delay 40
+  - tint{m=strobe_t2_ceiling;p=glow_beam;color=30FF60} @self
+  - tint{m=strobe_t2_ceiling;p=glow_lens;color=30FF60} @self
+  - delay 40
+  - tint{m=strobe_t2_ceiling;p=glow_beam;color=3060FF} @self
+  - tint{m=strobe_t2_ceiling;p=glow_lens;color=3060FF} @self
+  - delay 40
+  - tint{m=strobe_t2_ceiling;p=glow_beam;color=FF40FF} @self
+  - tint{m=strobe_t2_ceiling;p=glow_lens;color=FF40FF} @self
+  - delay 40
+  - tint{m=strobe_t2_ceiling;p=glow_beam;color=FFB030} @self
+  - tint{m=strobe_t2_ceiling;p=glow_lens;color=FFB030} @self
+  - delay 40
+  - tint{m=strobe_t2_ceiling;p=glow_beam;color=FFFFFF} @self
+  - tint{m=strobe_t2_ceiling;p=glow_lens;color=FFFFFF} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=false} @self
+  - delay 3
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=true} @self
+  - delay 4
+  - partvisibility{m=strobe_t2_ceiling;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t2_ceiling;p=glow_lens;visible=true} @self
+STROBE_T2_CEILING_HURT:
+  Skills:
+  - cancelevent
+  - remove @self
+
+STROBE_FLASH:
+  Skills:
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=false} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=false} @self
+  - delay 4
+  - partvisibility{m=strobe_t1;p=glow_beam;visible=true} @self
+  - partvisibility{m=strobe_t1;p=glow_lens;visible=true} @self

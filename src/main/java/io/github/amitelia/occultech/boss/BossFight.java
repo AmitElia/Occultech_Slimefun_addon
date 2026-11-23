@@ -468,6 +468,23 @@ public final class BossFight {
 
     /** Spawns a non-living fight entity (display, cloud, projectile) that is removed when the fight ends. */
     @Nonnull
+    /** See {@link BossBody#wearModel}: a model on a fight entity, optionally in a player's skin; null without models. */
+    public @Nullable Prop wearModel(String modelId, LivingEntity entity, @Nullable Player skin) {
+        return service.body().wearModel(modelId, entity, skin);
+    }
+
+    /** A model standing at {@code at} for a moment's effect (an afterimage); null without models. Packets only. */
+    public @Nullable Prop prop(String modelId, Location at) {
+        Prop prop = service.body().prop(modelId, at);
+        if (prop != null) {
+            effectProps.add(prop);
+        }
+        return prop;
+    }
+
+    /** Props made for a moment's effect: any still standing go when the fight ends. */
+    private final List<Prop> effectProps = new java.util.ArrayList<>();
+
     /** The dying boss's model, kept until its death clip has played (see {@link BossBody#corpse}); null without one. */
     public @Nullable Prop corpse(LivingEntity dead) {
         return service.body().corpse(dead);
@@ -1192,6 +1209,8 @@ public final class BossFight {
         for (FightObject object : List.copyOf(objects.values())) {
             object.remove();      // props are packets, not entities: they go with their object
         }
+        effectProps.forEach(Prop::remove);
+        effectProps.clear();
         bosses.clear();
         extras.clear();
         hazards.clear();

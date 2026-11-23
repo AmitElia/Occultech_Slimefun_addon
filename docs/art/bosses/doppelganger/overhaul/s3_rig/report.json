@@ -1,0 +1,330 @@
+{
+  "boss": {
+    "bones_with_cubes": 44,
+    "cubes": 64,
+    "displays": 44,
+    "flicker_pairs": 0,
+    "pivots_to_check": [],
+    "tags": {
+      "phip_hip": [
+        "phip"
+      ],
+      "pw_waist": [
+        "pw"
+      ],
+      "pc_chest": [
+        "pc"
+      ],
+      "h_ph_head": [
+        "h",
+        "ph"
+      ],
+      "pra_right_arm": [
+        "pra"
+      ],
+      "prfa_right_forearm": [
+        "prfa"
+      ],
+      "pla_left_arm": [
+        "pla"
+      ],
+      "plfa_left_forearm": [
+        "plfa"
+      ],
+      "prl_right_leg": [
+        "prl"
+      ],
+      "prfl_right_foreleg": [
+        "prfl"
+      ],
+      "pll_left_leg": [
+        "pll"
+      ],
+      "plfl_left_foreleg": [
+        "plfl"
+      ],
+      "pri_right_item": [
+        "pri"
+      ],
+      "pli_left_item": [
+        "pli"
+      ],
+      "tag_name": [
+        "tag"
+      ],
+      "glow_strand_head": [
+        "glow"
+      ],
+      "glow_strand_back": [
+        "glow"
+      ],
+      "glow_strand_wrist_r": [
+        "glow"
+      ],
+      "glow_strand_wrist_l": [
+        "glow"
+      ],
+      "glow_strand_knee_r": [
+        "glow"
+      ],
+      "glow_strand_knee_l": [
+        "glow"
+      ],
+      "ob_hitbox": [
+        "ob"
+      ]
+    },
+    "unintended_tags": {},
+    "hitbox_blocks": [
+      0.62,
+      1.88,
+      0.62
+    ],
+    "displays_per_bone": {
+      "phip_hip": 1,
+      "blank_hip": 1,
+      "pw_waist": 1,
+      "blank_waist": 1,
+      "pc_chest": 1,
+      "blank_chest": 1,
+      "h_ph_head": 1,
+      "blank_head": 1,
+      "pra_right_arm": 1,
+      "blank_right_arm": 1,
+      "prfa_right_forearm": 1,
+      "blank_right_forearm": 1,
+      "pla_left_arm": 1,
+      "blank_left_arm": 1,
+      "plfa_left_forearm": 1,
+      "blank_left_forearm": 1,
+      "prl_right_leg": 1,
+      "blank_right_leg": 1,
+      "prfl_right_foreleg": 1,
+      "blank_right_foreleg": 1,
+      "pll_left_leg": 1,
+      "blank_left_leg": 1,
+      "plfl_left_foreleg": 1,
+      "blank_left_foreleg": 1,
+      "glow_strand_head": 1,
+      "glow_strand_back": 1,
+      "glow_strand_wrist_r": 1,
+      "glow_strand_wrist_l": 1,
+      "glow_strand_knee_r": 1,
+      "glow_strand_knee_l": 1,
+      "shard_0": 1,
+      "shard_1": 1,
+      "shard_2": 1,
+      "shard_3": 1,
+      "shard_4": 1,
+      "shard_5": 1,
+      "shard_6": 1,
+      "shard_7": 1,
+      "shard_8": 1,
+      "shard_9": 1,
+      "shard_10": 1,
+      "shard_11": 1,
+      "shard_12": 1,
+      "shard_13": 1
+    },
+    "animations": [
+      "descent",
+      "touchdown",
+      "idle",
+      "tell",
+      "strike",
+      "bow",
+      "fire",
+      "reflection",
+      "shatter",
+      "death"
+    ],
+    "split": [
+      [
+        "strand",
+        88.0,
+        2
+      ],
+      [
+        "strand",
+        88.0,
+        2
+      ],
+      [
+        "strand",
+        88.0,
+        2
+      ],
+      [
+        "strand",
+        88.0,
+        2
+      ],
+      [
+        "strand",
+        88.0,
+        2
+      ],
+      [
+        "strand",
+        88.0,
+        2
+      ]
+    ],
+    "longest_cube": [
+      44.0,
+      "strand_p1"
+    ]
+  },
+  "echo": {
+    "bones_with_cubes": 16,
+    "cubes": 23,
+    "displays": 16,
+    "flicker_pairs": 0,
+    "pivots_to_check": [
+      "glow_eyes"
+    ],
+    "tags": {
+      "hi_head": [
+        "hi"
+      ],
+      "glow_eyes": [
+        "glow"
+      ],
+      "ob_hitbox": [
+        "ob"
+      ]
+    },
+    "unintended_tags": {},
+    "hitbox_blocks": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "displays_per_bone": {
+      "hip": 1,
+      "waist": 1,
+      "chest": 1,
+      "hi_head": 1,
+      "right_arm": 1,
+      "right_forearm": 1,
+      "left_arm": 1,
+      "left_forearm": 1,
+      "right_leg": 1,
+      "right_foreleg": 1,
+      "left_leg": 1,
+      "left_foreleg": 1,
+      "glow_eyes": 1,
+      "tatters_back": 1,
+      "tatters_right": 1,
+      "tatters_left": 1
+    },
+    "animations": [
+      "run",
+      "run2",
+      "strike"
+    ],
+    "split": [],
+    "longest_cube": [
+      12.0,
+      "tatter1"
+    ]
+  },
+  "reflection": {
+    "bones_with_cubes": 24,
+    "cubes": 24,
+    "displays": 24,
+    "flicker_pairs": 0,
+    "pivots_to_check": [],
+    "tags": {
+      "phip_hip": [
+        "phip"
+      ],
+      "pw_waist": [
+        "pw"
+      ],
+      "pc_chest": [
+        "pc"
+      ],
+      "h_ph_head": [
+        "h",
+        "ph"
+      ],
+      "pra_right_arm": [
+        "pra"
+      ],
+      "prfa_right_forearm": [
+        "prfa"
+      ],
+      "pla_left_arm": [
+        "pla"
+      ],
+      "plfa_left_forearm": [
+        "plfa"
+      ],
+      "prl_right_leg": [
+        "prl"
+      ],
+      "prfl_right_foreleg": [
+        "prfl"
+      ],
+      "pll_left_leg": [
+        "pll"
+      ],
+      "plfl_left_foreleg": [
+        "plfl"
+      ],
+      "pri_right_item": [
+        "pri"
+      ],
+      "pli_left_item": [
+        "pli"
+      ],
+      "tag_name": [
+        "tag"
+      ],
+      "ob_hitbox": [
+        "ob"
+      ]
+    },
+    "unintended_tags": {},
+    "hitbox_blocks": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "displays_per_bone": {
+      "phip_hip": 1,
+      "glass_hip": 1,
+      "pw_waist": 1,
+      "glass_waist": 1,
+      "pc_chest": 1,
+      "glass_chest": 1,
+      "h_ph_head": 1,
+      "glass_head": 1,
+      "pra_right_arm": 1,
+      "glass_right_arm": 1,
+      "prfa_right_forearm": 1,
+      "glass_right_forearm": 1,
+      "pla_left_arm": 1,
+      "glass_left_arm": 1,
+      "plfa_left_forearm": 1,
+      "glass_left_forearm": 1,
+      "prl_right_leg": 1,
+      "glass_right_leg": 1,
+      "prfl_right_foreleg": 1,
+      "glass_right_foreleg": 1,
+      "pll_left_leg": 1,
+      "glass_left_leg": 1,
+      "plfl_left_foreleg": 1,
+      "glass_left_foreleg": 1
+    },
+    "animations": [
+      "idle"
+    ],
+    "split": [],
+    "longest_cube": [
+      9.1,
+      "glass"
+    ]
+  }
+}

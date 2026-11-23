@@ -218,6 +218,8 @@ final class SelfTest {
         then(30, this::tethered);
         then(0, this::decorationPalette);
         then(60, this::trophyShown);
+        then(0, this::lavaLamp);
+        then(0, this::strobe);
 
         // ---- tier 3
         then(0, this::tier3Items);
@@ -313,7 +315,10 @@ final class SelfTest {
         long modelled = plugin.catalog().items().stream().filter(i -> i.tier() <= ContentRegistrar.IMPLEMENTED_TIER)
             .map(i -> SlimefunItem.getById(ItemKeys.slimefunId(i.id()))).filter(java.util.Objects::nonNull)
             .filter(i -> i.getItem().getItemMeta() != null && i.getItem().getItemMeta().hasItemModel()).count();
-        check(pack.modelCount() + " registered items carry a model", modelled == pack.modelCount(), modelled + " carry one");
+        // the pack also models items that aren't Slimefun items (the lava lamps), so count only the recipes.yml ones
+        long withArt = plugin.catalog().items().stream().filter(i -> i.tier() <= ContentRegistrar.IMPLEMENTED_TIER)
+            .filter(i -> pack.modelFor(i.id()) != null).count();
+        check(withArt + " registered items carry a model", modelled == withArt, modelled + " carry one");
         check("blocks are skinned (Initiate's Altar, Offering Bowl, glyphs...)", plugin.skins().isSkinned(ItemKeys.slimefunId("INITIATE_ALTAR"))
             && plugin.skins().isSkinned(ItemKeys.slimefunId("OFFERING_BOWL")), "no skins in the pack");
         if ("self-host".equals(pack.mode()) && pack.url() != null) {
@@ -1122,6 +1127,27 @@ final class SelfTest {
                     carrier instanceof org.bukkit.entity.IronGolem && carrier.isInvisible()
                         && Math.abs(carrier.getAttribute(org.bukkit.attribute.Attribute.SCALE).getValue() - 1.0) < 0.001,
                     carrier.getType() + ", invisible " + carrier.isInvisible());
+            }
+        }
+        if ("DOPPELGANGER".equals(bossId) && currentFight.behavior() instanceof io.github.amitelia.occultech.boss.tier3.Doppelganger doppel
+            && !currentFight.bosses().isEmpty()) {
+            LivingEntity carrier = currentFight.bosses().get(0);
+            // it floats down on its strings for 5 s and can't be hurt until its skin has developed
+            check("the Doppelganger can't be hurt while it descends",
+                doppel.descending() && doppel.modifyIncomingDamage(carrier, 10) == 0, "descending " + doppel.descending());
+            if (plugin.getServer().getPluginManager().isPluginEnabled("BetterModel")
+                && io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.available("occultech_doppelganger")) {
+                check("the Doppelganger wears its model once, with its hitbox",
+                    doppel.modelled() && io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.count(carrier, "occultech_doppelganger") == 1
+                        && io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.hasHitbox(carrier, "occultech_doppelganger"),
+                    io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.trackerNames(carrier).toString());
+                // the model draws the copied gear: the carrier must wear and hold nothing, or it shows through
+                org.bukkit.inventory.EntityEquipment gear = carrier.getEquipment();
+                boolean bare = gear != null && gear.getItemInMainHand().getType().isAir()
+                    && java.util.Arrays.stream(gear.getArmorContents()).allMatch(i -> i == null || i.getType().isAir());
+                check("the Doppelganger's carrier is an invisible Mannequin wearing nothing",
+                    carrier instanceof org.bukkit.entity.Mannequin && carrier.isInvisible() && bare,
+                    carrier.getType() + ", invisible " + carrier.isInvisible() + ", bare " + bare);
             }
         }
         if ("HEARTWOOD_HORROR".equals(bossId) && currentFight.usesMythicBody()
@@ -2169,6 +2195,74 @@ final class SelfTest {
         for (String id : List.of("CHIMING_TILE", "MOONLIT_LILY", "WITCHCAP", "TIDAL_TILE", "PRISMATIC_NETHERRACK", "TROPHY_BOARD")) {
             check(ContentRegistrar.title(id) + " registered", SlimefunItem.getById(ItemKeys.slimefunId(id)) != null, "missing");
         }
+    }
+
+    /** The lava lamp block (docs/art/decor/lava_lamp): barrier, light, switching, picking up. Needs BetterModel. */
+    private void lavaLamp() {
+        var lamps = plugin.lavaLamps();
+        if (lamps == null) {
+            return;
+        }
+        Block spot = bound.getRelative(-10, 0, -8);
+        Block above = spot.getRelative(0, 1, 0);
+        remember(spot);
+        remember(above);
+        spot.setType(Material.AIR);
+        above.setType(Material.AIR);
+        check("a lava lamp item knows its colourway",
+            "soul".equals(io.github.amitelia.occultech.decor.LavaLamps.colourwayOf(lamps.item("soul", 1))), "no colourway");
+        lamps.place(spot, "classic");
+        check("a placed lava lamp is a barrier with a light above it",
+            spot.getType() == Material.BARRIER && above.getType() == Material.LIGHT, spot.getType() + " / " + above.getType());
+        lamps.switchLamp(spot, false);
+        check("a lava lamp switched off puts its light out", above.getType().isAir(), String.valueOf(above.getType()));
+        lamps.switchLamp(spot, true);
+        check("switched on again, its light is back", above.getType() == Material.LIGHT, String.valueOf(above.getType()));
+        var picked = lamps.remove(spot);
+        check("a picked-up lava lamp leaves no barrier or light",
+            picked != null && "classic".equals(picked.colourway()) && spot.getType().isAir() && above.getType().isAir(),
+            picked + ", " + spot.getType() + " / " + above.getType());
+    }
+
+    /** The strobe light block (docs/art/decor/strobe): floor and hung, the light, programs, off, picking up. */
+    private void strobe() {
+        var strobes = plugin.strobes();
+        if (strobes == null) {
+            return;
+        }
+        Block floor = bound.getRelative(-12, 0, -8);
+        Block above = floor.getRelative(0, 1, 0);
+        Block ceiling = bound.getRelative(-14, 3, -8);
+        Block hung = ceiling.getRelative(0, -1, 0);
+        Block below = hung.getRelative(0, -1, 0);
+        for (Block b : java.util.List.of(floor, above, ceiling, hung, below)) {
+            remember(b);
+            b.setType(Material.AIR);
+        }
+        ceiling.setType(Material.STONE);
+        check("a strobe item knows its light",
+            "party".equals(io.github.amitelia.occultech.decor.Strobes.lightOf(strobes.item("party", 1))), "no light");
+        strobes.place(floor, "red", false);
+        check("a strobe on the floor is a barrier with a light above it",
+            floor.getType() == Material.BARRIER && above.getType() == Material.LIGHT, floor.getType() + " / " + above.getType());
+        strobes.place(hung, "cyan", true);
+        check("a hung strobe has its light below it", hung.getType() == Material.BARRIER && below.getType() == Material.LIGHT,
+            hung.getType() + " / " + below.getType());
+        var record = strobes.strobeAt(floor);
+        check("a new strobe starts on the first program", record != null && "sweep".equals(record.program()), String.valueOf(record));
+        strobes.setProgram(floor, "off");
+        check("a strobe switched off puts its light out", above.getType().isAir(), String.valueOf(above.getType()));
+        strobes.setProgram(floor, "circle");
+        record = strobes.strobeAt(floor);
+        check("on a program again, its light is back and the program is kept",
+            above.getType() == Material.LIGHT && record != null && "circle".equals(record.program()),
+            above.getType() + ", " + record);
+        var picked = strobes.remove(floor);
+        var pickedHung = strobes.remove(hung);
+        check("picked-up strobes leave no barrier or light",
+            picked != null && pickedHung != null && pickedHung.hung() && floor.getType().isAir() && above.getType().isAir()
+                && hung.getType().isAir() && below.getType().isAir(),
+            picked + ", " + pickedHung + ", " + floor.getType() + " / " + above.getType() + ", " + hung.getType() + " / " + below.getType());
     }
 
     private void trophyShown() {

@@ -1,0 +1,137 @@
+STROBE_T1:
+  Type: COW
+  Display: '&bStrobe (strobe_t1)'
+  Health: 20
+  Options:
+    NoAI: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    Collidable: false
+    KnockbackResistance: 1
+  Skills:
+  - skill{s=STROBE_T1_PLACE} @self ~onSpawn
+  - skill{s=STROBE_T1_SETUP} @self ~onLoad
+  - skill{s=STROBE_T1_DEMO} @self ~onInteract
+  - skill{s=STROBE_T1_HURT} @trigger ~onDamaged
+
+STROBE_T1_CEILING:
+  Type: CHICKEN
+  Display: '&bStrobe (strobe_t1_ceiling)'
+  Health: 20
+  Options:
+    NoAI: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    Collidable: false
+    KnockbackResistance: 1
+  Skills:
+  - skill{s=STROBE_T1_CEILING_PLACE} @self ~onSpawn
+  - skill{s=STROBE_T1_CEILING_SETUP} @self ~onLoad
+  - skill{s=STROBE_T1_CEILING_DEMO} @self ~onInteract
+  - skill{s=STROBE_T1_CEILING_HURT} @trigger ~onDamaged
+
+STROBE_DIAG_LONG:
+  Type: COW
+  Display: '&bStrobe (strobe_diag_long)'
+  Health: 20
+  Options:
+    NoAI: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    Collidable: false
+    KnockbackResistance: 1
+  Skills:
+  - skill{s=STROBE_DIAG_LONG_PLACE} @self ~onSpawn
+  - skill{s=STROBE_DIAG_LONG_SETUP} @self ~onLoad
+  - skill{s=STROBE_DIAG_LONG_DEMO} @self ~onInteract
+  - skill{s=STROBE_DIAG_LONG_HURT} @trigger ~onDamaged
+
+STROBE_DIAG_SHORT:
+  Type: COW
+  Display: '&bStrobe (strobe_diag_short)'
+  Health: 20
+  Options:
+    NoAI: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    Collidable: false
+    KnockbackResistance: 1
+  Skills:
+  - skill{s=STROBE_DIAG_SHORT_PLACE} @self ~onSpawn
+  - skill{s=STROBE_DIAG_SHORT_SETUP} @self ~onLoad
+  - skill{s=STROBE_DIAG_SHORT_DEMO} @self ~onInteract
+  - skill{s=STROBE_DIAG_SHORT_HURT} @trigger ~onDamaged
+
+STROBE_T2:
+  Type: COW
+  Display: '&bStrobe (strobe_t2)'
+  Health: 20
+  Options:
+    NoAI: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    Collidable: false
+    KnockbackResistance: 1
+  Skills:
+  - skill{s=STROBE_T2_PLACE} @self ~onSpawn
+  - skill{s=STROBE_T2_SETUP} @self ~onLoad
+  - skill{s=STROBE_T2_DEMO} @self ~onInteract
+  - skill{s=STROBE_T2_HURT} @trigger ~onDamaged
+
+STROBE_T2_CEILING:
+  Type: CHICKEN
+  Display: '&bStrobe (strobe_t2_ceiling)'
+  Health: 20
+  Options:
+    NoAI: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    Collidable: false
+    KnockbackResistance: 1
+  Skills:
+  - skill{s=STROBE_T2_CEILING_PLACE} @self ~onSpawn
+  - skill{s=STROBE_T2_CEILING_SETUP} @self ~onLoad
+  - skill{s=STROBE_T2_CEILING_DEMO} @self ~onInteract
+  - skill{s=STROBE_T2_CEILING_HURT} @trigger ~onDamaged
+
+STROBE_FLASHER:
+  Type: COW
+  Display: '&bStrobe (flasher)'
+  Health: 20
+  Options:
+    NoAI: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    Collidable: false
+  Skills:
+  - skill{s=STROBE_T1_PLACE} @self ~onSpawn
+  - skill{s=STROBE_T1_SETUP} @self ~onLoad
+  - skill{s=STROBE_FLASH} @self ~onTimer:7

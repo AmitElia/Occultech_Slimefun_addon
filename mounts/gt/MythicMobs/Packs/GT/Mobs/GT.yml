@@ -1,0 +1,135 @@
+# The GT convertibles: a pig wearing each car's model (BetterModel gt_mount_<paint job>), made like the F1
+# racer and the Subawu. Skills: ../Skills/GT.yml. Spawn: /mm mobs spawn GT_GREEN (or GT_BLACK, GT_GREY)
+# Remove: /mm mobs kill GT_GREEN (/kill doesn't work: they are invincible)
+
+GT_GREEN:
+  Type: PIG
+  Display: '&2&lGT &7Green'
+  Health: 40
+  Options:
+    Silent: true
+    Invincible: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    PreventRenaming: true
+    PreventLeashing: true
+    PreventTransformation: true
+    PreventKnockback: true
+    # can't be pushed by players or mobs (a pushed car rolled and made its driving sounds)
+    Collidable: false
+    KnockbackResistance: 1
+    # a box 1.62 blocks tall and wide (the pig's 0.9 times 1.8): it can't drive under a one-block gap,
+    # so no rider's head ends up inside a block. The model is made for this scale: change both
+    Scale: 1.8
+    # the speed ladder's reference (12 blocks a second): the skills set the speed with setspeed{s=..}
+    # (multiples of this), from 4.5 to 15 blocks a second; RUNGS in tools/art/mounts/gt_ship.py
+    MovementSpeed: 1.0
+  # drives up full blocks by itself (a top-level key, not under Options); the skills lift the car early
+  StepHeight: 1.0
+  AIGoalSelectors:
+  - clear
+  AITargetSelectors:
+  - clear
+  Skills:
+  - model{m=gt_mount_green} @self ~onSpawn
+  - bodyrotation{mh=30;mnh=-30;rde=0;rdu=1} @self ~onSpawn
+  - attributeModifier{attr=JUMP_STRENGTH;op=MULTIPLY_SCALAR_1;amount=-1;name=gt_green_no_jump} @self ~onSpawn
+  - skill{s=GT_GREEN_SETUP} @self ~onSpawn
+  - skill{s=GT_GREEN_SETUP} @self ~onLoad
+  - skill{s=GT_GREEN_PROTECT} @self ~onSpawn
+  - skill{s=GT_GREEN_PROTECT} @self ~onLoad
+  - skill{s=GT_GREEN_PROTECT} @self ~onTimer:1200
+  - skill{s=GT_GREEN_PARKED} @self ~onTimer:1200
+  - skill{s=GT_GREEN_CLICKED} @trigger ~onInteract
+  - skill{s=GT_GREEN_TICK} @self ~onTimer:1
+  - skill{s=GT_GREEN_ENGINE} @self ~onTimer:30
+  - skill{s=GT_GREEN_EXHAUST} @self ~onTimer:6
+
+GT_BLACK:
+  Type: PIG
+  Display: '&8&lGT &7Matte Black'
+  Health: 40
+  Options:
+    Silent: true
+    Invincible: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    PreventRenaming: true
+    PreventLeashing: true
+    PreventTransformation: true
+    PreventKnockback: true
+    # can't be pushed by players or mobs (a pushed car rolled and made its driving sounds)
+    Collidable: false
+    KnockbackResistance: 1
+    # a box 1.62 blocks tall and wide (the pig's 0.9 times 1.8): it can't drive under a one-block gap,
+    # so no rider's head ends up inside a block. The model is made for this scale: change both
+    Scale: 1.8
+    # the speed ladder's reference (12 blocks a second): the skills set the speed with setspeed{s=..}
+    # (multiples of this), from 4.5 to 15 blocks a second; RUNGS in tools/art/mounts/gt_ship.py
+    MovementSpeed: 1.0
+  # drives up full blocks by itself (a top-level key, not under Options); the skills lift the car early
+  StepHeight: 1.0
+  AIGoalSelectors:
+  - clear
+  AITargetSelectors:
+  - clear
+  Skills:
+  - model{m=gt_mount_black} @self ~onSpawn
+  - bodyrotation{mh=30;mnh=-30;rde=0;rdu=1} @self ~onSpawn
+  - attributeModifier{attr=JUMP_STRENGTH;op=MULTIPLY_SCALAR_1;amount=-1;name=gt_black_no_jump} @self ~onSpawn
+  - skill{s=GT_BLACK_SETUP} @self ~onSpawn
+  - skill{s=GT_BLACK_SETUP} @self ~onLoad
+  - skill{s=GT_BLACK_PROTECT} @self ~onSpawn
+  - skill{s=GT_BLACK_PROTECT} @self ~onLoad
+  - skill{s=GT_BLACK_PROTECT} @self ~onTimer:1200
+  - skill{s=GT_BLACK_PARKED} @self ~onTimer:1200
+  - skill{s=GT_BLACK_CLICKED} @trigger ~onInteract
+  - skill{s=GT_BLACK_TICK} @self ~onTimer:1
+  - skill{s=GT_BLACK_ENGINE} @self ~onTimer:30
+  - skill{s=GT_BLACK_EXHAUST} @self ~onTimer:6
+
+GT_GREY:
+  Type: PIG
+  Display: '&7&lGT &fGrey'
+  Health: 40
+  Options:
+    Silent: true
+    Invincible: true
+    Despawn: false
+    Persistent: true
+    PreventOtherDrops: true
+    PreventRenaming: true
+    PreventLeashing: true
+    PreventTransformation: true
+    PreventKnockback: true
+    # can't be pushed by players or mobs (a pushed car rolled and made its driving sounds)
+    Collidable: false
+    KnockbackResistance: 1
+    # a box 1.62 blocks tall and wide (the pig's 0.9 times 1.8): it can't drive under a one-block gap,
+    # so no rider's head ends up inside a block. The model is made for this scale: change both
+    Scale: 1.8
+    # the speed ladder's reference (12 blocks a second): the skills set the speed with setspeed{s=..}
+    # (multiples of this), from 4.5 to 15 blocks a second; RUNGS in tools/art/mounts/gt_ship.py
+    MovementSpeed: 1.0
+  # drives up full blocks by itself (a top-level key, not under Options); the skills lift the car early
+  StepHeight: 1.0
+  AIGoalSelectors:
+  - clear
+  AITargetSelectors:
+  - clear
+  Skills:
+  - model{m=gt_mount_grey} @self ~onSpawn
+  - bodyrotation{mh=30;mnh=-30;rde=0;rdu=1} @self ~onSpawn
+  - attributeModifier{attr=JUMP_STRENGTH;op=MULTIPLY_SCALAR_1;amount=-1;name=gt_grey_no_jump} @self ~onSpawn
+  - skill{s=GT_GREY_SETUP} @self ~onSpawn
+  - skill{s=GT_GREY_SETUP} @self ~onLoad
+  - skill{s=GT_GREY_PROTECT} @self ~onSpawn
+  - skill{s=GT_GREY_PROTECT} @self ~onLoad
+  - skill{s=GT_GREY_PROTECT} @self ~onTimer:1200
+  - skill{s=GT_GREY_PARKED} @self ~onTimer:1200
+  - skill{s=GT_GREY_CLICKED} @trigger ~onInteract
+  - skill{s=GT_GREY_TICK} @self ~onTimer:1
+  - skill{s=GT_GREY_ENGINE} @self ~onTimer:30
+  - skill{s=GT_GREY_EXHAUST} @self ~onTimer:6

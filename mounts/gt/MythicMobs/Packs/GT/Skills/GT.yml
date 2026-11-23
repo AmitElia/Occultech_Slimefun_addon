@@ -1,0 +1,2185 @@
+# The GT convertibles' skills (mobs in ../Mobs/GT.yml), one set per car (each names its own model).
+
+# ==== green (GT_GREEN) =======================================================================================
+
+# Riding: a right-click anywhere on the car (its click box passes clicks to the pig) seats the player:
+# in the driver's seat (front left) when it is free, else in the first free passenger's seat (front
+# right, then the back row; nobody when all are full). W/S drive and reverse (S also brakes), the car
+# turns to where the driver looks, space revs the engine, sneak gets out. When the driver gets out the
+# passengers do too (with only passengers aboard BetterModel moves the pig by itself: the Subawu lesson).
+# Who sits where is counted by the pack (SEATS), not by BetterModel, which keeps a rider who got out.
+# Sneak + right-click on an empty car picks it up: the player gets its spawn egg (place it to spawn the
+# car again) and the car goes. Like the Orrery. Anyone can, but only while nobody sits in it.
+GT_GREEN_PICKUP:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  - variableequals{var=caster.gt_carried;value=1} false
+  TargetConditions:
+  - isplayer true
+  - crouching true
+  Skills:
+  - command{c="mm eggs give <target.name> GT_GREEN 1"}
+  - sound{s=block.iron_door.close;v=0.7;p=0.8} @self
+  - particle{p=cloud;a=12;hs=1.2;vs=0.3;s=0.02} @self
+  - remove @self
+GT_GREEN_CLICKED:
+  Skills:
+  - cancelevent
+  - skill{s=GT_GREEN_SEATS} @self
+  - skill{s=GT_GREEN_PICKUP}
+  - skill{s=GT_GREEN_MOUNT_PASSENGER}
+  - skill{s=GT_GREEN_MOUNT_DRIVER}
+GT_GREEN_MOUNT_PASSENGER:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  TargetConditions:
+  - isplayer true
+  - crouching false
+  - mounted false
+  Skills:
+  - skill{s=GT_GREEN_SEAT2_TRY}
+  - skill{s=GT_GREEN_SEAT3_TRY}
+  - skill{s=GT_GREEN_SEAT4_TRY}
+GT_GREEN_SEAT2_TRY:
+  Conditions:
+  - variableequals{var=caster.gt_taken2;value=1} false
+  TargetConditions:
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_green;seat=seat2;drive=false;mode=walking}
+  - setvariable{var=caster.gt_taken2;value=1;type=INTEGER} @self
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=2;type=INTEGER}
+  - setvariable{var=target.gt_drives;value=none;type=STRING}
+  - sound{s=block.iron_door.close;v=0.5;p=1.5} @self
+GT_GREEN_SEAT3_TRY:
+  Conditions:
+  - variableequals{var=caster.gt_taken3;value=1} false
+  TargetConditions:
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_green;seat=seat3;drive=false;mode=walking}
+  - setvariable{var=caster.gt_taken3;value=1;type=INTEGER} @self
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=3;type=INTEGER}
+  - setvariable{var=target.gt_drives;value=none;type=STRING}
+  - sound{s=block.iron_door.close;v=0.5;p=1.5} @self
+GT_GREEN_SEAT4_TRY:
+  Conditions:
+  - variableequals{var=caster.gt_taken4;value=1} false
+  TargetConditions:
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_green;seat=seat4;drive=false;mode=walking}
+  - setvariable{var=caster.gt_taken4;value=1;type=INTEGER} @self
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=4;type=INTEGER}
+  - setvariable{var=target.gt_drives;value=none;type=STRING}
+  - sound{s=block.iron_door.close;v=0.5;p=1.5} @self
+GT_GREEN_MOUNT_DRIVER:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  TargetConditions:
+  - isplayer true
+  - crouching false
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_green;seat=seat;drive=true;mode=walking}
+  - setvariable{var=target.gt_drives;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=1;type=INTEGER}
+  - setvariable{var=caster.gt_driven;value=1;type=INTEGER} @self
+  - sound{s=block.iron_door.close;v=0.6;p=1.3} @self
+  - delay 4
+  - sound{s=entity.minecart.riding;v=0.5;p=1.7} @self
+  - delay 6
+  - sound{s=entity.firework_rocket.blast;v=0.6;p=0.5} @self
+  - sound{s=entity.blaze.burn;v=0.8;p=0.5} @self
+  - sound{s=entity.bee.loop;v=0.6;p=0.8} @self
+  - particle{p=campfire_cosy_smoke;a=5;hs=0.1;vs=0.05;s=0.02} @modelpart{m=gt_mount_green;p=exhaust}
+
+# Who is in the car: every seated player within 2.6 blocks of the pig who sat down in this car
+# (gt_rides: the car's uuid; gt_seat: 1 the driver's, 2-4 the passengers'). Every tick and click.
+GT_GREEN_SEATS:
+  Skills:
+  - setvariable{var=caster.gt_driven;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_carried;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken2;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken3;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken4;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_SEAT_DRIVER} @PlayersInRadius{r=2.6}
+  - skill{s=GT_GREEN_SEAT_PASSENGER} @PlayersInRadius{r=2.6}
+  - skill{s=GT_GREEN_DRIVER_GONE} @self
+GT_GREEN_SEAT_DRIVER:
+  TargetConditions:
+  - mounted true
+  - stringequals{val1=<target.var.gt_drives>;val2=<caster.uuid>} true
+  Skills:
+  - setvariable{var=caster.gt_driven;value=1;type=INTEGER} @self
+  - setvariable{var=caster.gt_now;value=<target.l.yaw>;type=FLOAT} @self
+  - setvariable{var=caster.gt_back;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_fwd;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_KEY_BACK}
+  - skill{s=GT_GREEN_KEY_FWD}
+  - skill{s=GT_GREEN_KEY_REV}
+GT_GREEN_SEAT_PASSENGER:
+  TargetConditions:
+  - mounted true
+  - stringequals{val1=<target.var.gt_rides>;val2=<caster.uuid>} true
+  - stringequals{val1=<target.var.gt_drives>;val2=<caster.uuid>} false
+  Skills:
+  - setvariable{var=caster.gt_carried;value=1;type=INTEGER} @self
+  - skill{s=GT_GREEN_TAKEN2}
+  - skill{s=GT_GREEN_TAKEN3}
+  - skill{s=GT_GREEN_TAKEN4}
+GT_GREEN_TAKEN2:
+  TargetConditions:
+  - variableequals{var=target.gt_seat;value=2} true
+  Skills:
+  - setvariable{var=caster.gt_taken2;value=1;type=INTEGER} @self
+GT_GREEN_TAKEN3:
+  TargetConditions:
+  - variableequals{var=target.gt_seat;value=3} true
+  Skills:
+  - setvariable{var=caster.gt_taken3;value=1;type=INTEGER} @self
+GT_GREEN_TAKEN4:
+  TargetConditions:
+  - variableequals{var=target.gt_seat;value=4} true
+  Skills:
+  - setvariable{var=caster.gt_taken4;value=1;type=INTEGER} @self
+GT_GREEN_DRIVER_GONE:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  - variableequals{var=caster.gt_carried;value=1} true
+  Skills:
+  - dismountallmodel{seat=seat2,seat3,seat4} @self
+GT_GREEN_KEY_BACK:
+  TargetConditions:
+  - input{key=backward} true
+  Skills:
+  - setvariable{var=caster.gt_back;value=1;type=INTEGER} @self
+GT_GREEN_KEY_FWD:
+  TargetConditions:
+  - input{key=forward} true
+  Skills:
+  - setvariable{var=caster.gt_fwd;value=1;type=INTEGER} @self
+GT_GREEN_KEY_REV:
+  Cooldown: 0.8
+  TargetConditions:
+  - input{key=jump} true
+  Skills:
+  - skill{s=GT_GREEN_REV} @self
+# A rev: the V8 climbing in four steps over its burble, then the turbos' blow-off.
+GT_GREEN_REV:
+  Skills:
+  - sound{s=entity.bee.loop;v=1.0;p=0.9} @self
+  - sound{s=entity.blaze.burn;v=0.9;p=0.5} @self
+  - delay 2
+  - sound{s=entity.bee.loop;v=1.0;p=1.1} @self
+  - delay 2
+  - sound{s=entity.bee.loop;v=1.0;p=1.35} @self
+  - sound{s=entity.breeze.whirl;v=0.5;p=1.5} @self
+  - delay 2
+  - sound{s=entity.bee.loop;v=1.0;p=1.55} @self
+  - sound{s=entity.blaze.burn;v=0.9;p=0.65} @self
+  - delay 5
+  - sound{s=block.fire.extinguish;v=0.6;p=1.5} @self
+  - particle{p=smoke;a=5;hs=0.1;vs=0.04;s=0.02} @modelpart{m=gt_mount_green;p=exhaust}
+
+# Entity clearers: the click box and seats are BetterModel hitbox entities; CLE_PROTECTED is the tag
+# ClearLaggEnhanced spares. Mythic's own tag mechanic (silent), and only on what isn't tagged yet.
+GT_GREEN_PROTECT:
+  Skills:
+  - delay 10
+  - skill{s=GT_GREEN_PROTECT_SELF} @self
+  - skill{s=GT_GREEN_PROTECT_HITBOX} @EntitiesInRadius{r=8;livingonly=false;targetarmorstands=true;targetinvulnerable=true;targetmarkers=true}
+GT_GREEN_PROTECT_SELF:
+  Conditions:
+  - hastag{tag=CLE_PROTECTED} false
+  Skills:
+  - addtag{tag=CLE_PROTECTED} @self
+GT_GREEN_PROTECT_HITBOX:
+  TargetConditions:
+  - entitytype{types=INTERACTION,ARMOR_STAND} true
+  - hastag{tag=CLE_PROTECTED} false
+  Skills:
+  - addtag{tag=CLE_PROTECTED}
+
+# ---- set up: variables, the parked clip, the lights off ----
+GT_GREEN_SETUP:
+  Skills:
+  - setvariable{var=caster.gt_gait;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_still;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_driven;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_carried;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_back;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_braking;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_steer;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lift;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_hold;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lit;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_yaw;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_now;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_turn;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_dy;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_calm;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_fwd;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_gear;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_idle;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lifted;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_rest;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken2;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken3;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken4;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_RUNG_0} @self
+  - setvariable{var=caster.gt_py;value=<caster.l.y>;type=FLOAT} @self
+  - settrackedlocation @selflocation
+  - skill{s=GT_GREEN_PARKED} @self
+GT_GREEN_PARKED:
+  Skills:
+  - delay 2
+  - state{m=gt_mount_green;s=park;p=0;li=4;lo=4} @self
+  - state{m=gt_mount_green;s=ground;p=8;li=0;lo=0} @self
+  - skill{s=GT_GREEN_LIGHTS_OFF_NOW} @self
+GT_GREEN_LIGHTS_OFF_NOW:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  Skills:
+  - tint{m=gt_mount_green;p=glow_tail;c=404040} @self
+  - tint{m=gt_mount_green;p=glow_head;c=505050} @self
+  - setvariable{var=caster.gt_lit;value=0;type=INTEGER} @self
+
+# Every tick: who rides, the lights, moving or not, the climb, steering, braking, the gears.
+GT_GREEN_TICK:
+  Conditions:
+  - variableisset{var=caster.gt_py} true
+  Skills:
+  - skill{s=GT_GREEN_SEATS} @self
+  - skill{s=GT_GREEN_LIGHTS} @self
+  - skill{s=GT_GREEN_CLIMB} @self
+  - skill{s=GT_GREEN_MOVING} @self
+  - skill{s=GT_GREEN_DRIVE} @self
+  - skill{s=GT_GREEN_STILL} @self
+  - skill{s=GT_GREEN_TURN} @self
+  - skill{s=GT_GREEN_BRAKES} @self
+  - skill{s=GT_GREEN_GEARS} @self
+  - settrackedlocation @selflocation
+
+# The lights: the day-light brows and the taillights come on with a driver and go off without one
+# (tinted only when that changes).
+GT_GREEN_LIGHTS:
+  Skills:
+  - skill{s=GT_GREEN_LIGHTS_ON} @self
+  - skill{s=GT_GREEN_LIGHTS_OFF} @self
+GT_GREEN_LIGHTS_ON:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  - variableequals{var=caster.gt_lit;value=0} true
+  Skills:
+  - tint{m=gt_mount_green;p=glow_tail;c=8C8C8C} @self
+  - tint{m=gt_mount_green;p=glow_head;c=FFFFFF} @self
+  - setvariable{var=caster.gt_lit;value=1;type=INTEGER} @self
+GT_GREEN_LIGHTS_OFF:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  - variableequals{var=caster.gt_lit;value=1} true
+  Skills:
+  - tint{m=gt_mount_green;p=glow_tail;c=404040} @self
+  - tint{m=gt_mount_green;p=glow_head;c=505050} @self
+  - setvariable{var=caster.gt_lit;value=0;type=INTEGER} @self
+
+# Moving: more than 0.03 blocks in a tick. drive starts at once, with the launch when the car pulls
+# away; it stops after 4 still ticks in a row.
+GT_GREEN_MOVING:
+  Conditions:
+  - distancefromtrackedlocation{d=>0.03} true
+  Skills:
+  - setvariable{var=caster.gt_still;value=0;type=INTEGER} @self
+GT_GREEN_DRIVE:
+  Conditions:
+  - distancefromtrackedlocation{d=>0.03} true
+  - variableequals{var=caster.gt_driven;value=1} true
+  - variableequals{var=caster.gt_gait;value=1} false
+  Skills:
+  - state{m=gt_mount_green;s=launch;p=3;li=1;lo=3} @self
+  - setvariable{var=caster.gt_gait;value=1;type=INTEGER} @self
+  - skill{s=GT_GREEN_RUNG} @self
+  - skill{s=GT_GREEN_REV} @self
+GT_GREEN_STILL:
+  Conditions:
+  - distancefromtrackedlocation{d=>0.03} false
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - variableadd{var=caster.gt_still;amount=1} @self
+  - skill{s=GT_GREEN_STOP} @self
+GT_GREEN_STOP:
+  Conditions:
+  - variableequals{var=caster.gt_still;value=4} true
+  Skills:
+  - state{m=gt_mount_green;s=drive;remove=true} @self
+  - setvariable{var=caster.gt_gait;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_still;value=0;type=INTEGER} @self
+
+# The speed ladder: gt_gear 0-7 (4.5, 6, 7.5, 9, 10.5, 12, 13.5, 15 blocks a second). Holding W climbs a rung every 5 ticks; S
+# (brake, reverse) drops to the bottom at once, and so do 10 ticks without W. Each rung sets the speed
+# and replays the drive clip at its own playback speed (the wheels roll, not slide).
+GT_GREEN_GEARS:
+  Skills:
+  - skill{s=GT_GREEN_GEAR_HOLD} @self
+  - skill{s=GT_GREEN_GEAR_IDLE} @self
+  - skill{s=GT_GREEN_GEAR_BACK} @self
+  - skill{s=GT_GREEN_GEAR_GONE} @self
+GT_GREEN_GEAR_HOLD:
+  Conditions:
+  - variableequals{var=caster.gt_fwd;value=1} true
+  - variableequals{var=caster.gt_back;value=0} true
+  Skills:
+  - setvariable{var=caster.gt_idle;value=0;type=INTEGER} @self
+  - variableadd{var=caster.gt_up;amount=1} @self
+  - skill{s=GT_GREEN_GEAR_UP} @self
+GT_GREEN_GEAR_UP:
+  Conditions:
+  - variableinrange{var=caster.gt_up;range=5to99999} true
+  - variableinrange{var=caster.gt_gear;range=0to6} true
+  Skills:
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - variableadd{var=caster.gt_gear;amount=1} @self
+  - skill{s=GT_GREEN_RUNG} @self
+  - skill{s=GT_GREEN_SHIFT} @self
+GT_GREEN_GEAR_IDLE:
+  Conditions:
+  - variableequals{var=caster.gt_fwd;value=0} true
+  Skills:
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - variableadd{var=caster.gt_idle;amount=1} @self
+  - skill{s=GT_GREEN_GEAR_RESET_IDLE} @self
+GT_GREEN_GEAR_RESET_IDLE:
+  Conditions:
+  - variableinrange{var=caster.gt_idle;range=10to99999} true
+  - variableequals{var=caster.gt_gear;value=0} false
+  Skills:
+  - skill{s=GT_GREEN_GEAR_ZERO} @self
+GT_GREEN_GEAR_BACK:
+  Conditions:
+  - variableequals{var=caster.gt_back;value=1} true
+  - variableequals{var=caster.gt_gear;value=0} false
+  Skills:
+  - skill{s=GT_GREEN_GEAR_ZERO} @self
+GT_GREEN_GEAR_GONE:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=0} true
+  - variableequals{var=caster.gt_gear;value=0} false
+  Skills:
+  - skill{s=GT_GREEN_GEAR_ZERO} @self
+GT_GREEN_GEAR_ZERO:
+  Skills:
+  - setvariable{var=caster.gt_gear;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_RUNG} @self
+# a gear change: the turbo's flutter
+GT_GREEN_SHIFT:
+  Skills:
+  - sound{s=entity.breeze.whirl;v=0.3;p=1.6} @self
+GT_GREEN_RUNG:
+  Skills:
+  - skill{s=GT_GREEN_RUNG_0} @self
+  - skill{s=GT_GREEN_RUNG_1} @self
+  - skill{s=GT_GREEN_RUNG_2} @self
+  - skill{s=GT_GREEN_RUNG_3} @self
+  - skill{s=GT_GREEN_RUNG_4} @self
+  - skill{s=GT_GREEN_RUNG_5} @self
+  - skill{s=GT_GREEN_RUNG_6} @self
+  - skill{s=GT_GREEN_RUNG_7} @self
+GT_GREEN_RUNG_0:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=0} true
+  Skills:
+  - setspeed{s=0.3750} @self
+  - skill{s=GT_GREEN_ROLL_0} @self
+GT_GREEN_ROLL_0:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_green;s=drive;p=1;li=0;lo=3;sp=0.4385} @self
+GT_GREEN_RUNG_1:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=1} true
+  Skills:
+  - setspeed{s=0.5000} @self
+  - skill{s=GT_GREEN_ROLL_1} @self
+GT_GREEN_ROLL_1:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_green;s=drive;p=1;li=0;lo=3;sp=0.5847} @self
+GT_GREEN_RUNG_2:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=2} true
+  Skills:
+  - setspeed{s=0.6250} @self
+  - skill{s=GT_GREEN_ROLL_2} @self
+GT_GREEN_ROLL_2:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_green;s=drive;p=1;li=0;lo=3;sp=0.7308} @self
+GT_GREEN_RUNG_3:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=3} true
+  Skills:
+  - setspeed{s=0.7500} @self
+  - skill{s=GT_GREEN_ROLL_3} @self
+GT_GREEN_ROLL_3:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_green;s=drive;p=1;li=0;lo=3;sp=0.8770} @self
+GT_GREEN_RUNG_4:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=4} true
+  Skills:
+  - setspeed{s=0.8750} @self
+  - skill{s=GT_GREEN_ROLL_4} @self
+GT_GREEN_ROLL_4:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_green;s=drive;p=1;li=0;lo=3;sp=1.0231} @self
+GT_GREEN_RUNG_5:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=5} true
+  Skills:
+  - setspeed{s=1.0000} @self
+  - skill{s=GT_GREEN_ROLL_5} @self
+GT_GREEN_ROLL_5:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_green;s=drive;p=1;li=0;lo=3;sp=1.1693} @self
+GT_GREEN_RUNG_6:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=6} true
+  Skills:
+  - setspeed{s=1.1250} @self
+  - skill{s=GT_GREEN_ROLL_6} @self
+GT_GREEN_ROLL_6:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_green;s=drive;p=1;li=0;lo=3;sp=1.3155} @self
+GT_GREEN_RUNG_7:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=7} true
+  Skills:
+  - setspeed{s=1.2500} @self
+  - skill{s=GT_GREEN_ROLL_7} @self
+GT_GREEN_ROLL_7:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_green;s=drive;p=1;li=0;lo=3;sp=1.4616} @self
+
+# Climbing: as the F1 racer (tools/art/mounts/racer_ship.py). A sensor ahead of the nose or behind the
+# tail whose ground-level block is solid and whose block above is free asks for the lift; the car rises a
+# block (lift1) before it gets there and settles the tick the pig has stepped up; off a ledge it stays
+# level while it drops.
+GT_GREEN_CLIMB:
+  Skills:
+  - setvariable{var=caster.gt_dy;value="<caster.l.y> - <caster.var.gt_py>";type=FLOAT} @self
+  - setvariable{var=caster.gt_py;value=<caster.l.y>;type=FLOAT} @self
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_PT_N} @self
+  - skill{s=GT_GREEN_PT_NL} @self
+  - skill{s=GT_GREEN_PT_NR} @self
+  - skill{s=GT_GREEN_PT_T} @self
+  - skill{s=GT_GREEN_PT_TL} @self
+  - skill{s=GT_GREEN_PT_TR} @self
+  - skill{s=GT_GREEN_FALLING} @self
+  - skill{s=GT_GREEN_PARKED_LEVEL} @self
+  - skill{s=GT_GREEN_LIFT_REST} @self
+  - skill{s=GT_GREEN_HOLD} @self
+  - skill{s=GT_GREEN_DECAY} @self
+  - skill{s=GT_GREEN_ROSE} @self
+  - skill{s=GT_GREEN_UP} @self
+  - skill{s=GT_GREEN_DOWN} @self
+GT_GREEN_PT_N:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_LOW} @modelpart{m=gt_mount_green;p=sense_n0}
+  - skill{s=GT_GREEN_HIGH} @modelpart{m=gt_mount_green;p=sense_n1}
+  - skill{s=GT_GREEN_WANT} @self
+GT_GREEN_PT_NL:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_LOW} @modelpart{m=gt_mount_green;p=sense_nl0}
+  - skill{s=GT_GREEN_HIGH} @modelpart{m=gt_mount_green;p=sense_nl1}
+  - skill{s=GT_GREEN_WANT} @self
+GT_GREEN_PT_NR:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_LOW} @modelpart{m=gt_mount_green;p=sense_nr0}
+  - skill{s=GT_GREEN_HIGH} @modelpart{m=gt_mount_green;p=sense_nr1}
+  - skill{s=GT_GREEN_WANT} @self
+GT_GREEN_PT_T:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_LOW} @modelpart{m=gt_mount_green;p=sense_t0}
+  - skill{s=GT_GREEN_HIGH} @modelpart{m=gt_mount_green;p=sense_t1}
+  - skill{s=GT_GREEN_WANT} @self
+GT_GREEN_PT_TL:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_LOW} @modelpart{m=gt_mount_green;p=sense_tl0}
+  - skill{s=GT_GREEN_HIGH} @modelpart{m=gt_mount_green;p=sense_tl1}
+  - skill{s=GT_GREEN_WANT} @self
+GT_GREEN_PT_TR:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREEN_LOW} @modelpart{m=gt_mount_green;p=sense_tr0}
+  - skill{s=GT_GREEN_HIGH} @modelpart{m=gt_mount_green;p=sense_tr1}
+  - skill{s=GT_GREEN_WANT} @self
+GT_GREEN_LOW:
+  TargetConditions:
+  - blocktype{t=#minecraft:replaceable,#minecraft:flowers,#minecraft:saplings,#minecraft:wool_carpets,#minecraft:buttons,#minecraft:pressure_plates,#minecraft:rails,#minecraft:crops,#minecraft:all_signs,#minecraft:banners,TORCH,WALL_TORCH,SOUL_TORCH,SOUL_WALL_TORCH,REDSTONE_TORCH,REDSTONE_WALL_TORCH,REDSTONE_WIRE,LEVER,TRIPWIRE,TRIPWIRE_HOOK,LILY_PAD,SUGAR_CANE,MOSS_CARPET,PALE_MOSS_CARPET,COBWEB,SWEET_BERRY_BUSH,LADDER,SNOW} false
+  Skills:
+  - setvariable{var=caster.gt_l;value=1;type=INTEGER} @self
+GT_GREEN_HIGH:
+  TargetConditions:
+  - blocktype{t=#minecraft:replaceable,#minecraft:flowers,#minecraft:saplings,#minecraft:wool_carpets,#minecraft:buttons,#minecraft:pressure_plates,#minecraft:rails,#minecraft:crops,#minecraft:all_signs,#minecraft:banners,TORCH,WALL_TORCH,SOUL_TORCH,SOUL_WALL_TORCH,REDSTONE_TORCH,REDSTONE_WALL_TORCH,REDSTONE_WIRE,LEVER,TRIPWIRE,TRIPWIRE_HOOK,LILY_PAD,SUGAR_CANE,MOSS_CARPET,PALE_MOSS_CARPET,COBWEB,SWEET_BERRY_BUSH,LADDER,SNOW} false
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+GT_GREEN_WANT:
+  Conditions:
+  - variableequals{var=caster.gt_l;value=1} true
+  Skills:
+  - setvariable{var=caster.gt_want;value=1;type=INTEGER} @self
+GT_GREEN_FALLING:
+  Conditions:
+  - variableinrange{var=caster.gt_dy;range=-10to-0.12} true
+  Skills:
+  - setvariable{var=caster.gt_want;value=1;type=INTEGER} @self
+# Parked (not rolling), a car never lifts: a step just ahead of a parked nose kept it up for good.
+GT_GREEN_PARKED_LEVEL:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} false
+  Skills:
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+# A lift that hasn't seen the car step up within 40 ticks drops, and no new lift comes for 20 ticks:
+# whatever the sensors read, the car is never left floating.
+GT_GREEN_LIFT_REST:
+  Skills:
+  - skill{s=GT_GREEN_LIFT_COUNT} @self
+  - skill{s=GT_GREEN_LIFT_TIMEOUT} @self
+  - skill{s=GT_GREEN_LIFT_RESTING} @self
+GT_GREEN_LIFT_COUNT:
+  Conditions:
+  - variableequals{var=caster.gt_lift;value=1} true
+  Skills:
+  - variableadd{var=caster.gt_lifted;amount=1} @self
+GT_GREEN_LIFT_TIMEOUT:
+  Conditions:
+  - variableinrange{var=caster.gt_lifted;range=40to999999} true
+  Skills:
+  - setvariable{var=caster.gt_lifted;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_rest;value=20;type=INTEGER} @self
+  - setvariable{var=caster.gt_hold;value=0;type=INTEGER} @self
+GT_GREEN_LIFT_RESTING:
+  Conditions:
+  - variableinrange{var=caster.gt_rest;range=1to99} true
+  Skills:
+  - variableadd{var=caster.gt_rest;amount=-1} @self
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+GT_GREEN_HOLD:
+  Conditions:
+  - variableequals{var=caster.gt_want;value=1} true
+  Skills:
+  - setvariable{var=caster.gt_hold;value=5;type=INTEGER} @self
+GT_GREEN_DECAY:
+  Conditions:
+  - variableequals{var=caster.gt_want;value=1} false
+  - variableinrange{var=caster.gt_hold;range=1to99} true
+  Skills:
+  - variableadd{var=caster.gt_hold;amount=-1} @self
+GT_GREEN_ROSE:
+  Conditions:
+  - variableinrange{var=caster.gt_dy;range=0.4to10} true
+  Skills:
+  - setvariable{var=caster.gt_hold;value=0;type=INTEGER} @self
+GT_GREEN_UP:
+  Conditions:
+  - variableinrange{var=caster.gt_hold;range=1to99} true
+  - variableequals{var=caster.gt_lift;value=1} false
+  Skills:
+  - state{m=gt_mount_green;s=lift1;p=9;li=2;lo=1} @self
+  - setvariable{var=caster.gt_lift;value=1;type=INTEGER} @self
+GT_GREEN_DOWN:
+  Conditions:
+  - variableinrange{var=caster.gt_hold;range=-99to0} true
+  - variableequals{var=caster.gt_lift;value=1} true
+  Skills:
+  - state{m=gt_mount_green;s=lift1;remove=true;lo=0} @self
+  - state{m=gt_mount_green;s=ground;p=8;li=0;lo=0} @self
+  - setvariable{var=caster.gt_lift;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lifted;value=0;type=INTEGER} @self
+
+# Steering: how far the driver turned since the last tick (the car follows their look). Past 2 degrees
+# a tick the front wheels and the steering wheel turn that way; they straighten after 3 calm ticks. A
+# hard turn while driving puffs tyre smoke (no sound). The yaw wraps at +-180: both bands.
+GT_GREEN_TURN:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  Skills:
+  - setvariable{var=caster.gt_turn;value="<caster.var.gt_now> - <caster.var.gt_yaw>";type=FLOAT} @self
+  - setvariable{var=caster.gt_yaw;value=<caster.var.gt_now>;type=FLOAT} @self
+  - skill{s=GT_GREEN_STEER_R} @self
+  - skill{s=GT_GREEN_STEER_L} @self
+  - skill{s=GT_GREEN_STEER_0} @self
+  - skill{s=GT_GREEN_SMOKE} @self
+GT_GREEN_STEER_R:
+  Conditions:
+  - variableinrange{var=caster.gt_turn;range=2to358} true
+  - variableequals{var=caster.gt_steer;value=1} false
+  Skills:
+  - state{m=gt_mount_green;s=steer_left;remove=true} @self
+  - state{m=gt_mount_green;s=steer_right;p=2;li=2;lo=3} @self
+  - setvariable{var=caster.gt_steer;value=1;type=INTEGER} @self
+GT_GREEN_STEER_L:
+  Conditions:
+  - variableinrange{var=caster.gt_turn;range=-358to-2} true
+  - variableequals{var=caster.gt_steer;value=-1} false
+  Skills:
+  - state{m=gt_mount_green;s=steer_right;remove=true} @self
+  - state{m=gt_mount_green;s=steer_left;p=2;li=2;lo=3} @self
+  - setvariable{var=caster.gt_steer;value=-1;type=INTEGER} @self
+GT_GREEN_STEER_0:
+  Conditions:
+  - variableinrange{var=caster.gt_turn;range=-2to2} true
+  Skills:
+  - variableadd{var=caster.gt_calm;amount=1} @self
+  - skill{s=GT_GREEN_STRAIGHT} @self
+GT_GREEN_STRAIGHT:
+  Conditions:
+  - variableinrange{var=caster.gt_calm;range=3to999999} true
+  - variableequals{var=caster.gt_steer;value=0} false
+  Skills:
+  - state{m=gt_mount_green;s=steer_left;remove=true} @self
+  - state{m=gt_mount_green;s=steer_right;remove=true} @self
+  - setvariable{var=caster.gt_steer;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_calm;value=0;type=INTEGER} @self
+GT_GREEN_SMOKE:
+  Cooldown: 0.4
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  - variableinrange{var=caster.gt_turn;range=12to348} true
+  Skills:
+  - particle{p=cloud;a=4;hs=0.4;vs=0.05;s=0.03} @modelpart{m=gt_mount_green;p=wheel_rl}
+  - particle{p=cloud;a=4;hs=0.4;vs=0.05;s=0.03} @modelpart{m=gt_mount_green;p=wheel_rr}
+
+# Braking: the driver's S while the car moves. The nose dives and the brake lights come on.
+GT_GREEN_BRAKES:
+  Skills:
+  - skill{s=GT_GREEN_BRAKE_ON} @self
+  - skill{s=GT_GREEN_BRAKE_OFF} @self
+GT_GREEN_BRAKE_ON:
+  Conditions:
+  - variableequals{var=caster.gt_back;value=1} true
+  - variableequals{var=caster.gt_gait;value=1} true
+  - variableequals{var=caster.gt_braking;value=1} false
+  Skills:
+  - state{m=gt_mount_green;s=brake;p=3;li=2;lo=3} @self
+  - tint{m=gt_mount_green;p=glow_tail;c=FFFFFF} @self
+  - setvariable{var=caster.gt_braking;value=1;type=INTEGER} @self
+GT_GREEN_BRAKE_OFF:
+  Conditions:
+  - variableequals{var=caster.gt_braking;value=1} true
+  - variableequals{var=caster.gt_back;value=1} false
+  Skills:
+  - state{m=gt_mount_green;s=brake;remove=true} @self
+  - tint{m=gt_mount_green;p=glow_tail;c=8C8C8C} @self
+  - setvariable{var=caster.gt_braking;value=0;type=INTEGER} @self
+
+# The engine, while someone drives (all vanilla sounds): a V8's burble parked (a slowed bee's buzz under
+# a blaze's burning); driving, the note higher with the turbos spooling (a breeze's whirl).
+GT_GREEN_ENGINE:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  Skills:
+  - skill{s=GT_GREEN_ENGINE_IDLE} @self
+  - skill{s=GT_GREEN_ENGINE_RUN} @self
+GT_GREEN_ENGINE_IDLE:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} false
+  Skills:
+  - sound{s=entity.bee.loop;v=0.5;p=0.75} @self
+  - sound{s=entity.blaze.burn;v=0.5;p=0.5} @self
+GT_GREEN_ENGINE_RUN:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - sound{s=entity.bee.loop;v=0.9;p=1.35} @self
+  - sound{s=entity.blaze.burn;v=0.7;p=0.55} @self
+  - sound{s=entity.breeze.whirl;v=0.35;p=1.5} @self
+GT_GREEN_EXHAUST:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  Skills:
+  - particle{p=smoke;a=1;hs=0.05;vs=0.02;s=0.01} @modelpart{m=gt_mount_green;p=exhaust}
+
+# ==== black (GT_BLACK) =======================================================================================
+
+# Riding: a right-click anywhere on the car (its click box passes clicks to the pig) seats the player:
+# in the driver's seat (front left) when it is free, else in the first free passenger's seat (front
+# right, then the back row; nobody when all are full). W/S drive and reverse (S also brakes), the car
+# turns to where the driver looks, space revs the engine, sneak gets out. When the driver gets out the
+# passengers do too (with only passengers aboard BetterModel moves the pig by itself: the Subawu lesson).
+# Who sits where is counted by the pack (SEATS), not by BetterModel, which keeps a rider who got out.
+# Sneak + right-click on an empty car picks it up: the player gets its spawn egg (place it to spawn the
+# car again) and the car goes. Like the Orrery. Anyone can, but only while nobody sits in it.
+GT_BLACK_PICKUP:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  - variableequals{var=caster.gt_carried;value=1} false
+  TargetConditions:
+  - isplayer true
+  - crouching true
+  Skills:
+  - command{c="mm eggs give <target.name> GT_BLACK 1"}
+  - sound{s=block.iron_door.close;v=0.7;p=0.8} @self
+  - particle{p=cloud;a=12;hs=1.2;vs=0.3;s=0.02} @self
+  - remove @self
+GT_BLACK_CLICKED:
+  Skills:
+  - cancelevent
+  - skill{s=GT_BLACK_SEATS} @self
+  - skill{s=GT_BLACK_PICKUP}
+  - skill{s=GT_BLACK_MOUNT_PASSENGER}
+  - skill{s=GT_BLACK_MOUNT_DRIVER}
+GT_BLACK_MOUNT_PASSENGER:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  TargetConditions:
+  - isplayer true
+  - crouching false
+  - mounted false
+  Skills:
+  - skill{s=GT_BLACK_SEAT2_TRY}
+  - skill{s=GT_BLACK_SEAT3_TRY}
+  - skill{s=GT_BLACK_SEAT4_TRY}
+GT_BLACK_SEAT2_TRY:
+  Conditions:
+  - variableequals{var=caster.gt_taken2;value=1} false
+  TargetConditions:
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_black;seat=seat2;drive=false;mode=walking}
+  - setvariable{var=caster.gt_taken2;value=1;type=INTEGER} @self
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=2;type=INTEGER}
+  - setvariable{var=target.gt_drives;value=none;type=STRING}
+  - sound{s=block.iron_door.close;v=0.5;p=1.5} @self
+GT_BLACK_SEAT3_TRY:
+  Conditions:
+  - variableequals{var=caster.gt_taken3;value=1} false
+  TargetConditions:
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_black;seat=seat3;drive=false;mode=walking}
+  - setvariable{var=caster.gt_taken3;value=1;type=INTEGER} @self
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=3;type=INTEGER}
+  - setvariable{var=target.gt_drives;value=none;type=STRING}
+  - sound{s=block.iron_door.close;v=0.5;p=1.5} @self
+GT_BLACK_SEAT4_TRY:
+  Conditions:
+  - variableequals{var=caster.gt_taken4;value=1} false
+  TargetConditions:
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_black;seat=seat4;drive=false;mode=walking}
+  - setvariable{var=caster.gt_taken4;value=1;type=INTEGER} @self
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=4;type=INTEGER}
+  - setvariable{var=target.gt_drives;value=none;type=STRING}
+  - sound{s=block.iron_door.close;v=0.5;p=1.5} @self
+GT_BLACK_MOUNT_DRIVER:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  TargetConditions:
+  - isplayer true
+  - crouching false
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_black;seat=seat;drive=true;mode=walking}
+  - setvariable{var=target.gt_drives;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=1;type=INTEGER}
+  - setvariable{var=caster.gt_driven;value=1;type=INTEGER} @self
+  - sound{s=block.iron_door.close;v=0.6;p=1.3} @self
+  - delay 4
+  - sound{s=entity.minecart.riding;v=0.5;p=1.7} @self
+  - delay 6
+  - sound{s=entity.firework_rocket.blast;v=0.6;p=0.5} @self
+  - sound{s=entity.blaze.burn;v=0.8;p=0.5} @self
+  - sound{s=entity.bee.loop;v=0.6;p=0.8} @self
+  - particle{p=campfire_cosy_smoke;a=5;hs=0.1;vs=0.05;s=0.02} @modelpart{m=gt_mount_black;p=exhaust}
+
+# Who is in the car: every seated player within 2.6 blocks of the pig who sat down in this car
+# (gt_rides: the car's uuid; gt_seat: 1 the driver's, 2-4 the passengers'). Every tick and click.
+GT_BLACK_SEATS:
+  Skills:
+  - setvariable{var=caster.gt_driven;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_carried;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken2;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken3;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken4;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_SEAT_DRIVER} @PlayersInRadius{r=2.6}
+  - skill{s=GT_BLACK_SEAT_PASSENGER} @PlayersInRadius{r=2.6}
+  - skill{s=GT_BLACK_DRIVER_GONE} @self
+GT_BLACK_SEAT_DRIVER:
+  TargetConditions:
+  - mounted true
+  - stringequals{val1=<target.var.gt_drives>;val2=<caster.uuid>} true
+  Skills:
+  - setvariable{var=caster.gt_driven;value=1;type=INTEGER} @self
+  - setvariable{var=caster.gt_now;value=<target.l.yaw>;type=FLOAT} @self
+  - setvariable{var=caster.gt_back;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_fwd;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_KEY_BACK}
+  - skill{s=GT_BLACK_KEY_FWD}
+  - skill{s=GT_BLACK_KEY_REV}
+GT_BLACK_SEAT_PASSENGER:
+  TargetConditions:
+  - mounted true
+  - stringequals{val1=<target.var.gt_rides>;val2=<caster.uuid>} true
+  - stringequals{val1=<target.var.gt_drives>;val2=<caster.uuid>} false
+  Skills:
+  - setvariable{var=caster.gt_carried;value=1;type=INTEGER} @self
+  - skill{s=GT_BLACK_TAKEN2}
+  - skill{s=GT_BLACK_TAKEN3}
+  - skill{s=GT_BLACK_TAKEN4}
+GT_BLACK_TAKEN2:
+  TargetConditions:
+  - variableequals{var=target.gt_seat;value=2} true
+  Skills:
+  - setvariable{var=caster.gt_taken2;value=1;type=INTEGER} @self
+GT_BLACK_TAKEN3:
+  TargetConditions:
+  - variableequals{var=target.gt_seat;value=3} true
+  Skills:
+  - setvariable{var=caster.gt_taken3;value=1;type=INTEGER} @self
+GT_BLACK_TAKEN4:
+  TargetConditions:
+  - variableequals{var=target.gt_seat;value=4} true
+  Skills:
+  - setvariable{var=caster.gt_taken4;value=1;type=INTEGER} @self
+GT_BLACK_DRIVER_GONE:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  - variableequals{var=caster.gt_carried;value=1} true
+  Skills:
+  - dismountallmodel{seat=seat2,seat3,seat4} @self
+GT_BLACK_KEY_BACK:
+  TargetConditions:
+  - input{key=backward} true
+  Skills:
+  - setvariable{var=caster.gt_back;value=1;type=INTEGER} @self
+GT_BLACK_KEY_FWD:
+  TargetConditions:
+  - input{key=forward} true
+  Skills:
+  - setvariable{var=caster.gt_fwd;value=1;type=INTEGER} @self
+GT_BLACK_KEY_REV:
+  Cooldown: 0.8
+  TargetConditions:
+  - input{key=jump} true
+  Skills:
+  - skill{s=GT_BLACK_REV} @self
+# A rev: the V8 climbing in four steps over its burble, then the turbos' blow-off.
+GT_BLACK_REV:
+  Skills:
+  - sound{s=entity.bee.loop;v=1.0;p=0.9} @self
+  - sound{s=entity.blaze.burn;v=0.9;p=0.5} @self
+  - delay 2
+  - sound{s=entity.bee.loop;v=1.0;p=1.1} @self
+  - delay 2
+  - sound{s=entity.bee.loop;v=1.0;p=1.35} @self
+  - sound{s=entity.breeze.whirl;v=0.5;p=1.5} @self
+  - delay 2
+  - sound{s=entity.bee.loop;v=1.0;p=1.55} @self
+  - sound{s=entity.blaze.burn;v=0.9;p=0.65} @self
+  - delay 5
+  - sound{s=block.fire.extinguish;v=0.6;p=1.5} @self
+  - particle{p=smoke;a=5;hs=0.1;vs=0.04;s=0.02} @modelpart{m=gt_mount_black;p=exhaust}
+
+# Entity clearers: the click box and seats are BetterModel hitbox entities; CLE_PROTECTED is the tag
+# ClearLaggEnhanced spares. Mythic's own tag mechanic (silent), and only on what isn't tagged yet.
+GT_BLACK_PROTECT:
+  Skills:
+  - delay 10
+  - skill{s=GT_BLACK_PROTECT_SELF} @self
+  - skill{s=GT_BLACK_PROTECT_HITBOX} @EntitiesInRadius{r=8;livingonly=false;targetarmorstands=true;targetinvulnerable=true;targetmarkers=true}
+GT_BLACK_PROTECT_SELF:
+  Conditions:
+  - hastag{tag=CLE_PROTECTED} false
+  Skills:
+  - addtag{tag=CLE_PROTECTED} @self
+GT_BLACK_PROTECT_HITBOX:
+  TargetConditions:
+  - entitytype{types=INTERACTION,ARMOR_STAND} true
+  - hastag{tag=CLE_PROTECTED} false
+  Skills:
+  - addtag{tag=CLE_PROTECTED}
+
+# ---- set up: variables, the parked clip, the lights off ----
+GT_BLACK_SETUP:
+  Skills:
+  - setvariable{var=caster.gt_gait;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_still;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_driven;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_carried;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_back;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_braking;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_steer;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lift;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_hold;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lit;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_yaw;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_now;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_turn;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_dy;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_calm;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_fwd;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_gear;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_idle;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lifted;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_rest;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken2;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken3;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken4;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_RUNG_0} @self
+  - setvariable{var=caster.gt_py;value=<caster.l.y>;type=FLOAT} @self
+  - settrackedlocation @selflocation
+  - skill{s=GT_BLACK_PARKED} @self
+GT_BLACK_PARKED:
+  Skills:
+  - delay 2
+  - state{m=gt_mount_black;s=park;p=0;li=4;lo=4} @self
+  - state{m=gt_mount_black;s=ground;p=8;li=0;lo=0} @self
+  - skill{s=GT_BLACK_LIGHTS_OFF_NOW} @self
+GT_BLACK_LIGHTS_OFF_NOW:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  Skills:
+  - tint{m=gt_mount_black;p=glow_tail;c=404040} @self
+  - tint{m=gt_mount_black;p=glow_head;c=505050} @self
+  - setvariable{var=caster.gt_lit;value=0;type=INTEGER} @self
+
+# Every tick: who rides, the lights, moving or not, the climb, steering, braking, the gears.
+GT_BLACK_TICK:
+  Conditions:
+  - variableisset{var=caster.gt_py} true
+  Skills:
+  - skill{s=GT_BLACK_SEATS} @self
+  - skill{s=GT_BLACK_LIGHTS} @self
+  - skill{s=GT_BLACK_CLIMB} @self
+  - skill{s=GT_BLACK_MOVING} @self
+  - skill{s=GT_BLACK_DRIVE} @self
+  - skill{s=GT_BLACK_STILL} @self
+  - skill{s=GT_BLACK_TURN} @self
+  - skill{s=GT_BLACK_BRAKES} @self
+  - skill{s=GT_BLACK_GEARS} @self
+  - settrackedlocation @selflocation
+
+# The lights: the day-light brows and the taillights come on with a driver and go off without one
+# (tinted only when that changes).
+GT_BLACK_LIGHTS:
+  Skills:
+  - skill{s=GT_BLACK_LIGHTS_ON} @self
+  - skill{s=GT_BLACK_LIGHTS_OFF} @self
+GT_BLACK_LIGHTS_ON:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  - variableequals{var=caster.gt_lit;value=0} true
+  Skills:
+  - tint{m=gt_mount_black;p=glow_tail;c=8C8C8C} @self
+  - tint{m=gt_mount_black;p=glow_head;c=FFFFFF} @self
+  - setvariable{var=caster.gt_lit;value=1;type=INTEGER} @self
+GT_BLACK_LIGHTS_OFF:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  - variableequals{var=caster.gt_lit;value=1} true
+  Skills:
+  - tint{m=gt_mount_black;p=glow_tail;c=404040} @self
+  - tint{m=gt_mount_black;p=glow_head;c=505050} @self
+  - setvariable{var=caster.gt_lit;value=0;type=INTEGER} @self
+
+# Moving: more than 0.03 blocks in a tick. drive starts at once, with the launch when the car pulls
+# away; it stops after 4 still ticks in a row.
+GT_BLACK_MOVING:
+  Conditions:
+  - distancefromtrackedlocation{d=>0.03} true
+  Skills:
+  - setvariable{var=caster.gt_still;value=0;type=INTEGER} @self
+GT_BLACK_DRIVE:
+  Conditions:
+  - distancefromtrackedlocation{d=>0.03} true
+  - variableequals{var=caster.gt_driven;value=1} true
+  - variableequals{var=caster.gt_gait;value=1} false
+  Skills:
+  - state{m=gt_mount_black;s=launch;p=3;li=1;lo=3} @self
+  - setvariable{var=caster.gt_gait;value=1;type=INTEGER} @self
+  - skill{s=GT_BLACK_RUNG} @self
+  - skill{s=GT_BLACK_REV} @self
+GT_BLACK_STILL:
+  Conditions:
+  - distancefromtrackedlocation{d=>0.03} false
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - variableadd{var=caster.gt_still;amount=1} @self
+  - skill{s=GT_BLACK_STOP} @self
+GT_BLACK_STOP:
+  Conditions:
+  - variableequals{var=caster.gt_still;value=4} true
+  Skills:
+  - state{m=gt_mount_black;s=drive;remove=true} @self
+  - setvariable{var=caster.gt_gait;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_still;value=0;type=INTEGER} @self
+
+# The speed ladder: gt_gear 0-7 (4.5, 6, 7.5, 9, 10.5, 12, 13.5, 15 blocks a second). Holding W climbs a rung every 5 ticks; S
+# (brake, reverse) drops to the bottom at once, and so do 10 ticks without W. Each rung sets the speed
+# and replays the drive clip at its own playback speed (the wheels roll, not slide).
+GT_BLACK_GEARS:
+  Skills:
+  - skill{s=GT_BLACK_GEAR_HOLD} @self
+  - skill{s=GT_BLACK_GEAR_IDLE} @self
+  - skill{s=GT_BLACK_GEAR_BACK} @self
+  - skill{s=GT_BLACK_GEAR_GONE} @self
+GT_BLACK_GEAR_HOLD:
+  Conditions:
+  - variableequals{var=caster.gt_fwd;value=1} true
+  - variableequals{var=caster.gt_back;value=0} true
+  Skills:
+  - setvariable{var=caster.gt_idle;value=0;type=INTEGER} @self
+  - variableadd{var=caster.gt_up;amount=1} @self
+  - skill{s=GT_BLACK_GEAR_UP} @self
+GT_BLACK_GEAR_UP:
+  Conditions:
+  - variableinrange{var=caster.gt_up;range=5to99999} true
+  - variableinrange{var=caster.gt_gear;range=0to6} true
+  Skills:
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - variableadd{var=caster.gt_gear;amount=1} @self
+  - skill{s=GT_BLACK_RUNG} @self
+  - skill{s=GT_BLACK_SHIFT} @self
+GT_BLACK_GEAR_IDLE:
+  Conditions:
+  - variableequals{var=caster.gt_fwd;value=0} true
+  Skills:
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - variableadd{var=caster.gt_idle;amount=1} @self
+  - skill{s=GT_BLACK_GEAR_RESET_IDLE} @self
+GT_BLACK_GEAR_RESET_IDLE:
+  Conditions:
+  - variableinrange{var=caster.gt_idle;range=10to99999} true
+  - variableequals{var=caster.gt_gear;value=0} false
+  Skills:
+  - skill{s=GT_BLACK_GEAR_ZERO} @self
+GT_BLACK_GEAR_BACK:
+  Conditions:
+  - variableequals{var=caster.gt_back;value=1} true
+  - variableequals{var=caster.gt_gear;value=0} false
+  Skills:
+  - skill{s=GT_BLACK_GEAR_ZERO} @self
+GT_BLACK_GEAR_GONE:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=0} true
+  - variableequals{var=caster.gt_gear;value=0} false
+  Skills:
+  - skill{s=GT_BLACK_GEAR_ZERO} @self
+GT_BLACK_GEAR_ZERO:
+  Skills:
+  - setvariable{var=caster.gt_gear;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_RUNG} @self
+# a gear change: the turbo's flutter
+GT_BLACK_SHIFT:
+  Skills:
+  - sound{s=entity.breeze.whirl;v=0.3;p=1.6} @self
+GT_BLACK_RUNG:
+  Skills:
+  - skill{s=GT_BLACK_RUNG_0} @self
+  - skill{s=GT_BLACK_RUNG_1} @self
+  - skill{s=GT_BLACK_RUNG_2} @self
+  - skill{s=GT_BLACK_RUNG_3} @self
+  - skill{s=GT_BLACK_RUNG_4} @self
+  - skill{s=GT_BLACK_RUNG_5} @self
+  - skill{s=GT_BLACK_RUNG_6} @self
+  - skill{s=GT_BLACK_RUNG_7} @self
+GT_BLACK_RUNG_0:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=0} true
+  Skills:
+  - setspeed{s=0.3750} @self
+  - skill{s=GT_BLACK_ROLL_0} @self
+GT_BLACK_ROLL_0:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_black;s=drive;p=1;li=0;lo=3;sp=0.4385} @self
+GT_BLACK_RUNG_1:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=1} true
+  Skills:
+  - setspeed{s=0.5000} @self
+  - skill{s=GT_BLACK_ROLL_1} @self
+GT_BLACK_ROLL_1:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_black;s=drive;p=1;li=0;lo=3;sp=0.5847} @self
+GT_BLACK_RUNG_2:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=2} true
+  Skills:
+  - setspeed{s=0.6250} @self
+  - skill{s=GT_BLACK_ROLL_2} @self
+GT_BLACK_ROLL_2:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_black;s=drive;p=1;li=0;lo=3;sp=0.7308} @self
+GT_BLACK_RUNG_3:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=3} true
+  Skills:
+  - setspeed{s=0.7500} @self
+  - skill{s=GT_BLACK_ROLL_3} @self
+GT_BLACK_ROLL_3:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_black;s=drive;p=1;li=0;lo=3;sp=0.8770} @self
+GT_BLACK_RUNG_4:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=4} true
+  Skills:
+  - setspeed{s=0.8750} @self
+  - skill{s=GT_BLACK_ROLL_4} @self
+GT_BLACK_ROLL_4:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_black;s=drive;p=1;li=0;lo=3;sp=1.0231} @self
+GT_BLACK_RUNG_5:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=5} true
+  Skills:
+  - setspeed{s=1.0000} @self
+  - skill{s=GT_BLACK_ROLL_5} @self
+GT_BLACK_ROLL_5:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_black;s=drive;p=1;li=0;lo=3;sp=1.1693} @self
+GT_BLACK_RUNG_6:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=6} true
+  Skills:
+  - setspeed{s=1.1250} @self
+  - skill{s=GT_BLACK_ROLL_6} @self
+GT_BLACK_ROLL_6:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_black;s=drive;p=1;li=0;lo=3;sp=1.3155} @self
+GT_BLACK_RUNG_7:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=7} true
+  Skills:
+  - setspeed{s=1.2500} @self
+  - skill{s=GT_BLACK_ROLL_7} @self
+GT_BLACK_ROLL_7:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_black;s=drive;p=1;li=0;lo=3;sp=1.4616} @self
+
+# Climbing: as the F1 racer (tools/art/mounts/racer_ship.py). A sensor ahead of the nose or behind the
+# tail whose ground-level block is solid and whose block above is free asks for the lift; the car rises a
+# block (lift1) before it gets there and settles the tick the pig has stepped up; off a ledge it stays
+# level while it drops.
+GT_BLACK_CLIMB:
+  Skills:
+  - setvariable{var=caster.gt_dy;value="<caster.l.y> - <caster.var.gt_py>";type=FLOAT} @self
+  - setvariable{var=caster.gt_py;value=<caster.l.y>;type=FLOAT} @self
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_PT_N} @self
+  - skill{s=GT_BLACK_PT_NL} @self
+  - skill{s=GT_BLACK_PT_NR} @self
+  - skill{s=GT_BLACK_PT_T} @self
+  - skill{s=GT_BLACK_PT_TL} @self
+  - skill{s=GT_BLACK_PT_TR} @self
+  - skill{s=GT_BLACK_FALLING} @self
+  - skill{s=GT_BLACK_PARKED_LEVEL} @self
+  - skill{s=GT_BLACK_LIFT_REST} @self
+  - skill{s=GT_BLACK_HOLD} @self
+  - skill{s=GT_BLACK_DECAY} @self
+  - skill{s=GT_BLACK_ROSE} @self
+  - skill{s=GT_BLACK_UP} @self
+  - skill{s=GT_BLACK_DOWN} @self
+GT_BLACK_PT_N:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_LOW} @modelpart{m=gt_mount_black;p=sense_n0}
+  - skill{s=GT_BLACK_HIGH} @modelpart{m=gt_mount_black;p=sense_n1}
+  - skill{s=GT_BLACK_WANT} @self
+GT_BLACK_PT_NL:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_LOW} @modelpart{m=gt_mount_black;p=sense_nl0}
+  - skill{s=GT_BLACK_HIGH} @modelpart{m=gt_mount_black;p=sense_nl1}
+  - skill{s=GT_BLACK_WANT} @self
+GT_BLACK_PT_NR:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_LOW} @modelpart{m=gt_mount_black;p=sense_nr0}
+  - skill{s=GT_BLACK_HIGH} @modelpart{m=gt_mount_black;p=sense_nr1}
+  - skill{s=GT_BLACK_WANT} @self
+GT_BLACK_PT_T:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_LOW} @modelpart{m=gt_mount_black;p=sense_t0}
+  - skill{s=GT_BLACK_HIGH} @modelpart{m=gt_mount_black;p=sense_t1}
+  - skill{s=GT_BLACK_WANT} @self
+GT_BLACK_PT_TL:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_LOW} @modelpart{m=gt_mount_black;p=sense_tl0}
+  - skill{s=GT_BLACK_HIGH} @modelpart{m=gt_mount_black;p=sense_tl1}
+  - skill{s=GT_BLACK_WANT} @self
+GT_BLACK_PT_TR:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_BLACK_LOW} @modelpart{m=gt_mount_black;p=sense_tr0}
+  - skill{s=GT_BLACK_HIGH} @modelpart{m=gt_mount_black;p=sense_tr1}
+  - skill{s=GT_BLACK_WANT} @self
+GT_BLACK_LOW:
+  TargetConditions:
+  - blocktype{t=#minecraft:replaceable,#minecraft:flowers,#minecraft:saplings,#minecraft:wool_carpets,#minecraft:buttons,#minecraft:pressure_plates,#minecraft:rails,#minecraft:crops,#minecraft:all_signs,#minecraft:banners,TORCH,WALL_TORCH,SOUL_TORCH,SOUL_WALL_TORCH,REDSTONE_TORCH,REDSTONE_WALL_TORCH,REDSTONE_WIRE,LEVER,TRIPWIRE,TRIPWIRE_HOOK,LILY_PAD,SUGAR_CANE,MOSS_CARPET,PALE_MOSS_CARPET,COBWEB,SWEET_BERRY_BUSH,LADDER,SNOW} false
+  Skills:
+  - setvariable{var=caster.gt_l;value=1;type=INTEGER} @self
+GT_BLACK_HIGH:
+  TargetConditions:
+  - blocktype{t=#minecraft:replaceable,#minecraft:flowers,#minecraft:saplings,#minecraft:wool_carpets,#minecraft:buttons,#minecraft:pressure_plates,#minecraft:rails,#minecraft:crops,#minecraft:all_signs,#minecraft:banners,TORCH,WALL_TORCH,SOUL_TORCH,SOUL_WALL_TORCH,REDSTONE_TORCH,REDSTONE_WALL_TORCH,REDSTONE_WIRE,LEVER,TRIPWIRE,TRIPWIRE_HOOK,LILY_PAD,SUGAR_CANE,MOSS_CARPET,PALE_MOSS_CARPET,COBWEB,SWEET_BERRY_BUSH,LADDER,SNOW} false
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+GT_BLACK_WANT:
+  Conditions:
+  - variableequals{var=caster.gt_l;value=1} true
+  Skills:
+  - setvariable{var=caster.gt_want;value=1;type=INTEGER} @self
+GT_BLACK_FALLING:
+  Conditions:
+  - variableinrange{var=caster.gt_dy;range=-10to-0.12} true
+  Skills:
+  - setvariable{var=caster.gt_want;value=1;type=INTEGER} @self
+# Parked (not rolling), a car never lifts: a step just ahead of a parked nose kept it up for good.
+GT_BLACK_PARKED_LEVEL:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} false
+  Skills:
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+# A lift that hasn't seen the car step up within 40 ticks drops, and no new lift comes for 20 ticks:
+# whatever the sensors read, the car is never left floating.
+GT_BLACK_LIFT_REST:
+  Skills:
+  - skill{s=GT_BLACK_LIFT_COUNT} @self
+  - skill{s=GT_BLACK_LIFT_TIMEOUT} @self
+  - skill{s=GT_BLACK_LIFT_RESTING} @self
+GT_BLACK_LIFT_COUNT:
+  Conditions:
+  - variableequals{var=caster.gt_lift;value=1} true
+  Skills:
+  - variableadd{var=caster.gt_lifted;amount=1} @self
+GT_BLACK_LIFT_TIMEOUT:
+  Conditions:
+  - variableinrange{var=caster.gt_lifted;range=40to999999} true
+  Skills:
+  - setvariable{var=caster.gt_lifted;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_rest;value=20;type=INTEGER} @self
+  - setvariable{var=caster.gt_hold;value=0;type=INTEGER} @self
+GT_BLACK_LIFT_RESTING:
+  Conditions:
+  - variableinrange{var=caster.gt_rest;range=1to99} true
+  Skills:
+  - variableadd{var=caster.gt_rest;amount=-1} @self
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+GT_BLACK_HOLD:
+  Conditions:
+  - variableequals{var=caster.gt_want;value=1} true
+  Skills:
+  - setvariable{var=caster.gt_hold;value=5;type=INTEGER} @self
+GT_BLACK_DECAY:
+  Conditions:
+  - variableequals{var=caster.gt_want;value=1} false
+  - variableinrange{var=caster.gt_hold;range=1to99} true
+  Skills:
+  - variableadd{var=caster.gt_hold;amount=-1} @self
+GT_BLACK_ROSE:
+  Conditions:
+  - variableinrange{var=caster.gt_dy;range=0.4to10} true
+  Skills:
+  - setvariable{var=caster.gt_hold;value=0;type=INTEGER} @self
+GT_BLACK_UP:
+  Conditions:
+  - variableinrange{var=caster.gt_hold;range=1to99} true
+  - variableequals{var=caster.gt_lift;value=1} false
+  Skills:
+  - state{m=gt_mount_black;s=lift1;p=9;li=2;lo=1} @self
+  - setvariable{var=caster.gt_lift;value=1;type=INTEGER} @self
+GT_BLACK_DOWN:
+  Conditions:
+  - variableinrange{var=caster.gt_hold;range=-99to0} true
+  - variableequals{var=caster.gt_lift;value=1} true
+  Skills:
+  - state{m=gt_mount_black;s=lift1;remove=true;lo=0} @self
+  - state{m=gt_mount_black;s=ground;p=8;li=0;lo=0} @self
+  - setvariable{var=caster.gt_lift;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lifted;value=0;type=INTEGER} @self
+
+# Steering: how far the driver turned since the last tick (the car follows their look). Past 2 degrees
+# a tick the front wheels and the steering wheel turn that way; they straighten after 3 calm ticks. A
+# hard turn while driving puffs tyre smoke (no sound). The yaw wraps at +-180: both bands.
+GT_BLACK_TURN:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  Skills:
+  - setvariable{var=caster.gt_turn;value="<caster.var.gt_now> - <caster.var.gt_yaw>";type=FLOAT} @self
+  - setvariable{var=caster.gt_yaw;value=<caster.var.gt_now>;type=FLOAT} @self
+  - skill{s=GT_BLACK_STEER_R} @self
+  - skill{s=GT_BLACK_STEER_L} @self
+  - skill{s=GT_BLACK_STEER_0} @self
+  - skill{s=GT_BLACK_SMOKE} @self
+GT_BLACK_STEER_R:
+  Conditions:
+  - variableinrange{var=caster.gt_turn;range=2to358} true
+  - variableequals{var=caster.gt_steer;value=1} false
+  Skills:
+  - state{m=gt_mount_black;s=steer_left;remove=true} @self
+  - state{m=gt_mount_black;s=steer_right;p=2;li=2;lo=3} @self
+  - setvariable{var=caster.gt_steer;value=1;type=INTEGER} @self
+GT_BLACK_STEER_L:
+  Conditions:
+  - variableinrange{var=caster.gt_turn;range=-358to-2} true
+  - variableequals{var=caster.gt_steer;value=-1} false
+  Skills:
+  - state{m=gt_mount_black;s=steer_right;remove=true} @self
+  - state{m=gt_mount_black;s=steer_left;p=2;li=2;lo=3} @self
+  - setvariable{var=caster.gt_steer;value=-1;type=INTEGER} @self
+GT_BLACK_STEER_0:
+  Conditions:
+  - variableinrange{var=caster.gt_turn;range=-2to2} true
+  Skills:
+  - variableadd{var=caster.gt_calm;amount=1} @self
+  - skill{s=GT_BLACK_STRAIGHT} @self
+GT_BLACK_STRAIGHT:
+  Conditions:
+  - variableinrange{var=caster.gt_calm;range=3to999999} true
+  - variableequals{var=caster.gt_steer;value=0} false
+  Skills:
+  - state{m=gt_mount_black;s=steer_left;remove=true} @self
+  - state{m=gt_mount_black;s=steer_right;remove=true} @self
+  - setvariable{var=caster.gt_steer;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_calm;value=0;type=INTEGER} @self
+GT_BLACK_SMOKE:
+  Cooldown: 0.4
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  - variableinrange{var=caster.gt_turn;range=12to348} true
+  Skills:
+  - particle{p=cloud;a=4;hs=0.4;vs=0.05;s=0.03} @modelpart{m=gt_mount_black;p=wheel_rl}
+  - particle{p=cloud;a=4;hs=0.4;vs=0.05;s=0.03} @modelpart{m=gt_mount_black;p=wheel_rr}
+
+# Braking: the driver's S while the car moves. The nose dives and the brake lights come on.
+GT_BLACK_BRAKES:
+  Skills:
+  - skill{s=GT_BLACK_BRAKE_ON} @self
+  - skill{s=GT_BLACK_BRAKE_OFF} @self
+GT_BLACK_BRAKE_ON:
+  Conditions:
+  - variableequals{var=caster.gt_back;value=1} true
+  - variableequals{var=caster.gt_gait;value=1} true
+  - variableequals{var=caster.gt_braking;value=1} false
+  Skills:
+  - state{m=gt_mount_black;s=brake;p=3;li=2;lo=3} @self
+  - tint{m=gt_mount_black;p=glow_tail;c=FFFFFF} @self
+  - setvariable{var=caster.gt_braking;value=1;type=INTEGER} @self
+GT_BLACK_BRAKE_OFF:
+  Conditions:
+  - variableequals{var=caster.gt_braking;value=1} true
+  - variableequals{var=caster.gt_back;value=1} false
+  Skills:
+  - state{m=gt_mount_black;s=brake;remove=true} @self
+  - tint{m=gt_mount_black;p=glow_tail;c=8C8C8C} @self
+  - setvariable{var=caster.gt_braking;value=0;type=INTEGER} @self
+
+# The engine, while someone drives (all vanilla sounds): a V8's burble parked (a slowed bee's buzz under
+# a blaze's burning); driving, the note higher with the turbos spooling (a breeze's whirl).
+GT_BLACK_ENGINE:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  Skills:
+  - skill{s=GT_BLACK_ENGINE_IDLE} @self
+  - skill{s=GT_BLACK_ENGINE_RUN} @self
+GT_BLACK_ENGINE_IDLE:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} false
+  Skills:
+  - sound{s=entity.bee.loop;v=0.5;p=0.75} @self
+  - sound{s=entity.blaze.burn;v=0.5;p=0.5} @self
+GT_BLACK_ENGINE_RUN:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - sound{s=entity.bee.loop;v=0.9;p=1.35} @self
+  - sound{s=entity.blaze.burn;v=0.7;p=0.55} @self
+  - sound{s=entity.breeze.whirl;v=0.35;p=1.5} @self
+GT_BLACK_EXHAUST:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  Skills:
+  - particle{p=smoke;a=1;hs=0.05;vs=0.02;s=0.01} @modelpart{m=gt_mount_black;p=exhaust}
+
+# ==== grey (GT_GREY) =========================================================================================
+
+# Riding: a right-click anywhere on the car (its click box passes clicks to the pig) seats the player:
+# in the driver's seat (front left) when it is free, else in the first free passenger's seat (front
+# right, then the back row; nobody when all are full). W/S drive and reverse (S also brakes), the car
+# turns to where the driver looks, space revs the engine, sneak gets out. When the driver gets out the
+# passengers do too (with only passengers aboard BetterModel moves the pig by itself: the Subawu lesson).
+# Who sits where is counted by the pack (SEATS), not by BetterModel, which keeps a rider who got out.
+# Sneak + right-click on an empty car picks it up: the player gets its spawn egg (place it to spawn the
+# car again) and the car goes. Like the Orrery. Anyone can, but only while nobody sits in it.
+GT_GREY_PICKUP:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  - variableequals{var=caster.gt_carried;value=1} false
+  TargetConditions:
+  - isplayer true
+  - crouching true
+  Skills:
+  - command{c="mm eggs give <target.name> GT_GREY 1"}
+  - sound{s=block.iron_door.close;v=0.7;p=0.8} @self
+  - particle{p=cloud;a=12;hs=1.2;vs=0.3;s=0.02} @self
+  - remove @self
+GT_GREY_CLICKED:
+  Skills:
+  - cancelevent
+  - skill{s=GT_GREY_SEATS} @self
+  - skill{s=GT_GREY_PICKUP}
+  - skill{s=GT_GREY_MOUNT_PASSENGER}
+  - skill{s=GT_GREY_MOUNT_DRIVER}
+GT_GREY_MOUNT_PASSENGER:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  TargetConditions:
+  - isplayer true
+  - crouching false
+  - mounted false
+  Skills:
+  - skill{s=GT_GREY_SEAT2_TRY}
+  - skill{s=GT_GREY_SEAT3_TRY}
+  - skill{s=GT_GREY_SEAT4_TRY}
+GT_GREY_SEAT2_TRY:
+  Conditions:
+  - variableequals{var=caster.gt_taken2;value=1} false
+  TargetConditions:
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_grey;seat=seat2;drive=false;mode=walking}
+  - setvariable{var=caster.gt_taken2;value=1;type=INTEGER} @self
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=2;type=INTEGER}
+  - setvariable{var=target.gt_drives;value=none;type=STRING}
+  - sound{s=block.iron_door.close;v=0.5;p=1.5} @self
+GT_GREY_SEAT3_TRY:
+  Conditions:
+  - variableequals{var=caster.gt_taken3;value=1} false
+  TargetConditions:
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_grey;seat=seat3;drive=false;mode=walking}
+  - setvariable{var=caster.gt_taken3;value=1;type=INTEGER} @self
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=3;type=INTEGER}
+  - setvariable{var=target.gt_drives;value=none;type=STRING}
+  - sound{s=block.iron_door.close;v=0.5;p=1.5} @self
+GT_GREY_SEAT4_TRY:
+  Conditions:
+  - variableequals{var=caster.gt_taken4;value=1} false
+  TargetConditions:
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_grey;seat=seat4;drive=false;mode=walking}
+  - setvariable{var=caster.gt_taken4;value=1;type=INTEGER} @self
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=4;type=INTEGER}
+  - setvariable{var=target.gt_drives;value=none;type=STRING}
+  - sound{s=block.iron_door.close;v=0.5;p=1.5} @self
+GT_GREY_MOUNT_DRIVER:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  TargetConditions:
+  - isplayer true
+  - crouching false
+  - mounted false
+  Skills:
+  - mountmodel{mid=gt_mount_grey;seat=seat;drive=true;mode=walking}
+  - setvariable{var=target.gt_drives;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_rides;value=<caster.uuid>;type=STRING}
+  - setvariable{var=target.gt_seat;value=1;type=INTEGER}
+  - setvariable{var=caster.gt_driven;value=1;type=INTEGER} @self
+  - sound{s=block.iron_door.close;v=0.6;p=1.3} @self
+  - delay 4
+  - sound{s=entity.minecart.riding;v=0.5;p=1.7} @self
+  - delay 6
+  - sound{s=entity.firework_rocket.blast;v=0.6;p=0.5} @self
+  - sound{s=entity.blaze.burn;v=0.8;p=0.5} @self
+  - sound{s=entity.bee.loop;v=0.6;p=0.8} @self
+  - particle{p=campfire_cosy_smoke;a=5;hs=0.1;vs=0.05;s=0.02} @modelpart{m=gt_mount_grey;p=exhaust}
+
+# Who is in the car: every seated player within 2.6 blocks of the pig who sat down in this car
+# (gt_rides: the car's uuid; gt_seat: 1 the driver's, 2-4 the passengers'). Every tick and click.
+GT_GREY_SEATS:
+  Skills:
+  - setvariable{var=caster.gt_driven;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_carried;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken2;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken3;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken4;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_SEAT_DRIVER} @PlayersInRadius{r=2.6}
+  - skill{s=GT_GREY_SEAT_PASSENGER} @PlayersInRadius{r=2.6}
+  - skill{s=GT_GREY_DRIVER_GONE} @self
+GT_GREY_SEAT_DRIVER:
+  TargetConditions:
+  - mounted true
+  - stringequals{val1=<target.var.gt_drives>;val2=<caster.uuid>} true
+  Skills:
+  - setvariable{var=caster.gt_driven;value=1;type=INTEGER} @self
+  - setvariable{var=caster.gt_now;value=<target.l.yaw>;type=FLOAT} @self
+  - setvariable{var=caster.gt_back;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_fwd;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_KEY_BACK}
+  - skill{s=GT_GREY_KEY_FWD}
+  - skill{s=GT_GREY_KEY_REV}
+GT_GREY_SEAT_PASSENGER:
+  TargetConditions:
+  - mounted true
+  - stringequals{val1=<target.var.gt_rides>;val2=<caster.uuid>} true
+  - stringequals{val1=<target.var.gt_drives>;val2=<caster.uuid>} false
+  Skills:
+  - setvariable{var=caster.gt_carried;value=1;type=INTEGER} @self
+  - skill{s=GT_GREY_TAKEN2}
+  - skill{s=GT_GREY_TAKEN3}
+  - skill{s=GT_GREY_TAKEN4}
+GT_GREY_TAKEN2:
+  TargetConditions:
+  - variableequals{var=target.gt_seat;value=2} true
+  Skills:
+  - setvariable{var=caster.gt_taken2;value=1;type=INTEGER} @self
+GT_GREY_TAKEN3:
+  TargetConditions:
+  - variableequals{var=target.gt_seat;value=3} true
+  Skills:
+  - setvariable{var=caster.gt_taken3;value=1;type=INTEGER} @self
+GT_GREY_TAKEN4:
+  TargetConditions:
+  - variableequals{var=target.gt_seat;value=4} true
+  Skills:
+  - setvariable{var=caster.gt_taken4;value=1;type=INTEGER} @self
+GT_GREY_DRIVER_GONE:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  - variableequals{var=caster.gt_carried;value=1} true
+  Skills:
+  - dismountallmodel{seat=seat2,seat3,seat4} @self
+GT_GREY_KEY_BACK:
+  TargetConditions:
+  - input{key=backward} true
+  Skills:
+  - setvariable{var=caster.gt_back;value=1;type=INTEGER} @self
+GT_GREY_KEY_FWD:
+  TargetConditions:
+  - input{key=forward} true
+  Skills:
+  - setvariable{var=caster.gt_fwd;value=1;type=INTEGER} @self
+GT_GREY_KEY_REV:
+  Cooldown: 0.8
+  TargetConditions:
+  - input{key=jump} true
+  Skills:
+  - skill{s=GT_GREY_REV} @self
+# A rev: the V8 climbing in four steps over its burble, then the turbos' blow-off.
+GT_GREY_REV:
+  Skills:
+  - sound{s=entity.bee.loop;v=1.0;p=0.9} @self
+  - sound{s=entity.blaze.burn;v=0.9;p=0.5} @self
+  - delay 2
+  - sound{s=entity.bee.loop;v=1.0;p=1.1} @self
+  - delay 2
+  - sound{s=entity.bee.loop;v=1.0;p=1.35} @self
+  - sound{s=entity.breeze.whirl;v=0.5;p=1.5} @self
+  - delay 2
+  - sound{s=entity.bee.loop;v=1.0;p=1.55} @self
+  - sound{s=entity.blaze.burn;v=0.9;p=0.65} @self
+  - delay 5
+  - sound{s=block.fire.extinguish;v=0.6;p=1.5} @self
+  - particle{p=smoke;a=5;hs=0.1;vs=0.04;s=0.02} @modelpart{m=gt_mount_grey;p=exhaust}
+
+# Entity clearers: the click box and seats are BetterModel hitbox entities; CLE_PROTECTED is the tag
+# ClearLaggEnhanced spares. Mythic's own tag mechanic (silent), and only on what isn't tagged yet.
+GT_GREY_PROTECT:
+  Skills:
+  - delay 10
+  - skill{s=GT_GREY_PROTECT_SELF} @self
+  - skill{s=GT_GREY_PROTECT_HITBOX} @EntitiesInRadius{r=8;livingonly=false;targetarmorstands=true;targetinvulnerable=true;targetmarkers=true}
+GT_GREY_PROTECT_SELF:
+  Conditions:
+  - hastag{tag=CLE_PROTECTED} false
+  Skills:
+  - addtag{tag=CLE_PROTECTED} @self
+GT_GREY_PROTECT_HITBOX:
+  TargetConditions:
+  - entitytype{types=INTERACTION,ARMOR_STAND} true
+  - hastag{tag=CLE_PROTECTED} false
+  Skills:
+  - addtag{tag=CLE_PROTECTED}
+
+# ---- set up: variables, the parked clip, the lights off ----
+GT_GREY_SETUP:
+  Skills:
+  - setvariable{var=caster.gt_gait;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_still;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_driven;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_carried;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_back;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_braking;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_steer;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lift;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_hold;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lit;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_yaw;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_now;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_turn;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_dy;value=0;type=FLOAT} @self
+  - setvariable{var=caster.gt_calm;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_fwd;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_gear;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_idle;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lifted;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_rest;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken2;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken3;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_taken4;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_RUNG_0} @self
+  - setvariable{var=caster.gt_py;value=<caster.l.y>;type=FLOAT} @self
+  - settrackedlocation @selflocation
+  - skill{s=GT_GREY_PARKED} @self
+GT_GREY_PARKED:
+  Skills:
+  - delay 2
+  - state{m=gt_mount_grey;s=park;p=0;li=4;lo=4} @self
+  - state{m=gt_mount_grey;s=ground;p=8;li=0;lo=0} @self
+  - skill{s=GT_GREY_LIGHTS_OFF_NOW} @self
+GT_GREY_LIGHTS_OFF_NOW:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  Skills:
+  - tint{m=gt_mount_grey;p=glow_tail;c=404040} @self
+  - tint{m=gt_mount_grey;p=glow_head;c=505050} @self
+  - setvariable{var=caster.gt_lit;value=0;type=INTEGER} @self
+
+# Every tick: who rides, the lights, moving or not, the climb, steering, braking, the gears.
+GT_GREY_TICK:
+  Conditions:
+  - variableisset{var=caster.gt_py} true
+  Skills:
+  - skill{s=GT_GREY_SEATS} @self
+  - skill{s=GT_GREY_LIGHTS} @self
+  - skill{s=GT_GREY_CLIMB} @self
+  - skill{s=GT_GREY_MOVING} @self
+  - skill{s=GT_GREY_DRIVE} @self
+  - skill{s=GT_GREY_STILL} @self
+  - skill{s=GT_GREY_TURN} @self
+  - skill{s=GT_GREY_BRAKES} @self
+  - skill{s=GT_GREY_GEARS} @self
+  - settrackedlocation @selflocation
+
+# The lights: the day-light brows and the taillights come on with a driver and go off without one
+# (tinted only when that changes).
+GT_GREY_LIGHTS:
+  Skills:
+  - skill{s=GT_GREY_LIGHTS_ON} @self
+  - skill{s=GT_GREY_LIGHTS_OFF} @self
+GT_GREY_LIGHTS_ON:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  - variableequals{var=caster.gt_lit;value=0} true
+  Skills:
+  - tint{m=gt_mount_grey;p=glow_tail;c=8C8C8C} @self
+  - tint{m=gt_mount_grey;p=glow_head;c=FFFFFF} @self
+  - setvariable{var=caster.gt_lit;value=1;type=INTEGER} @self
+GT_GREY_LIGHTS_OFF:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} false
+  - variableequals{var=caster.gt_lit;value=1} true
+  Skills:
+  - tint{m=gt_mount_grey;p=glow_tail;c=404040} @self
+  - tint{m=gt_mount_grey;p=glow_head;c=505050} @self
+  - setvariable{var=caster.gt_lit;value=0;type=INTEGER} @self
+
+# Moving: more than 0.03 blocks in a tick. drive starts at once, with the launch when the car pulls
+# away; it stops after 4 still ticks in a row.
+GT_GREY_MOVING:
+  Conditions:
+  - distancefromtrackedlocation{d=>0.03} true
+  Skills:
+  - setvariable{var=caster.gt_still;value=0;type=INTEGER} @self
+GT_GREY_DRIVE:
+  Conditions:
+  - distancefromtrackedlocation{d=>0.03} true
+  - variableequals{var=caster.gt_driven;value=1} true
+  - variableequals{var=caster.gt_gait;value=1} false
+  Skills:
+  - state{m=gt_mount_grey;s=launch;p=3;li=1;lo=3} @self
+  - setvariable{var=caster.gt_gait;value=1;type=INTEGER} @self
+  - skill{s=GT_GREY_RUNG} @self
+  - skill{s=GT_GREY_REV} @self
+GT_GREY_STILL:
+  Conditions:
+  - distancefromtrackedlocation{d=>0.03} false
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - variableadd{var=caster.gt_still;amount=1} @self
+  - skill{s=GT_GREY_STOP} @self
+GT_GREY_STOP:
+  Conditions:
+  - variableequals{var=caster.gt_still;value=4} true
+  Skills:
+  - state{m=gt_mount_grey;s=drive;remove=true} @self
+  - setvariable{var=caster.gt_gait;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_still;value=0;type=INTEGER} @self
+
+# The speed ladder: gt_gear 0-7 (4.5, 6, 7.5, 9, 10.5, 12, 13.5, 15 blocks a second). Holding W climbs a rung every 5 ticks; S
+# (brake, reverse) drops to the bottom at once, and so do 10 ticks without W. Each rung sets the speed
+# and replays the drive clip at its own playback speed (the wheels roll, not slide).
+GT_GREY_GEARS:
+  Skills:
+  - skill{s=GT_GREY_GEAR_HOLD} @self
+  - skill{s=GT_GREY_GEAR_IDLE} @self
+  - skill{s=GT_GREY_GEAR_BACK} @self
+  - skill{s=GT_GREY_GEAR_GONE} @self
+GT_GREY_GEAR_HOLD:
+  Conditions:
+  - variableequals{var=caster.gt_fwd;value=1} true
+  - variableequals{var=caster.gt_back;value=0} true
+  Skills:
+  - setvariable{var=caster.gt_idle;value=0;type=INTEGER} @self
+  - variableadd{var=caster.gt_up;amount=1} @self
+  - skill{s=GT_GREY_GEAR_UP} @self
+GT_GREY_GEAR_UP:
+  Conditions:
+  - variableinrange{var=caster.gt_up;range=5to99999} true
+  - variableinrange{var=caster.gt_gear;range=0to6} true
+  Skills:
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - variableadd{var=caster.gt_gear;amount=1} @self
+  - skill{s=GT_GREY_RUNG} @self
+  - skill{s=GT_GREY_SHIFT} @self
+GT_GREY_GEAR_IDLE:
+  Conditions:
+  - variableequals{var=caster.gt_fwd;value=0} true
+  Skills:
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - variableadd{var=caster.gt_idle;amount=1} @self
+  - skill{s=GT_GREY_GEAR_RESET_IDLE} @self
+GT_GREY_GEAR_RESET_IDLE:
+  Conditions:
+  - variableinrange{var=caster.gt_idle;range=10to99999} true
+  - variableequals{var=caster.gt_gear;value=0} false
+  Skills:
+  - skill{s=GT_GREY_GEAR_ZERO} @self
+GT_GREY_GEAR_BACK:
+  Conditions:
+  - variableequals{var=caster.gt_back;value=1} true
+  - variableequals{var=caster.gt_gear;value=0} false
+  Skills:
+  - skill{s=GT_GREY_GEAR_ZERO} @self
+GT_GREY_GEAR_GONE:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=0} true
+  - variableequals{var=caster.gt_gear;value=0} false
+  Skills:
+  - skill{s=GT_GREY_GEAR_ZERO} @self
+GT_GREY_GEAR_ZERO:
+  Skills:
+  - setvariable{var=caster.gt_gear;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_up;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_RUNG} @self
+# a gear change: the turbo's flutter
+GT_GREY_SHIFT:
+  Skills:
+  - sound{s=entity.breeze.whirl;v=0.3;p=1.6} @self
+GT_GREY_RUNG:
+  Skills:
+  - skill{s=GT_GREY_RUNG_0} @self
+  - skill{s=GT_GREY_RUNG_1} @self
+  - skill{s=GT_GREY_RUNG_2} @self
+  - skill{s=GT_GREY_RUNG_3} @self
+  - skill{s=GT_GREY_RUNG_4} @self
+  - skill{s=GT_GREY_RUNG_5} @self
+  - skill{s=GT_GREY_RUNG_6} @self
+  - skill{s=GT_GREY_RUNG_7} @self
+GT_GREY_RUNG_0:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=0} true
+  Skills:
+  - setspeed{s=0.3750} @self
+  - skill{s=GT_GREY_ROLL_0} @self
+GT_GREY_ROLL_0:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_grey;s=drive;p=1;li=0;lo=3;sp=0.4385} @self
+GT_GREY_RUNG_1:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=1} true
+  Skills:
+  - setspeed{s=0.5000} @self
+  - skill{s=GT_GREY_ROLL_1} @self
+GT_GREY_ROLL_1:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_grey;s=drive;p=1;li=0;lo=3;sp=0.5847} @self
+GT_GREY_RUNG_2:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=2} true
+  Skills:
+  - setspeed{s=0.6250} @self
+  - skill{s=GT_GREY_ROLL_2} @self
+GT_GREY_ROLL_2:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_grey;s=drive;p=1;li=0;lo=3;sp=0.7308} @self
+GT_GREY_RUNG_3:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=3} true
+  Skills:
+  - setspeed{s=0.7500} @self
+  - skill{s=GT_GREY_ROLL_3} @self
+GT_GREY_ROLL_3:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_grey;s=drive;p=1;li=0;lo=3;sp=0.8770} @self
+GT_GREY_RUNG_4:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=4} true
+  Skills:
+  - setspeed{s=0.8750} @self
+  - skill{s=GT_GREY_ROLL_4} @self
+GT_GREY_ROLL_4:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_grey;s=drive;p=1;li=0;lo=3;sp=1.0231} @self
+GT_GREY_RUNG_5:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=5} true
+  Skills:
+  - setspeed{s=1.0000} @self
+  - skill{s=GT_GREY_ROLL_5} @self
+GT_GREY_ROLL_5:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_grey;s=drive;p=1;li=0;lo=3;sp=1.1693} @self
+GT_GREY_RUNG_6:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=6} true
+  Skills:
+  - setspeed{s=1.1250} @self
+  - skill{s=GT_GREY_ROLL_6} @self
+GT_GREY_ROLL_6:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_grey;s=drive;p=1;li=0;lo=3;sp=1.3155} @self
+GT_GREY_RUNG_7:
+  Conditions:
+  - variableequals{var=caster.gt_gear;value=7} true
+  Skills:
+  - setspeed{s=1.2500} @self
+  - skill{s=GT_GREY_ROLL_7} @self
+GT_GREY_ROLL_7:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - state{m=gt_mount_grey;s=drive;p=1;li=0;lo=3;sp=1.4616} @self
+
+# Climbing: as the F1 racer (tools/art/mounts/racer_ship.py). A sensor ahead of the nose or behind the
+# tail whose ground-level block is solid and whose block above is free asks for the lift; the car rises a
+# block (lift1) before it gets there and settles the tick the pig has stepped up; off a ledge it stays
+# level while it drops.
+GT_GREY_CLIMB:
+  Skills:
+  - setvariable{var=caster.gt_dy;value="<caster.l.y> - <caster.var.gt_py>";type=FLOAT} @self
+  - setvariable{var=caster.gt_py;value=<caster.l.y>;type=FLOAT} @self
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_PT_N} @self
+  - skill{s=GT_GREY_PT_NL} @self
+  - skill{s=GT_GREY_PT_NR} @self
+  - skill{s=GT_GREY_PT_T} @self
+  - skill{s=GT_GREY_PT_TL} @self
+  - skill{s=GT_GREY_PT_TR} @self
+  - skill{s=GT_GREY_FALLING} @self
+  - skill{s=GT_GREY_PARKED_LEVEL} @self
+  - skill{s=GT_GREY_LIFT_REST} @self
+  - skill{s=GT_GREY_HOLD} @self
+  - skill{s=GT_GREY_DECAY} @self
+  - skill{s=GT_GREY_ROSE} @self
+  - skill{s=GT_GREY_UP} @self
+  - skill{s=GT_GREY_DOWN} @self
+GT_GREY_PT_N:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_LOW} @modelpart{m=gt_mount_grey;p=sense_n0}
+  - skill{s=GT_GREY_HIGH} @modelpart{m=gt_mount_grey;p=sense_n1}
+  - skill{s=GT_GREY_WANT} @self
+GT_GREY_PT_NL:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_LOW} @modelpart{m=gt_mount_grey;p=sense_nl0}
+  - skill{s=GT_GREY_HIGH} @modelpart{m=gt_mount_grey;p=sense_nl1}
+  - skill{s=GT_GREY_WANT} @self
+GT_GREY_PT_NR:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_LOW} @modelpart{m=gt_mount_grey;p=sense_nr0}
+  - skill{s=GT_GREY_HIGH} @modelpart{m=gt_mount_grey;p=sense_nr1}
+  - skill{s=GT_GREY_WANT} @self
+GT_GREY_PT_T:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_LOW} @modelpart{m=gt_mount_grey;p=sense_t0}
+  - skill{s=GT_GREY_HIGH} @modelpart{m=gt_mount_grey;p=sense_t1}
+  - skill{s=GT_GREY_WANT} @self
+GT_GREY_PT_TL:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_LOW} @modelpart{m=gt_mount_grey;p=sense_tl0}
+  - skill{s=GT_GREY_HIGH} @modelpart{m=gt_mount_grey;p=sense_tl1}
+  - skill{s=GT_GREY_WANT} @self
+GT_GREY_PT_TR:
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+  - skill{s=GT_GREY_LOW} @modelpart{m=gt_mount_grey;p=sense_tr0}
+  - skill{s=GT_GREY_HIGH} @modelpart{m=gt_mount_grey;p=sense_tr1}
+  - skill{s=GT_GREY_WANT} @self
+GT_GREY_LOW:
+  TargetConditions:
+  - blocktype{t=#minecraft:replaceable,#minecraft:flowers,#minecraft:saplings,#minecraft:wool_carpets,#minecraft:buttons,#minecraft:pressure_plates,#minecraft:rails,#minecraft:crops,#minecraft:all_signs,#minecraft:banners,TORCH,WALL_TORCH,SOUL_TORCH,SOUL_WALL_TORCH,REDSTONE_TORCH,REDSTONE_WALL_TORCH,REDSTONE_WIRE,LEVER,TRIPWIRE,TRIPWIRE_HOOK,LILY_PAD,SUGAR_CANE,MOSS_CARPET,PALE_MOSS_CARPET,COBWEB,SWEET_BERRY_BUSH,LADDER,SNOW} false
+  Skills:
+  - setvariable{var=caster.gt_l;value=1;type=INTEGER} @self
+GT_GREY_HIGH:
+  TargetConditions:
+  - blocktype{t=#minecraft:replaceable,#minecraft:flowers,#minecraft:saplings,#minecraft:wool_carpets,#minecraft:buttons,#minecraft:pressure_plates,#minecraft:rails,#minecraft:crops,#minecraft:all_signs,#minecraft:banners,TORCH,WALL_TORCH,SOUL_TORCH,SOUL_WALL_TORCH,REDSTONE_TORCH,REDSTONE_WALL_TORCH,REDSTONE_WIRE,LEVER,TRIPWIRE,TRIPWIRE_HOOK,LILY_PAD,SUGAR_CANE,MOSS_CARPET,PALE_MOSS_CARPET,COBWEB,SWEET_BERRY_BUSH,LADDER,SNOW} false
+  Skills:
+  - setvariable{var=caster.gt_l;value=0;type=INTEGER} @self
+GT_GREY_WANT:
+  Conditions:
+  - variableequals{var=caster.gt_l;value=1} true
+  Skills:
+  - setvariable{var=caster.gt_want;value=1;type=INTEGER} @self
+GT_GREY_FALLING:
+  Conditions:
+  - variableinrange{var=caster.gt_dy;range=-10to-0.12} true
+  Skills:
+  - setvariable{var=caster.gt_want;value=1;type=INTEGER} @self
+# Parked (not rolling), a car never lifts: a step just ahead of a parked nose kept it up for good.
+GT_GREY_PARKED_LEVEL:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} false
+  Skills:
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+# A lift that hasn't seen the car step up within 40 ticks drops, and no new lift comes for 20 ticks:
+# whatever the sensors read, the car is never left floating.
+GT_GREY_LIFT_REST:
+  Skills:
+  - skill{s=GT_GREY_LIFT_COUNT} @self
+  - skill{s=GT_GREY_LIFT_TIMEOUT} @self
+  - skill{s=GT_GREY_LIFT_RESTING} @self
+GT_GREY_LIFT_COUNT:
+  Conditions:
+  - variableequals{var=caster.gt_lift;value=1} true
+  Skills:
+  - variableadd{var=caster.gt_lifted;amount=1} @self
+GT_GREY_LIFT_TIMEOUT:
+  Conditions:
+  - variableinrange{var=caster.gt_lifted;range=40to999999} true
+  Skills:
+  - setvariable{var=caster.gt_lifted;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_rest;value=20;type=INTEGER} @self
+  - setvariable{var=caster.gt_hold;value=0;type=INTEGER} @self
+GT_GREY_LIFT_RESTING:
+  Conditions:
+  - variableinrange{var=caster.gt_rest;range=1to99} true
+  Skills:
+  - variableadd{var=caster.gt_rest;amount=-1} @self
+  - setvariable{var=caster.gt_want;value=0;type=INTEGER} @self
+GT_GREY_HOLD:
+  Conditions:
+  - variableequals{var=caster.gt_want;value=1} true
+  Skills:
+  - setvariable{var=caster.gt_hold;value=5;type=INTEGER} @self
+GT_GREY_DECAY:
+  Conditions:
+  - variableequals{var=caster.gt_want;value=1} false
+  - variableinrange{var=caster.gt_hold;range=1to99} true
+  Skills:
+  - variableadd{var=caster.gt_hold;amount=-1} @self
+GT_GREY_ROSE:
+  Conditions:
+  - variableinrange{var=caster.gt_dy;range=0.4to10} true
+  Skills:
+  - setvariable{var=caster.gt_hold;value=0;type=INTEGER} @self
+GT_GREY_UP:
+  Conditions:
+  - variableinrange{var=caster.gt_hold;range=1to99} true
+  - variableequals{var=caster.gt_lift;value=1} false
+  Skills:
+  - state{m=gt_mount_grey;s=lift1;p=9;li=2;lo=1} @self
+  - setvariable{var=caster.gt_lift;value=1;type=INTEGER} @self
+GT_GREY_DOWN:
+  Conditions:
+  - variableinrange{var=caster.gt_hold;range=-99to0} true
+  - variableequals{var=caster.gt_lift;value=1} true
+  Skills:
+  - state{m=gt_mount_grey;s=lift1;remove=true;lo=0} @self
+  - state{m=gt_mount_grey;s=ground;p=8;li=0;lo=0} @self
+  - setvariable{var=caster.gt_lift;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_lifted;value=0;type=INTEGER} @self
+
+# Steering: how far the driver turned since the last tick (the car follows their look). Past 2 degrees
+# a tick the front wheels and the steering wheel turn that way; they straighten after 3 calm ticks. A
+# hard turn while driving puffs tyre smoke (no sound). The yaw wraps at +-180: both bands.
+GT_GREY_TURN:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  Skills:
+  - setvariable{var=caster.gt_turn;value="<caster.var.gt_now> - <caster.var.gt_yaw>";type=FLOAT} @self
+  - setvariable{var=caster.gt_yaw;value=<caster.var.gt_now>;type=FLOAT} @self
+  - skill{s=GT_GREY_STEER_R} @self
+  - skill{s=GT_GREY_STEER_L} @self
+  - skill{s=GT_GREY_STEER_0} @self
+  - skill{s=GT_GREY_SMOKE} @self
+GT_GREY_STEER_R:
+  Conditions:
+  - variableinrange{var=caster.gt_turn;range=2to358} true
+  - variableequals{var=caster.gt_steer;value=1} false
+  Skills:
+  - state{m=gt_mount_grey;s=steer_left;remove=true} @self
+  - state{m=gt_mount_grey;s=steer_right;p=2;li=2;lo=3} @self
+  - setvariable{var=caster.gt_steer;value=1;type=INTEGER} @self
+GT_GREY_STEER_L:
+  Conditions:
+  - variableinrange{var=caster.gt_turn;range=-358to-2} true
+  - variableequals{var=caster.gt_steer;value=-1} false
+  Skills:
+  - state{m=gt_mount_grey;s=steer_right;remove=true} @self
+  - state{m=gt_mount_grey;s=steer_left;p=2;li=2;lo=3} @self
+  - setvariable{var=caster.gt_steer;value=-1;type=INTEGER} @self
+GT_GREY_STEER_0:
+  Conditions:
+  - variableinrange{var=caster.gt_turn;range=-2to2} true
+  Skills:
+  - variableadd{var=caster.gt_calm;amount=1} @self
+  - skill{s=GT_GREY_STRAIGHT} @self
+GT_GREY_STRAIGHT:
+  Conditions:
+  - variableinrange{var=caster.gt_calm;range=3to999999} true
+  - variableequals{var=caster.gt_steer;value=0} false
+  Skills:
+  - state{m=gt_mount_grey;s=steer_left;remove=true} @self
+  - state{m=gt_mount_grey;s=steer_right;remove=true} @self
+  - setvariable{var=caster.gt_steer;value=0;type=INTEGER} @self
+  - setvariable{var=caster.gt_calm;value=0;type=INTEGER} @self
+GT_GREY_SMOKE:
+  Cooldown: 0.4
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  - variableinrange{var=caster.gt_turn;range=12to348} true
+  Skills:
+  - particle{p=cloud;a=4;hs=0.4;vs=0.05;s=0.03} @modelpart{m=gt_mount_grey;p=wheel_rl}
+  - particle{p=cloud;a=4;hs=0.4;vs=0.05;s=0.03} @modelpart{m=gt_mount_grey;p=wheel_rr}
+
+# Braking: the driver's S while the car moves. The nose dives and the brake lights come on.
+GT_GREY_BRAKES:
+  Skills:
+  - skill{s=GT_GREY_BRAKE_ON} @self
+  - skill{s=GT_GREY_BRAKE_OFF} @self
+GT_GREY_BRAKE_ON:
+  Conditions:
+  - variableequals{var=caster.gt_back;value=1} true
+  - variableequals{var=caster.gt_gait;value=1} true
+  - variableequals{var=caster.gt_braking;value=1} false
+  Skills:
+  - state{m=gt_mount_grey;s=brake;p=3;li=2;lo=3} @self
+  - tint{m=gt_mount_grey;p=glow_tail;c=FFFFFF} @self
+  - setvariable{var=caster.gt_braking;value=1;type=INTEGER} @self
+GT_GREY_BRAKE_OFF:
+  Conditions:
+  - variableequals{var=caster.gt_braking;value=1} true
+  - variableequals{var=caster.gt_back;value=1} false
+  Skills:
+  - state{m=gt_mount_grey;s=brake;remove=true} @self
+  - tint{m=gt_mount_grey;p=glow_tail;c=8C8C8C} @self
+  - setvariable{var=caster.gt_braking;value=0;type=INTEGER} @self
+
+# The engine, while someone drives (all vanilla sounds): a V8's burble parked (a slowed bee's buzz under
+# a blaze's burning); driving, the note higher with the turbos spooling (a breeze's whirl).
+GT_GREY_ENGINE:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  Skills:
+  - skill{s=GT_GREY_ENGINE_IDLE} @self
+  - skill{s=GT_GREY_ENGINE_RUN} @self
+GT_GREY_ENGINE_IDLE:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} false
+  Skills:
+  - sound{s=entity.bee.loop;v=0.5;p=0.75} @self
+  - sound{s=entity.blaze.burn;v=0.5;p=0.5} @self
+GT_GREY_ENGINE_RUN:
+  Conditions:
+  - variableequals{var=caster.gt_gait;value=1} true
+  Skills:
+  - sound{s=entity.bee.loop;v=0.9;p=1.35} @self
+  - sound{s=entity.blaze.burn;v=0.7;p=0.55} @self
+  - sound{s=entity.breeze.whirl;v=0.35;p=1.5} @self
+GT_GREY_EXHAUST:
+  Conditions:
+  - variableequals{var=caster.gt_driven;value=1} true
+  Skills:
+  - particle{p=smoke;a=1;hs=0.05;vs=0.02;s=0.01} @modelpart{m=gt_mount_grey;p=exhaust}

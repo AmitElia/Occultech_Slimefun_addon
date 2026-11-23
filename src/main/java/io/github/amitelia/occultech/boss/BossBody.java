@@ -33,4 +33,13 @@ public interface BossBody {
      * by itself once the clip has played. Null when the boss has no model.
      */
     default Prop corpse(LivingEntity dead) { return null; }
+
+    /**
+     * Puts the model {@code modelId} on {@code entity} (replacing any copy of it already there) and hides the entity's
+     * own look. With {@code skin}, the model's player-limb bones draw that player's skin and armor (BetterModel). Null
+     * when no model can be drawn: the entity keeps its vanilla look.
+     */
+    default Prop wearModel(String modelId, LivingEntity entity, @javax.annotation.Nullable org.bukkit.entity.Player skin) {
+        return null;
+    }
 }
