@@ -220,6 +220,8 @@ final class SelfTest {
         then(60, this::trophyShown);
         then(0, this::lavaLamp);
         then(0, this::strobe);
+        then(0, this::fogMachine);
+        then(80, this::fogMachineFogged);
 
         // ---- tier 3
         then(0, this::tier3Items);
@@ -2263,6 +2265,43 @@ final class SelfTest {
             picked != null && pickedHung != null && pickedHung.hung() && floor.getType().isAir() && above.getType().isAir()
                 && hung.getType().isAir() && below.getType().isAir(),
             picked + ", " + pickedHung + ", " + floor.getType() + " / " + above.getType() + ", " + hung.getType() + " / " + below.getType());
+    }
+
+    private Block fogSpot;
+
+    /** The fog machine block (docs/art/decor/fog_machine): placing, facing, modes, its fog, picking up. */
+    private void fogMachine() {
+        var foggers = plugin.fogMachines();
+        if (foggers == null) {
+            return;
+        }
+        fogSpot = bound.getRelative(-16, 0, -8);
+        remember(fogSpot);
+        fogSpot.setType(Material.AIR);
+        check("a fog machine item knows its colour",
+            "violet".equals(io.github.amitelia.occultech.decor.FogMachines.colourOf(foggers.item("violet", 1))), "no colour");
+        foggers.place(fogSpot, "cyan", "west");
+        var record = foggers.foggerAt(fogSpot);
+        check("a placed fog machine is a barrier, facing the way it was placed, on its first mode",
+            fogSpot.getType() == Material.BARRIER && record != null && "west".equals(record.facing())
+                && "cycle".equals(record.mode()), fogSpot.getType() + ", " + record);
+        foggers.setMode(fogSpot, "steady");
+    }
+
+    private void fogMachineFogged() {
+        var foggers = plugin.fogMachines();
+        if (foggers == null || fogSpot == null) {
+            return;
+        }
+        int puffs = foggers.sprites(fogSpot);
+        check("a fog machine on steady makes fog (when the pack has the fog sprites)",
+            puffs > 0 || plugin.resourcePack().modelFor("FOG_PUFF_A0") == null, puffs + " puffs");
+        foggers.setMode(fogSpot, "off");
+        var record = foggers.foggerAt(fogSpot);
+        check("switched off, the mode is kept", record != null && "off".equals(record.mode()), String.valueOf(record));
+        var picked = foggers.remove(fogSpot);
+        check("a picked-up fog machine leaves no barrier and no fog",
+            picked != null && fogSpot.getType().isAir() && foggers.sprites(fogSpot) == 0, picked + ", " + fogSpot.getType());
     }
 
     private void trophyShown() {

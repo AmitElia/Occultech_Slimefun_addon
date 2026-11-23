@@ -378,6 +378,39 @@ def main():
         files[f"assets/{NS}/textures/item/{key}.png"] = png_bytes(img)
         with_models.append(key.upper())
 
+    # decor: the fog machine items (given by /occultech fog give), item ids FOG_MACHINE_<COLOUR>, icons from
+    # tools/art/decor/fog_ship.py
+    mdir = os.path.join(ART, "decor", "fog_machine", "s8_ship", "icons")
+    for name in sorted(os.listdir(mdir)) if os.path.isdir(mdir) else []:
+        if not name.endswith(".png"):
+            continue
+        key = name[:-4]
+        img = Image.open(os.path.join(mdir, name)).convert("RGBA")
+        assert img.size == (16, 16), (name, img.size)
+        files[f"assets/{NS}/items/{key}.json"] = plain_definition(key)
+        files[f"assets/{NS}/models/item/{key}.json"] = {"parent": "minecraft:item/generated", "textures": {"layer0": model_ref(key)}}
+        files[f"assets/{NS}/textures/item/{key}.png"] = png_bytes(img)
+        with_models.append(key.upper())
+
+    # decor effects: the fog machine's fog sprites (tools/art/decor/fog_s2.py), item ids FOG_PUFF_<SHAPE><STAGE>, each a
+    # flat two-sided quad a block across (item displays draw them, billboarded), tintable for the fog colours
+    fdir = os.path.join(ART, "decor", "fog_machine", "s2_spike", "fx")
+    for name in sorted(os.listdir(fdir)) if os.path.isdir(fdir) else []:
+        if not name.endswith(".png"):
+            continue
+        key = name[:-4]
+        img = Image.open(os.path.join(fdir, name)).convert("RGBA")
+        face = {"uv": [0, 0, 16, 16], "texture": "#fog", "tintindex": 0}
+        # tinted by the item's custom model data colour (session 6: fog colours), white when it has none
+        files[f"assets/{NS}/items/{key}.json"] = {"model": {"type": "minecraft:model", "model": model_ref(key), "tints": [
+            {"type": "minecraft:custom_model_data", "index": 0, "default": 0xFFFFFF}]}}
+        files[f"assets/{NS}/models/item/{key}.json"] = {
+            "textures": {"fog": model_ref(key), "particle": model_ref(key)},
+            "elements": [{"from": [0, 0, 8], "to": [16, 16, 8], "shade": False, "light_emission": 0,
+                          "faces": {"north": face, "south": face}}]}
+        files[f"assets/{NS}/textures/item/{key}.png"] = png_bytes(img)
+        with_models.append(key.upper())
+
     # blocks (Session G): each model folder becomes a block model + its textures; the item definition (used by the
     # block's item in the inventory and by the skin display over the placed block) points at that model
     skins = {}

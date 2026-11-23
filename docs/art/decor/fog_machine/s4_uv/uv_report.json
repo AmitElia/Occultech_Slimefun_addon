@@ -1,0 +1,113 @@
+{
+  "cubes": 61,
+  "bones": [
+    "body",
+    "glow_heater",
+    "glow_led",
+    "fan"
+  ],
+  "displays": 4,
+  "turns_per_bone": {
+    "body": 4,
+    "glow_heater": 4,
+    "glow_led": 1,
+    "fan": 8
+  },
+  "texels_per_block": 48,
+  "atlas": [
+    256,
+    256
+  ],
+  "rows_used": 81,
+  "islands": 346,
+  "faces_buried_and_left_out": 10,
+  "fill": 0.54,
+  "worst_stretch": "17% (cable east)",
+  "half_clear_texels": 306,
+  "of_which_window_at_most": 306,
+  "neighbours_too_close_in_value": [],
+  "zones": {
+    "casing": [
+      [
+        40,
+        40,
+        46
+      ],
+      16,
+      1
+    ],
+    "casing_hi": [
+      [
+        70,
+        70,
+        80
+      ],
+      30,
+      3
+    ],
+    "trim": [
+      [
+        118,
+        118,
+        130
+      ],
+      50,
+      17
+    ],
+    "chrome": [
+      [
+        200,
+        204,
+        212
+      ],
+      82,
+      14
+    ],
+    "slot": [
+      [
+        10,
+        10,
+        12
+      ],
+      3,
+      19
+    ],
+    "glass": [
+      [
+        232,
+        196,
+        110,
+        140
+      ],
+      81,
+      1
+    ],
+    "heater": [
+      [
+        255,
+        130,
+        40
+      ],
+      68,
+      4
+    ],
+    "led": [
+      [
+        70,
+        255,
+        110
+      ],
+      89,
+      1
+    ],
+    "screen": [
+      [
+        60,
+        200,
+        255
+      ],
+      76,
+      1
+    ]
+  }
+}

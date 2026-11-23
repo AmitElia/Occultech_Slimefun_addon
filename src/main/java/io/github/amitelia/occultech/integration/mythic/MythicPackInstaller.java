@@ -64,7 +64,9 @@ public final class MythicPackInstaller {
         "occultech_lava_lamp_frost.bbmodel", "occultech_lava_lamp_frost_off.bbmodel",
         "occultech_lava_lamp_soul.bbmodel", "occultech_lava_lamp_soul_off.bbmodel",
         // decor: the strobe light (docs/art/decor/strobe), on a floor and hung; every light colour is a tint
-        "occultech_strobe.bbmodel", "occultech_strobe_ceiling.bbmodel"
+        "occultech_strobe.bbmodel", "occultech_strobe_ceiling.bbmodel",
+        // decor: the fog machine (docs/art/decor/fog_machine); every fog colour is a tint on the fog sprites
+        "occultech_fog_machine.bbmodel"
     };
     private static final String STAMP = ".occultech-installed.properties";
 

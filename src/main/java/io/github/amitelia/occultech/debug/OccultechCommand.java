@@ -86,8 +86,16 @@ public final class OccultechCommand implements TabExecutor {
             io.github.amitelia.occultech.event.RaidCommand.run(plugin.raids(), sender, args);
             return true;
         }
+        if (args.length >= 2 && args[0].equalsIgnoreCase("fogtest")) {
+            fogTest(sender, args);
+            return true;
+        }
         if (args.length >= 1 && args[0].equalsIgnoreCase("strobe")) {
             strobe(sender, args);
+            return true;
+        }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("fog")) {
+            fog(sender, args);
             return true;
         }
         if (args.length >= 1 && args[0].equalsIgnoreCase("lamp")) {
@@ -300,9 +308,18 @@ public final class OccultechCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
-            return List.of("selftest", "showcase", "studio", "restock", "inspect", "unlockhalos", "iteminfo", "setslot", "fights", "begin", "kit", "balance", "event", "models", "lamp", "strobe");
+            return List.of("selftest", "showcase", "studio", "restock", "inspect", "unlockhalos", "iteminfo", "setslot", "fights", "begin", "kit", "balance", "event", "models", "lamp", "strobe", "fog");
         }
-        if (args.length == 2 && (args[0].equalsIgnoreCase("lamp") || args[0].equalsIgnoreCase("strobe"))) {
+        if (args.length == 3 && args[0].equalsIgnoreCase("fog") && args[1].equalsIgnoreCase("give")) {
+            return null;   // player names
+        }
+        if (args.length == 4 && args[0].equalsIgnoreCase("fog") && args[1].equalsIgnoreCase("give")) {
+            List<String> names = new java.util.ArrayList<>(io.github.amitelia.occultech.decor.FogRecords.LIGHTS);
+            names.add("all");
+            return names;
+        }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("lamp") || args[0].equalsIgnoreCase("strobe")
+            || args[0].equalsIgnoreCase("fog"))) {
             return List.of("give", "list");
         }
         if (args.length == 3 && args[0].equalsIgnoreCase("strobe") && args[1].equalsIgnoreCase("give")) {
@@ -385,6 +402,101 @@ public final class OccultechCommand implements TabExecutor {
                 .forEach(left -> target.getWorld().dropItemNaturally(target.getLocation(), left));
         }
         sender.sendMessage("Gave " + target.getName() + " " + amount + " of each: " + String.join(", ", colourways) + ".");
+    }
+
+    /**
+     * {@code /occultech fog give <player> <colour|all> [amount]}: fog machine items; {@code fog list}: the machines
+     * drawn now (in loaded chunks).
+     */
+    private void fog(CommandSender sender, String[] args) {
+        io.github.amitelia.occultech.decor.FogMachines foggers = plugin.fogMachines();
+        if (foggers == null) {
+            sender.sendMessage("Fog machines need BetterModel.");
+            return;
+        }
+        List<String> all = io.github.amitelia.occultech.decor.FogRecords.LIGHTS;
+        if (args.length == 2 && args[1].equalsIgnoreCase("list")) {
+            List<String> lines = foggers.summary();
+            sender.sendMessage(lines.isEmpty() ? "No fog machines in loaded chunks." : "Fog machines in loaded chunks: " + String.join(", ", lines));
+            return;
+        }
+        if (args.length < 4 || !args[1].equalsIgnoreCase("give")) {
+            sender.sendMessage("Usage: /occultech fog give <player> <" + String.join("|", all) + "|all> [amount], or /occultech fog list");
+            return;
+        }
+        org.bukkit.entity.Player target = Bukkit.getPlayerExact(args[2]);
+        if (target == null) {
+            sender.sendMessage("No player " + args[2] + " online.");
+            return;
+        }
+        int amount = 1;
+        if (args.length >= 5) {
+            try {
+                amount = Math.max(1, Math.min(64, Integer.parseInt(args[4])));
+            } catch (NumberFormatException e) {
+                sender.sendMessage("The amount must be a number.");
+                return;
+            }
+        }
+        List<String> colours = args[3].equalsIgnoreCase("all") ? all : List.of(args[3]);
+        for (String colour : colours) {
+            if (!io.github.amitelia.occultech.decor.FogRecords.isColour(colour)) {
+                sender.sendMessage("Unknown colour " + colour + "; one of " + all + " or all.");
+                return;
+            }
+        }
+        for (String colour : colours) {
+            target.getInventory().addItem(foggers.item(colour, amount)).values()
+                .forEach(left -> target.getWorld().dropItemNaturally(target.getLocation(), left));
+        }
+        sender.sendMessage("Gave " + target.getName() + " " + amount + " of each: " + String.join(", ", colours) + ".");
+    }
+
+    /** The fog machine's effect spike (session 2), one run at a time. */
+    @javax.annotation.Nullable
+    private FogSpike fogSpike;
+
+    /**
+     * Art review (fog machine, session 2): {@code /occultech fogtest <particles|sprites|bright|mix|stop> [seconds]
+     * [player]}: a stage fogger's jet from the block the player looks at, the way they face.
+     */
+    private void fogTest(CommandSender sender, String[] args) {
+        if (fogSpike == null) {
+            fogSpike = new FogSpike(plugin, plugin.resourcePack()::modelFor);
+        }
+        if (args[1].equalsIgnoreCase("stop")) {
+            sender.sendMessage("Fog test stopped." + fogSpike.stop());
+            return;
+        }
+        if (args.length >= 8 && args[3].equalsIgnoreCase("at")) {         // fogtest <mode> <s> at x y z <facing> [colour]
+            try {
+                org.bukkit.World world = sender instanceof org.bukkit.entity.Player p ? p.getWorld() : Bukkit.getWorlds().get(0);
+                org.bukkit.block.Block block = world.getBlockAt(Integer.parseInt(args[4]), Integer.parseInt(args[5]),
+                    Integer.parseInt(args[6]));
+                org.bukkit.block.BlockFace face = org.bukkit.block.BlockFace.valueOf(args[7].toUpperCase(java.util.Locale.ROOT));
+                int s = Math.max(1, Math.min(300, Integer.parseInt(args[2])));
+                sender.sendMessage(fogSpike.startAt(block, face.getDirection(), args[1], s, args.length >= 9 ? args[8] : "white"));
+            } catch (IllegalArgumentException e) {
+                sender.sendMessage("Usage: /occultech fogtest <mode> <seconds> at <x> <y> <z> <north|south|east|west> [colour]");
+            }
+            return;
+        }
+        org.bukkit.entity.Player player = args.length >= 4 ? Bukkit.getPlayerExact(args[3])
+            : sender instanceof org.bukkit.entity.Player p ? p : null;
+        if (player == null) {
+            sender.sendMessage("Usage: /occultech fogtest <particles|sprites|bright|mix|stop> [seconds] [player]");
+            return;
+        }
+        int seconds = 20;
+        if (args.length >= 3) {
+            try {
+                seconds = Math.max(1, Math.min(300, Integer.parseInt(args[2])));
+            } catch (NumberFormatException e) {
+                sender.sendMessage("The seconds must be a number.");
+                return;
+            }
+        }
+        sender.sendMessage(fogSpike.start(player, args[1], seconds));
     }
 
     /**

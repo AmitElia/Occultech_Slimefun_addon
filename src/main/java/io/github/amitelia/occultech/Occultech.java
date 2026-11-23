@@ -41,6 +41,7 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
     @javax.annotation.Nullable
     private io.github.amitelia.occultech.decor.LavaLamps lavaLamps;
     private io.github.amitelia.occultech.decor.Strobes strobes;
+    private io.github.amitelia.occultech.decor.FogMachines fogMachines;
     private io.github.amitelia.occultech.items.TalismanService talismans;
     private ContentRegistrar registrar;
     private io.github.amitelia.occultech.pack.ResourcePackService resourcePack;
@@ -163,6 +164,15 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
                 getLogger().warning("Strobes unavailable: " + e);
                 strobes = null;
             }
+            try {
+                fogMachines = new io.github.amitelia.occultech.decor.FogMachines(this,
+                    io.github.amitelia.occultech.integration.mythic.BetterModelVisuals::prop, resourcePack::modelFor);
+                getServer().getPluginManager().registerEvents(fogMachines, this);
+                fogMachines.start();
+            } catch (LinkageError e) {
+                getLogger().warning("Fog machines unavailable: " + e);
+                fogMachines = null;
+            }
         }
         getCommand("occultech").setExecutor(new OccultechCommand(this));
         io.github.amitelia.occultech.debug.OccultechCommand.startShowcaseLoop(this);
@@ -196,6 +206,9 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
         }
         if (strobes != null) {
             strobes.shutdown();
+        }
+        if (fogMachines != null) {
+            fogMachines.shutdown();
         }
         if (talismans != null) {
             talismans.shutdown();
@@ -255,6 +268,12 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
     @javax.annotation.Nullable
     public io.github.amitelia.occultech.decor.Strobes strobes() {
         return strobes;
+    }
+
+    /** The fog machines, or null without BetterModel. */
+    @javax.annotation.Nullable
+    public io.github.amitelia.occultech.decor.FogMachines fogMachines() {
+        return fogMachines;
     }
 
     public DecorationService decorations() {
