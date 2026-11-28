@@ -239,7 +239,7 @@ public final class ResourcePackService implements Listener {
         Bukkit.getPluginManager().registerEvents(this, plugin);
         log.info("Resource pack: players download it from " + url + " (sha1 " + sha1 + "). Upload exactly the file "
             + plugin.getDataFolder().toPath().resolve(PACK) + " there after every Occultech update.");
-        Bukkit.getOnlinePlayers().forEach(this::send);
+        Bukkit.getOnlinePlayers().forEach(player -> io.github.amitelia.occultech.core.Tasks.on(player, () -> send(player)));
     }
 
     private void selfHost(@Nullable ConfigurationSection cfg) {
@@ -287,7 +287,7 @@ public final class ResourcePackService implements Listener {
                : " - each player downloads it from the address they connected with (set resource-pack.public-host to fix one)")
             + (publicPort != port ? ", reached from outside on port " + publicPort : "")
             + ". Players outside this machine need that port reachable (firewall, router forward or a tunnel) like the game port.");
-        Bukkit.getOnlinePlayers().forEach(this::send);
+        Bukkit.getOnlinePlayers().forEach(player -> io.github.amitelia.occultech.core.Tasks.on(player, () -> send(player)));
     }
 
     @EventHandler

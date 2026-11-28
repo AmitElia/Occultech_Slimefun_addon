@@ -47,7 +47,7 @@ import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
+import io.github.amitelia.occultech.core.Tasks;
 
 import io.github.amitelia.occultech.core.Keys;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
@@ -73,9 +73,8 @@ public final class BossService implements Listener {
     private final FightHooks hooks;
     private BossBody body = new VanillaBody();
     private final Map<String, BossBlueprint> blueprints = new HashMap<>();
-    private final Map<UUID, BossFight> fights = new LinkedHashMap<>();
-    private BukkitTask task;
-    private BukkitTask moveTask;
+    /** Every running fight; each one ticks on the region that owns its arena (Folia), so this is shared. */
+    private final Map<UUID, BossFight> fights = new java.util.concurrent.ConcurrentHashMap<>();
     private double healthMultiplier = 1.0;
     private GroupScaling groupScaling = GroupScaling.DEFAULT;
 
@@ -100,9 +99,7 @@ public final class BossService implements Listener {
 
     public void start() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, STEP, STEP);
-        // scripted movement runs every tick, so puppeted bosses glide instead of lurching once per step
-        moveTask = Bukkit.getScheduler().runTaskTimer(plugin, this::move, 1L, 1L);
+        // each fight runs on its own arena's region (see run(BossFight)); nothing global ticks fights
     }
 
     /** Boss health tuning (from config.yml). */
@@ -134,12 +131,12 @@ public final class BossService implements Listener {
     }
 
     /** Summons still channeling: altar block -> arena radius. They hold their area like a running fight. */
-    private final Map<Location, Double> reserved = new HashMap<>();
+    private final Map<Location, Double> reserved = new java.util.concurrent.ConcurrentHashMap<>();
     private double minFightDistance = 96;
     private int awayTicks = 180 * 20;
     private boolean awayRules = true;
     /** Banish requests waiting for their confirming second use: player -> (fight, when). */
-    private final Map<UUID, Map.Entry<UUID, Long>> banishRequests = new HashMap<>();
+    private final Map<UUID, Map.Entry<UUID, Long>> banishRequests = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** How long a fight waits with nobody alive in its arena before it ends (config {@code bosses.away-seconds}). */
     public void setAwaySeconds(int seconds) {
@@ -260,6 +257,7 @@ public final class BossService implements Listener {
         fights.put(fight.id(), fight);
         hooks.markActive(altar, refund);
         fight.start();
+        run(fight);
         return fight;
     }
 
@@ -272,6 +270,7 @@ public final class BossService implements Listener {
         BossFight fight = new BossFight(this, spec, blueprint, floor, null, true);
         fights.put(fight.id(), fight);
         fight.start();
+        run(fight);
         return fight;
     }
 
@@ -291,6 +290,7 @@ public final class BossService implements Listener {
         fights.put(fight.id(), fight);
         hooks.markActive(altar, refund);
         fight.start();
+        run(fight);
         fight.restore(state);
         fight.broadcast("&5The circle stirs - &c" + spec.name() + " &5returns to finish what was started.");
         return fight;
@@ -314,13 +314,12 @@ public final class BossService implements Listener {
     /** Ends every fight with a refund; called on plugin disable. */
     public void shutdown() {
         for (BossFight fight : new ArrayList<>(fights.values())) {
-            fight.end(BossFight.Result.SHUTDOWN);
-        }
-        if (task != null) {
-            task.cancel();
-        }
-        if (moveTask != null) {
-            moveTask.cancel();
+            try {
+                fight.end(BossFight.Result.SHUTDOWN);
+            } catch (RuntimeException e) {
+                // Folia, shutting down: a fight whose region is gone; its saved state brings it back on the next start
+                plugin.getLogger().warning("Could not close the " + fight.spec().name() + " fight at shutdown: " + e);
+            }
         }
     }
 
@@ -329,22 +328,19 @@ public final class BossService implements Listener {
     }
 
     /** Arenas can share chunks, so chunk tickets are counted: a chunk is released when the last fight lets go. */
-    private final Map<Chunk, Integer> heldChunks = new HashMap<>();
-
-    void holdChunks(List<Chunk> chunks) {
-        for (Chunk chunk : chunks) {
-            if (heldChunks.merge(chunk, 1, Integer::sum) == 1) {
-                chunk.addPluginChunkTicket(plugin);
-            }
+    /**
+     * Keeps the arena's chunks loaded with chunk tickets by coordinates: nothing loads synchronously here (Folia forbids
+     * loading a chunk another region owns), the server loads them as the tickets ask.
+     */
+    void holdChunks(org.bukkit.World world, List<long[]> chunks) {
+        for (long[] c : chunks) {
+            io.github.amitelia.occultech.core.ChunkHolds.hold(world, (int) c[0], (int) c[1]);
         }
     }
 
-    void releaseChunks(List<Chunk> chunks) {
-        for (Chunk chunk : chunks) {
-            Integer left = heldChunks.computeIfPresent(chunk, (c, n) -> n <= 1 ? null : n - 1);
-            if (left == null) {
-                chunk.removePluginChunkTicket(plugin);
-            }
+    void releaseChunks(org.bukkit.World world, List<long[]> chunks) {
+        for (long[] c : chunks) {
+            io.github.amitelia.occultech.core.ChunkHolds.release(world, (int) c[0], (int) c[1]);
         }
     }
 
@@ -354,23 +350,28 @@ public final class BossService implements Listener {
 
     void onFightEnded(BossFight fight) {
         fights.remove(fight.id());
+        fight.stopTasks();
     }
 
-    private void tick() {
-        for (BossFight fight : new ArrayList<>(fights.values())) {
+    /**
+     * Runs a fight on the region that owns its arena centre (Folia): decisions every {@link #STEP} ticks, scripted
+     * movement every tick (puppeted bosses glide instead of lurching once per step). The arena is a few dozen blocks
+     * across and kept loaded, so the boss, its adds and the players fighting it are all on that region.
+     */
+    private void run(BossFight fight) {
+        Location center = fight.center();
+        Tasks.Handle tick = Tasks.atTimer(center, handle -> {
             long start = System.nanoTime();
             fight.tick();
             fight.cost(System.nanoTime() - start);
-        }
-    }
-
-    private void move() {
-        for (BossFight fight : new ArrayList<>(fights.values())) {
+        }, STEP, STEP);
+        Tasks.Handle move = Tasks.atTimer(center, handle -> {
             long start = System.nanoTime();
             fight.move();
             fight.cost(System.nanoTime() - start);
             fight.costTick();
-        }
+        }, 1L, 1L);
+        fight.setTasks(tick, move);
     }
 
     @Nullable
@@ -671,14 +672,14 @@ public final class BossService implements Listener {
         e.setDroppedExp(0);
         // corpses finish their death animation only while ticked; far from players they can linger forever
         Entity corpse = e.getEntity();
-        Bukkit.getScheduler().runTaskLater(plugin, corpse::remove, 22L);
+        Tasks.on(corpse, corpse::remove, 22L);
         BossFight fight = fightOf(e.getEntity());
         if (fight != null) {
             fight.onEntityDeath(e.getEntity(), e.getEntity().getKiller());
         }
     }
 
-    private final Map<UUID, Long> lastHint = new HashMap<>();
+    private final Map<UUID, Long> lastHint = new java.util.concurrent.ConcurrentHashMap<>();
 
     // ------------------------------------------------------------------ rewards (Session P4: never lost to a disconnect)
 
@@ -699,9 +700,18 @@ public final class BossService implements Listener {
     public void reward(UUID playerId, String bossName, List<String> rewards) {
         Player player = Bukkit.getPlayer(playerId);
         if (player != null) {
-            rewards.forEach(r -> deliver(player, r));
+            if (Tasks.owns(player)) {
+                rewards.forEach(r -> deliver(player, r));
+            } else {
+                Tasks.on(player, () -> rewards.forEach(r -> deliver(player, r)));   // another region (Folia)
+            }
             return;
         }
+        keep(playerId, bossName, rewards);
+    }
+
+    /** Keeps a share on disk for when the player next joins (fights on several regions may finish at once). */
+    private synchronized void keep(UUID playerId, String bossName, List<String> rewards) {
         List<String> kept = new ArrayList<>(pending().getStringList(playerId.toString()));
         kept.add("from:" + bossName);
         kept.addAll(rewards);
@@ -710,7 +720,7 @@ public final class BossService implements Listener {
     }
 
     /** Rewards waiting for {@code player} (self-test). */
-    public List<String> pendingFor(UUID player) {
+    public synchronized List<String> pendingFor(UUID player) {
         return pending().getStringList(player.toString());
     }
 
@@ -720,12 +730,12 @@ public final class BossService implements Listener {
     }
 
     /** Drops what is kept for {@code player} (self-test cleanup). */
-    public void discardPending(UUID player) {
+    public synchronized void discardPending(UUID player) {
         pending().set(player.toString(), null);
         savePending();
     }
 
-    private void savePending() {
+    private synchronized void savePending() {
         try {
             pending().save(pendingFile());
         } catch (java.io.IOException e) {
@@ -766,13 +776,21 @@ public final class BossService implements Listener {
     @EventHandler
     public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
         Player player = e.getPlayer();
-        List<String> kept = pending().getStringList(player.getUniqueId().toString());
+        List<String> kept = takePending(player.getUniqueId());
         if (kept.isEmpty()) {
             return;
         }
-        pending().set(player.getUniqueId().toString(), null);   // taken off the books first: never given twice
-        savePending();
-        Bukkit.getScheduler().runTaskLater(plugin, () -> kept.forEach(r -> deliver(player, r)), 40L);
+        Tasks.on(player, () -> kept.forEach(r -> deliver(player, r)), 40L);
+    }
+
+    /** Takes a player's kept rewards off the books (first: never given twice). */
+    private synchronized List<String> takePending(UUID player) {
+        List<String> kept = pending().getStringList(player.toString());
+        if (!kept.isEmpty()) {
+            pending().set(player.toString(), null);
+            savePending();
+        }
+        return kept;
     }
 
     private void outsideHint(Player player) {

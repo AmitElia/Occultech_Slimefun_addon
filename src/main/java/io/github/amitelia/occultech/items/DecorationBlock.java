@@ -6,21 +6,20 @@ import org.bukkit.block.Block;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockUseHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
-import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockBreakHandler;
+import io.github.amitelia.occultech.platform.handlers.BlockUseHandler;
+import io.github.amitelia.occultech.platform.BlockData;
+import io.github.amitelia.occultech.platform.handlers.BlockTicker;
 
 /**
  * A decoration block. Its visuals are drawn by {@link DecorationService}; sneak + right-click cycles its palette.
  */
-public class DecorationBlock extends SlimefunItem {
+public class DecorationBlock extends OcItem {
 
-    public DecorationBlock(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output,
+    public DecorationBlock(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output,
         DecorationService decorations, DecorationService.Kind kind) {
         super(group, item, type, recipe, output);
 
@@ -31,7 +30,7 @@ public class DecorationBlock extends SlimefunItem {
             }
 
             @Override
-            public void tick(Block block, SlimefunItem sfItem, Config data) {
+            public void tick(Block block, OcItem sfItem, BlockData data) {
                 decorations.register(block, kind);
                 io.github.amitelia.occultech.Occultech.instance().skins().ensureIfMissing(block, sfItem);
             }

@@ -51,6 +51,28 @@ public record RaidArena(@Nonnull String world, int x, int y, int z, double radiu
         return bukkitWorld().getHighestBlockAt((int) Math.floor(x + 0.5 + dx), (int) Math.floor(z + 0.5 + dz));
     }
 
+    /**
+     * Keeps every chunk of the arena (and a chunk around it) loaded, or lets them go. Folia only merges loaded chunks
+     * that touch into one region: held, the whole arena is one region, so the raid (ticking at its centre) reaches every
+     * slot, body and fighter in it. By coordinates: nothing is read here.
+     */
+    public void hold(boolean hold) {
+        World bukkit = bukkitWorld();
+        if (bukkit == null) {
+            return;
+        }
+        int reach = (int) Math.ceil(radius) + 16;
+        for (int cx = (x - reach) >> 4; cx <= (x + reach) >> 4; cx++) {
+            for (int cz = (z - reach) >> 4; cz <= (z + reach) >> 4; cz++) {
+                if (hold) {
+                    io.github.amitelia.occultech.core.ChunkHolds.hold(bukkit, cx, cz);
+                } else {
+                    io.github.amitelia.occultech.core.ChunkHolds.release(bukkit, cx, cz);
+                }
+            }
+        }
+    }
+
     /** Where fighters who die in the arena come back: on the floor at its south edge. */
     @Nonnull
     public Location edge() {

@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier2;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.boss.FloorDecals;
 import io.github.amitelia.occultech.boss.Prop;
 
@@ -403,7 +405,7 @@ public final class Tidebreaker extends BossBehavior {
         for (int i = -1; i <= 1; i++) {
             Vector direction = aim.clone().rotateAroundY(Math.toRadians(12 * i)).multiply(1.8).add(new Vector(0, 0.12, 0));
             Trident trident = rider.launchProjectile(Trident.class, direction);
-            trident.teleport(from);
+            Tasks.teleport(trident, from);
             trident.setVelocity(direction);
             trident.getPersistentDataContainer().set(Keys.DAMAGE, PersistentDataType.DOUBLE, TRIDENT_DAMAGE.damage());
             fight.label(trident, TRIDENT_DAMAGE);
@@ -416,7 +418,7 @@ public final class Tidebreaker extends BossBehavior {
         if (!mount.isValid() || mount.getPassengers().contains(rider)) {
             return;
         }
-        mount.teleport(rider.getLocation());
+        Tasks.teleport(mount, rider.getLocation());
         mount.addPassenger(rider);
     }
 

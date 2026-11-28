@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -246,7 +248,7 @@ public final class BossFight {
             if (prop != null) {
                 // the shatter plays out, then the model goes; the hitbox and the object are gone at once
                 prop.animate("shatter");
-                Bukkit.getScheduler().runTaskLater(service.plugin(), prop::remove, 14L);
+                io.github.amitelia.occultech.core.Tasks.at(display.getLocation(), prop::remove, 14L);
             }
             discard();
             onBreak.run();
@@ -274,7 +276,7 @@ public final class BossFight {
             if (prop != null) {
                 prop.animate(clip);
                 Prop retiring = prop;
-                Bukkit.getScheduler().runTaskLater(service.plugin(), retiring::remove, ticks);
+                io.github.amitelia.occultech.core.Tasks.at(display.getLocation(), retiring::remove, ticks);
             }
             discard();
         }
@@ -309,6 +311,8 @@ public final class BossFight {
     private final BossBehavior behavior;
     /** Each boss body's max health once scaled for the group: what a Mythic reload must not undo. */
     private final Map<UUID, Double> scaledHealth = new HashMap<>();
+    /** Each main boss's health as Occultech last saw or set it (the carrier guard puts it back after an outside reset). */
+    private final Map<UUID, Double> lastHealth = new HashMap<>();
     private final BossBar bar;
     private int playersAtStart;
     /** Every main boss in spawn order, dead ones too: saved health lines up with a fresh spawn on resume. */
@@ -357,9 +361,23 @@ public final class BossFight {
         this.behavior = blueprint.factory().apply(this);
     }
 
+    private Tasks.Handle tickTask = Tasks.NONE;
+    private Tasks.Handle moveTask = Tasks.NONE;
+
+    /** The fight's own region tasks (BossService.run). */
+    void setTasks(Tasks.Handle tick, Tasks.Handle move) {
+        this.tickTask = tick;
+        this.moveTask = move;
+    }
+
+    void stopTasks() {
+        tickTask.cancel();
+        moveTask.cancel();
+    }
+
     void start() {
         // keep the whole arena loaded, not just the altar's chunk, so nothing in the fight unloads mid-fight
-        service.holdChunks(arenaChunks());
+        service.holdChunks(center.getWorld(), arenaChunks());
         behavior.spawn(center.clone());
         if (event) {
             center.getWorld().playSound(center, Sound.ENTITY_PLAYER_LEVELUP, 1F, 0.6F);
@@ -709,7 +727,7 @@ public final class BossFight {
             if (max != null && fraction <= 0) {
                 boss.setHealth(0);
             } else if (max != null) {
-                boss.setHealth(Math.max(1, Math.min(max.getValue(), fraction * max.getValue())));
+                setBossHealth(boss, fraction * max.getValue());
             }
         }
         behavior.restoreData(state.data());
@@ -1010,7 +1028,7 @@ public final class BossFight {
     }
 
     void tick() {
-        if (ended) {
+        if (ended || strayed()) {
             return;
         }
         if (!event && ++saveCounter % 20 == 0) {   // every 5 s: a crash loses at most that much of the fight
@@ -1135,17 +1153,17 @@ public final class BossFight {
         return best;
     }
 
-    /** Every chunk the arena (plus a small margin) overlaps. */
-    private List<Chunk> arenaChunks() {
+    /** Every chunk the arena (plus a small margin) overlaps, by coordinates (nothing is loaded here). */
+    private List<long[]> arenaChunks() {
         double reach = spec.arenaRadius() + 6;
         int minX = (int) Math.floor((center.getX() - reach) / 16);
         int maxX = (int) Math.floor((center.getX() + reach) / 16);
         int minZ = (int) Math.floor((center.getZ() - reach) / 16);
         int maxZ = (int) Math.floor((center.getZ() + reach) / 16);
-        List<Chunk> chunks = new ArrayList<>();
+        List<long[]> chunks = new ArrayList<>();
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                chunks.add(center.getWorld().getChunkAt(x, z));
+                chunks.add(new long[] { x, z });
             }
         }
         return chunks;
@@ -1153,7 +1171,11 @@ public final class BossFight {
 
     /** Every tick: the behavior's scripted movement. */
     void move() {
-        if (ended || bosses.isEmpty() || awayTicks > 0) {
+        if (ended || bosses.isEmpty() || strayed()) {
+            return;
+        }
+        guardCarriers();
+        if (awayTicks > 0) {
             return;
         }
         try {
@@ -1161,6 +1183,68 @@ public final class BossFight {
         } catch (RuntimeException e) {
             service.plugin().getLogger().severe("Boss " + spec.id() + " movement failed: " + e);
             end(Result.ERROR);
+        }
+    }
+
+    /**
+     * True (and it's being brought back) if a main boss has left the fight's region (Folia: past the arena, into chunks
+     * another thread owns). The fight never touches it from here: it's teleported back from its own thread, and the
+     * fight waits a tick.
+     */
+    private boolean strayed() {
+        boolean any = false;
+        for (LivingEntity boss : bosses) {
+            if (boss.isValid() && !Tasks.owns(boss)) {
+                any = true;
+                if (returning.add(boss.getUniqueId())) {   // one trip back, not one per tick
+                    Location back = center.clone().add(0, 1, 0);
+                    Tasks.on(boss, () -> Tasks.teleport(boss, back).whenComplete((ok, error) -> returning.remove(boss.getUniqueId())));
+                }
+            }
+        }
+        return any;
+    }
+
+    private final Set<UUID> returning = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static void removeOwned(Entity entity, Runnable removal) {
+        if (Tasks.owns(entity)) {
+            removal.run();
+        } else {
+            Tasks.on(entity, removal);
+        }
+    }
+
+    /** Sets a main boss's health (clamped to 1..max) as Occultech's own value: the carrier guard keeps it. */
+    public void setBossHealth(@Nonnull LivingEntity boss, double health) {
+        AttributeInstance max = boss.getAttribute(Attribute.MAX_HEALTH);
+        double set = Math.max(1, Math.min(max == null ? health : max.getValue(), health));
+        boss.setHealth(set);
+        lastHealth.put(boss.getUniqueId(), set);
+    }
+
+    /**
+     * Every tick: the carriers keep Occultech's rules. On Folia, Mythic applies a mob file a tick or so after the spawn,
+     * which reset the carrier's max health (and the health with it) and its despawn flag after Occultech had set them;
+     * this puts back the scaled max health with the health it had, and the never-despawn rules.
+     */
+    private void guardCarriers() {
+        for (LivingEntity boss : bosses) {
+            if (!boss.isValid() || boss.isDead()) {
+                continue;
+            }
+            if (boss.getRemoveWhenFarAway() || boss.isPersistent() == event) {
+                boss.setRemoveWhenFarAway(false);
+                boss.setPersistent(!event);
+            }
+            Double scaled = scaledHealth.get(boss.getUniqueId());
+            AttributeInstance max = boss.getAttribute(Attribute.MAX_HEALTH);
+            if (scaled != null && max != null && Math.abs(max.getBaseValue() - scaled) > 1e-6) {
+                double keep = lastHealth.getOrDefault(boss.getUniqueId(), boss.getHealth());
+                max.setBaseValue(scaled);
+                boss.setHealth(Math.max(1, Math.min(max.getValue(), keep)));
+            }
+            lastHealth.put(boss.getUniqueId(), boss.getHealth());
         }
     }
 
@@ -1199,12 +1283,15 @@ public final class BossFight {
             }
         }
 
+        // anything that drifted into another region (Folia: an arrow, a fleeing add) goes on its own thread
         for (LivingEntity boss : bosses) {
-            service.body().stop(boss);
-            boss.remove();
+            removeOwned(boss, () -> {
+                service.body().stop(boss);
+                boss.remove();
+            });
         }
         for (Entity extra : extras) {
-            extra.remove();
+            removeOwned(extra, extra::remove);
         }
         for (FightObject object : List.copyOf(objects.values())) {
             object.remove();      // props are packets, not entities: they go with their object
@@ -1216,7 +1303,7 @@ public final class BossFight {
         hazards.clear();
         objects.clear();
         bar.removeAll();
-        service.releaseChunks(arenaChunks());
+        service.releaseChunks(center.getWorld(), arenaChunks());
         if (log != null) {
             log.write(new java.io.File(service.plugin().getDataFolder(), "combat-log"), how.name(), elapsed, playersAtStart, healthMultiplier());
         }
@@ -1253,6 +1340,8 @@ public final class BossFight {
             max.setBaseValue(max.getBaseValue() * healthMultiplier());
             entity.setHealth(max.getValue());
             scaledHealth.put(entity.getUniqueId(), max.getBaseValue());
+            // the carrier guard's reference from the start: a reset that comes before its first look isn't taken as real
+            lastHealth.put(entity.getUniqueId(), entity.getHealth());
         }
     }
 
@@ -1294,9 +1383,10 @@ public final class BossFight {
                 Location back = distance < 0.1 ? center.clone() : center.clone().add(dx / distance * (radius - 3), 0, dz / distance * (radius - 3));
                 back.setY(center.getY() + 1);
                 back.setDirection(center.toVector().subtract(back.toVector()));
-                boss.teleport(back);
+                Tasks.teleport(boss, back);
                 heal(boss, 0.02);
-                boss.getWorld().spawnParticle(Particle.REVERSE_PORTAL, boss.getLocation(), 40, 0.5, 1, 0.5, 0.05);
+                // where it lands: on Folia the teleport completes after this tick
+                boss.getWorld().spawnParticle(Particle.REVERSE_PORTAL, back, 40, 0.5, 1, 0.5, 0.05);
             } else if (distance > radius) {
                 org.bukkit.util.Vector inward = new org.bukkit.util.Vector(-dx / distance, 0, -dz / distance).multiply(0.5);
                 boss.setVelocity(inward.setY(Math.max(boss.getVelocity().getY(), 0.1)));
@@ -1310,7 +1400,7 @@ public final class BossFight {
         for (Entity extra : extras) {
             if (extra instanceof LivingEntity living && !living.isDead()
                 && (living.getWorld() != center.getWorld() || living.getLocation().distanceSquared(center) > limit)) {
-                living.teleport(center.clone().add(0, 1, 0));
+                Tasks.teleport(living, center.clone().add(0, 1, 0));
             }
         }
     }
@@ -1342,7 +1432,7 @@ public final class BossFight {
         Location spot = safeSpotNear(target.getLocation());
         if (spot != null) {
             boss.getWorld().spawnParticle(Particle.REVERSE_PORTAL, boss.getLocation(), 30, 0.5, 1, 0.5, 0.05);
-            boss.teleport(spot);
+            Tasks.teleport(boss, spot);
             boss.getWorld().playSound(spot, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 0.7F);
             if (boss instanceof Mob mob) {
                 mob.setTarget(target);
@@ -1487,7 +1577,8 @@ public final class BossFight {
 
     private List<Player> playersInRadius(double radius) {
         List<Player> out = new ArrayList<>();
-        Collection<Player> players = center.getWorld().getPlayers();
+        // only players near the arena: the fight's own region (Folia), never the whole world's players
+        Collection<Player> players = center.getWorld().getNearbyPlayers(center, radius);
         for (Player player : players) {
             if (!player.isDead() && player.getGameMode() != GameMode.SPECTATOR && player.getLocation().distanceSquared(center) <= radius * radius) {
                 out.add(player);

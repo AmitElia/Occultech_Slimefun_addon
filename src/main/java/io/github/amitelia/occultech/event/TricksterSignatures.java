@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -102,7 +104,7 @@ final class TricksterSignatures {
             if (!decoys.isEmpty()) {
                 Mannequin decoy = decoys.get(ThreadLocalRandom.current().nextInt(decoys.size()));
                 to = decoy.getLocation();
-                decoy.teleport(from);
+                Tasks.teleport(decoy, from);
             } else {
                 to = safeSpot(kit.fight.center(), 2, kit.fight.radius() - 3);
             }
@@ -110,7 +112,7 @@ final class TricksterSignatures {
                 return;
             }
             from.getWorld().spawnParticle(Particle.CLOUD, from.clone().add(0, 1, 0), 15, 0.3, 0.6, 0.3, 0.02);
-            kit.body.teleport(to);
+            Tasks.teleport(kit.body, to);
             to.getWorld().playSound(to, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1F, 1.2F);
         }
 
@@ -193,7 +195,7 @@ final class TricksterSignatures {
                     }
                     continue;
                 }
-                stamp.word().teleport(stamp.player().getLocation().add(0, 2.6, 0));
+                Tasks.teleport(stamp.word(), stamp.player().getLocation().add(0, 2.6, 0));
             }
         }
     }

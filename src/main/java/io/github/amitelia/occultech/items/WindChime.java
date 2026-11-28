@@ -15,27 +15,26 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
-import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockBreakHandler;
+import io.github.amitelia.occultech.platform.BlockData;
+import io.github.amitelia.occultech.platform.handlers.BlockTicker;
 
 /**
  * Wind Chime: players within 32 blocks get Speed II and Jump Boost II. It chimes softly now and then - one random
  * note from a pentatonic scale every 10-25 seconds - never constantly.
  */
-public class WindChime extends SlimefunItem {
+public class WindChime extends OcItem {
 
     public static final double RADIUS = 32;
     /** A pentatonic scale (note block pitches), so any two random notes sound pleasant together. */
     private static final float[] PENTATONIC = { 0.5F, 0.561F, 0.63F, 0.749F, 0.841F, 1.0F, 1.122F, 1.26F, 1.498F, 1.682F };
 
-    private final Map<Location, Long> nextChime = new HashMap<>();
+    private final Map<Location, Long> nextChime = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public WindChime(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals) {
+    public WindChime(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals) {
         super(group, item, type, recipe, output);
 
         addItemHandler(new BlockTicker() {
@@ -45,7 +44,7 @@ public class WindChime extends SlimefunItem {
             }
 
             @Override
-            public void tick(Block block, SlimefunItem sfItem, Config data) {
+            public void tick(Block block, OcItem sfItem, BlockData data) {
                 io.github.amitelia.occultech.Occultech.instance().skins().ensureIfMissing(block, sfItem);
                 Location center = block.getLocation().add(0.5, 0.5, 0.5);
                 for (Player player : block.getWorld().getNearbyPlayers(center, RADIUS)) {

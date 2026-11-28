@@ -19,8 +19,8 @@
         <!-- Target platform: Paper 26.2 + Slimefun Legacy (keeps the Slimefun4 API, targets Java 21 bytecode). -->
         <paper.version>26.2.build.129-stable</paper.version>
         <!-- Slimefun jar installed into ./libs by scripts/setup-dev.ps1 (github.com/wickidcow/Slimefun-Legacy) -->
-        <slimefun.version>legacy-4.1.61</slimefun.version>
 
+        <slimefuncore.version>26.9.48</slimefuncore.version>
         <junit.version>5.11.4</junit.version>
     </properties>
 
@@ -47,10 +47,11 @@
             <version>${paper.version}</version>
             <scope>provided</scope>
         </dependency>
+        <!-- SlimeFunCore (the ANO server's Folia rewrite of Slimefun), installed into ./libs by setup-folia.ps1 -SlimeFunCore -->
         <dependency>
-            <groupId>com.github.Slimefun</groupId>
-            <artifactId>Slimefun4</artifactId>
-            <version>${slimefun.version}</version>
+            <groupId>dev.mrtroxy</groupId>
+            <artifactId>SlimeFunCore</artifactId>
+            <version>${slimefuncore.version}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>

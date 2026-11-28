@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier1;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.boss.FloorDecals;
 
 import java.util.ArrayList;
@@ -169,7 +171,7 @@ public final class TheUnbound extends BossBehavior {
         }
         Location hold = cleaveOrigin.clone();
         hold.setDirection(cleaveDirection);
-        unbound.teleport(hold);
+        Tasks.teleport(unbound, hold);
         unbound.setVelocity(new Vector(0, unbound.getVelocity().getY(), 0));
     }
 

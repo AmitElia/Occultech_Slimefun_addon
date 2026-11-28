@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier1;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -652,12 +654,12 @@ public final class Masquerade extends BossBehavior {
             Location to;
             if (swap != null && swap.isValid()) {
                 to = swap.getLocation();
-                swap.teleport(from);
+                Tasks.teleport(swap, from);
             } else {
                 to = fight.randomPoint(3, fight.radius() - 3);
             }
             from.getWorld().spawnParticle(Particle.CLOUD, from.clone().add(0, 1, 0), 15, 0.3, 0.6, 0.3, 0.02);
-            magus.teleport(to);
+            Tasks.teleport(magus, to);
             to.getWorld().playSound(to, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1F, 1F);
         });
     }

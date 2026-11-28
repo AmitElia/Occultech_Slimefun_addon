@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -132,10 +134,10 @@ final class MovingBarrier implements RaidHazard {
         }
         Vector move = dir.clone().multiply(speed);
         for (BlockDisplay piece : pieces) {
-            piece.teleport(piece.getLocation().add(move));
+            Tasks.teleport(piece, piece.getLocation().add(move));
         }
         for (org.bukkit.entity.ItemDisplay pane : panes) {
-            pane.teleport(pane.getLocation().add(move));
+            Tasks.teleport(pane, pane.getLocation().add(move));
         }
         Location line = line();
         for (Player player : fight.players()) {

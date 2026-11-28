@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier3;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.boss.FloorDecals;
 
 import java.util.ArrayList;
@@ -340,7 +342,7 @@ public final class Gallus extends BossBehavior {
             }
         } else if (diveUntil >= 0 && now >= diveUntil) {
             diveUntil = -1;
-            rider.teleport(gallus.getLocation().add(0, 3, 0));
+            Tasks.teleport(rider, gallus.getLocation().add(0, 3, 0));
             gallus.addPassenger(rider);
         }
     }
@@ -369,7 +371,7 @@ public final class Gallus extends BossBehavior {
         gallus.getWorld().playSound(gallus.getLocation(), Sound.ENTITY_WITHER_SPAWN, 1F, 1.6F);
         fight.broadcast("&3&lThe Hollowing! &fGallus takes to the air - break its Hollow Eggs before they hatch!");
         if (!riderDead && rider != null && rider.isValid()) {
-            rider.teleport(gallus.getLocation().add(0, 3, 0));
+            Tasks.teleport(rider, gallus.getLocation().add(0, 3, 0));
             gallus.addPassenger(rider);
         }
     }

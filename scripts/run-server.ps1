@@ -2,18 +2,20 @@
 # A Java debugger can attach on localhost:5005 (IntelliJ: Remote JVM Debug). Never expose that port.
 param(
     [switch]$SkipBuild,
+    [switch]$Folia,        # run-folia (scripts/setup-folia.ps1) instead of run
     [string]$Memory = "4G"
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$run = Join-Path $root "run"
+$run = Join-Path $root $(if ($Folia) { "run-folia" } else { "run" })
+$serverJar = if ($Folia) { "folia.jar" } else { "paper.jar" }
 $plugins = Join-Path $run "plugins"
 
 . (Join-Path $PSScriptRoot "java-env.ps1")
 
-if (-not (Test-Path (Join-Path $run "paper.jar"))) {
-    throw "Test server not set up yet. Run ./scripts/setup-dev.ps1 first."
+if (-not (Test-Path (Join-Path $run $serverJar))) {
+    throw "Test server not set up yet. Run ./scripts/$(if ($Folia) { 'setup-folia.ps1' } else { 'setup-dev.ps1' }) first."
 }
 
 # Test-friendly defaults, only written on first run so manual edits are kept
@@ -40,7 +42,7 @@ Write-Host "Deployed $($jar.Name)"
 Push-Location $run
 try {
     # Debugger only on this machine: an exposed JDWP port lets anyone run code on the PC.
-    & "$env:JAVA_HOME\bin\java.exe" "-Xmx$Memory" "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005" -jar paper.jar --nogui
+    & "$env:JAVA_HOME\bin\java.exe" "-Xmx$Memory" "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005" -jar $serverJar --nogui
 } finally {
     Pop-Location
 }

@@ -5,8 +5,7 @@ import io.github.amitelia.occultech.boss.ArmorModel;
 import io.github.amitelia.occultech.boss.BossBlueprint;
 import io.github.amitelia.occultech.boss.BossSpec;
 import io.github.amitelia.occultech.boss.Mechanic;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
+import io.github.amitelia.occultech.platform.OcItem;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -172,13 +171,13 @@ final class Balance {
 
     /** An InfinityExpansion2 item by the end of its Slimefun id (the addon may prefix its ids). */
     private static ItemStack infinity(String id) {
-        SlimefunItem exact = SlimefunItem.getById(id);
+        OcItem exact = OcItem.getById(id);
         if (exact != null) {
             return exact.getItem().clone();
         }
-        for (SlimefunItem item : Slimefun.getRegistry().getEnabledSlimefunItems()) {
-            if (item.getId().endsWith("_" + id) || item.getId().endsWith(id)) {
-                return item.getItem().clone();
+        for (String other : io.github.amitelia.occultech.platform.Platform.slimefun().allIds()) {
+            if (other.endsWith("_" + id) || other.endsWith(id)) {
+                return io.github.amitelia.occultech.platform.Platform.slimefun().create(other);
             }
         }
         return null;

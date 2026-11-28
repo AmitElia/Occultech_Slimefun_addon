@@ -8,8 +8,8 @@ import javax.annotation.Nonnull;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
 
 /**
  * A record, in a block's Slimefun data, of what a running ritual or infusion took out of which menus - so a server
@@ -27,7 +27,7 @@ final class CrashLedger {
     private CrashLedger() {}
 
     /** An entry for {@code item} just taken from {@code slot} of {@code menu} (call after the take). */
-    static Entry taken(@Nonnull BlockMenu menu, int slot, @Nonnull ItemStack item) {
+    static Entry taken(@Nonnull OcMenu menu, int slot, @Nonnull ItemStack item) {
         ItemStack left = menu.getItemInSlot(slot);
         return new Entry(menu.getLocation(), slot, item.clone(), MenuUtils.isEmpty(left) ? 0 : left.getAmount());
     }
@@ -39,18 +39,18 @@ final class CrashLedger {
                 .append(e.block().getBlockZ()).append(',').append(e.slot()).append(',').append(e.left()).append(',')
                 .append(Base64.getEncoder().encodeToString(e.item().serializeAsBytes()));
         }
-        BlockStorage.addBlockInfo(holder, key, out.toString());
+        OcBlocks.addBlockInfo(holder, key, out.toString());
     }
 
     static void clear(@Nonnull Block holder, @Nonnull String key) {
-        if (BlockStorage.hasBlockInfo(holder)) {
-            BlockStorage.addBlockInfo(holder, key, null);
+        if (OcBlocks.hasBlockInfo(holder)) {
+            OcBlocks.addBlockInfo(holder, key, null);
         }
     }
 
     /** Gives back what a crash cut short (once): into the slot it came from, or dropped at {@code holder}. */
     static void restore(@Nonnull Block holder, @Nonnull String key, @Nonnull Logger log) {
-        String saved = BlockStorage.getLocationInfo(holder.getLocation(), key);
+        String saved = OcBlocks.getLocationInfo(holder.getLocation(), key);
         if (saved == null || saved.isEmpty()) {
             return;
         }
@@ -63,7 +63,7 @@ final class CrashLedger {
                 int slot = Integer.parseInt(f[3]);
                 int left = Integer.parseInt(f[4]);
                 ItemStack item = ItemStack.deserializeBytes(Base64.getDecoder().decode(f[5]));
-                BlockMenu menu = BlockStorage.getInventory(block);
+                OcMenu menu = OcBlocks.getInventory(block);
                 ItemStack now = menu == null ? null : menu.getItemInSlot(slot);
                 if (!MenuUtils.isEmpty(now) && now.isSimilar(item) && now.getAmount() > left) {
                     continue;   // the take never reached the disk: the input is still in its slot

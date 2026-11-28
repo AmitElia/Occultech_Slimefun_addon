@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.debug;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -34,9 +36,9 @@ import io.github.amitelia.occultech.items.RitualService;
 import io.github.amitelia.occultech.ritual.Circles;
 import io.github.amitelia.occultech.ritual.RitualRecipe;
 import io.github.amitelia.occultech.setup.ContentRegistrar;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
 
 /**
  * In-game integration test, runnable from the console: {@code occultech selftest}.
@@ -65,6 +67,14 @@ final class SelfTest {
     private int passed;
     private int failed;
     private Block altar;
+
+    /** The self-test works next to spawn: its delayed steps run on that region (Folia). */
+    private static org.bukkit.Location anchor() {
+        return Bukkit.getWorlds().get(0).getSpawnLocation();
+    }
+
+    /** Where the next steps run instead of spawn (the raid arena's region while its steps run), or null. */
+    private org.bukkit.Location stepsAt;
     private Chunk chunk;
     private BossFight currentFight;
     private Block bound;
@@ -96,8 +106,34 @@ final class SelfTest {
         this.sender = sender;
     }
 
+    /**
+     * Folia keeps nothing loaded around spawn, and only merges regions whose loaded chunks touch: one connected area
+     * around spawn, the test altar and the upgrade circle (with their arenas) stays loaded for the whole run, so all
+     * of it is one region and the steps (run on spawn's region) can reach every site.
+     */
+    private static final int AREA_MIN_X = -6;
+    private static final int AREA_MAX_X = 1;
+    private static final int AREA_MIN_Z = -2;
+    private static final int AREA_MAX_Z = 8;
+
+    private void holdTestArea(boolean hold) {
+        World world = Bukkit.getWorlds().get(0);
+        int cx = world.getSpawnLocation().getBlockX() >> 4;
+        int cz = world.getSpawnLocation().getBlockZ() >> 4;
+        for (int x = cx + AREA_MIN_X; x <= cx + AREA_MAX_X; x++) {
+            for (int z = cz + AREA_MIN_Z; z <= cz + AREA_MAX_Z; z++) {
+                if (hold) {
+                    io.github.amitelia.occultech.core.ChunkHolds.hold(world, x, z);
+                } else {
+                    io.github.amitelia.occultech.core.ChunkHolds.release(world, x, z);
+                }
+            }
+        }
+    }
+
     void run() {
         say("&5[Occultech] Self-test starting...");
+        holdTestArea(true);
         bosses.setAwayRules(false);   // its fights run with nobody watching; the away timer is tested on its own
         then(0, this::registration);
         then(0, this::buildCircle);
@@ -258,8 +294,10 @@ final class SelfTest {
         then(80, this::nexusLinked);
         then(70, this::nexusGathered);
 
-        // ---- the Staff Raid (Session E1): an event at its own arena, away from the circles
-        then(0, this::raidStart);
+        // ---- the Staff Raid (Session E1): an event at its own arena, away from the circles; its steps run on the
+        // arena's region (Folia), its chunks held so the arena stays one region
+        then(0, this::raidArenaPick);
+        then(20, this::raidStart);
         then(40, this::raidRunning);
         then(0, this::raidKillOne);
         then(90, this::raidRefilled);
@@ -296,6 +334,7 @@ final class SelfTest {
         then(200, this::councilBandRan);
         then(0, () -> plugin.raids().stop());
         then(30, this::raidCleanedUp);
+        then(0, this::raidArenaLeave);
         next();
     }
 
@@ -305,17 +344,17 @@ final class SelfTest {
     private void resourcePack() {
         var pack = plugin.resourcePack();
         check("resource pack loaded", pack.packSize() > 0 && pack.modelCount() > 0, pack.packSize() + " bytes, " + pack.modelCount() + " models");
-        ItemStack silver = SlimefunItem.getById(ItemKeys.slimefunId("WARDED_SILVER")).getItem();
+        ItemStack silver = OcItem.getById(ItemKeys.slimefunId("WARDED_SILVER")).getItem();
         var model = silver.getItemMeta() == null ? null : silver.getItemMeta().getItemModel();
         check("items with art get their occultech model", model != null && model.toString().equals("occultech:warded_silver"), String.valueOf(model));
         // any registered item the pack has no model for (none left once all art is done: then there is nothing to check)
         var bare = plugin.catalog().items().stream().filter(i -> i.tier() <= ContentRegistrar.IMPLEMENTED_TIER)
-            .filter(i -> pack.modelFor(i.id()) == null).map(i -> SlimefunItem.getById(ItemKeys.slimefunId(i.id())))
+            .filter(i -> pack.modelFor(i.id()) == null).map(i -> OcItem.getById(ItemKeys.slimefunId(i.id())))
             .filter(java.util.Objects::nonNull).findFirst();
         check("items without art keep their vanilla look", bare.map(i -> i.getItem().getItemMeta() == null
-            || !i.getItem().getItemMeta().hasItemModel()).orElse(true), bare.map(SlimefunItem::getId).orElse("-") + " has a model");
+            || !i.getItem().getItemMeta().hasItemModel()).orElse(true), bare.map(OcItem::getId).orElse("-") + " has a model");
         long modelled = plugin.catalog().items().stream().filter(i -> i.tier() <= ContentRegistrar.IMPLEMENTED_TIER)
-            .map(i -> SlimefunItem.getById(ItemKeys.slimefunId(i.id()))).filter(java.util.Objects::nonNull)
+            .map(i -> OcItem.getById(ItemKeys.slimefunId(i.id()))).filter(java.util.Objects::nonNull)
             .filter(i -> i.getItem().getItemMeta() != null && i.getItem().getItemMeta().hasItemModel()).count();
         // the pack also models items that aren't Slimefun items (the lava lamps), so count only the recipes.yml ones
         long withArt = plugin.catalog().items().stream().filter(i -> i.tier() <= ContentRegistrar.IMPLEMENTED_TIER)
@@ -343,7 +382,7 @@ final class SelfTest {
         ItemCatalog catalog = plugin.catalog();
         long expected = catalog.items().stream().filter(i -> i.tier() <= ContentRegistrar.IMPLEMENTED_TIER).count();
         long registered = catalog.items().stream().filter(i -> i.tier() <= ContentRegistrar.IMPLEMENTED_TIER)
-            .filter(i -> SlimefunItem.getById(ItemKeys.slimefunId(i.id())) != null).count();
+            .filter(i -> OcItem.getById(ItemKeys.slimefunId(i.id())) != null).count();
         check("all " + expected + " items up to tier " + ContentRegistrar.IMPLEMENTED_TIER + " registered", registered == expected, registered + " registered");
         check("no content problems", registrar.problems().isEmpty(), String.join("; ", registrar.problems()));
         check("researches registered", registrar.researchCount() == catalog.researches().size(), registrar.researchCount() + " registered");
@@ -358,16 +397,16 @@ final class SelfTest {
             .map(g -> g.mechanic().bossId() + " " + g.mechanic().name() + String.format(" %.0f%%", g.share() * 100)).toList();
         check("boss attacks land in their bands", off.isEmpty(), String.join("; ", off));
         // Session B2 armor: Abyssal = max netherite, Hollow = Protection X with extra toughness
-        ItemStack abyssal = SlimefunItem.getById(ItemKeys.slimefunId("ABYSSAL_HELMET")).getItem();
+        ItemStack abyssal = OcItem.getById(ItemKeys.slimefunId("ABYSSAL_HELMET")).getItem();
         check("Abyssal armor has Protection IV", abyssal.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.PROTECTION) == 4,
             String.valueOf(abyssal.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.PROTECTION)));
         // Session G8: the Frenzied set - enchanted diamond, worn in its own look, made by Bound-circle rituals
-        ItemStack frenziedHelm = SlimefunItem.getById(ItemKeys.slimefunId("FRENZIED_HELMET")).getItem();
+        ItemStack frenziedHelm = OcItem.getById(ItemKeys.slimefunId("FRENZIED_HELMET")).getItem();
         check("Frenzied armor is enchanted diamond (Protection IV)", frenziedHelm.getType() == org.bukkit.Material.DIAMOND_HELMET
             && frenziedHelm.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.PROTECTION) == 4, String.valueOf(frenziedHelm.getType()));
         if (plugin.resourcePack().hasEquipment("frenzied")) {
             var helmWorn = frenziedHelm.getData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE);
-            var chestWorn = SlimefunItem.getById(ItemKeys.slimefunId("FRENZIED_CHESTPLATE")).getItem()
+            var chestWorn = OcItem.getById(ItemKeys.slimefunId("FRENZIED_CHESTPLATE")).getItem()
                 .getData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE);
             check("the Frenzied set is worn in its own look (3D horned helm, equipment occultech:frenzied)",
                 helmWorn != null && helmWorn.assetId() == null && chestWorn != null && chestWorn.assetId() != null
@@ -378,7 +417,7 @@ final class SelfTest {
         }
         long frenziedRituals = rituals.recipes().stream().filter(rr -> rr.outputId() != null && rr.outputId().startsWith(ItemKeys.slimefunId("FRENZIED_"))).count();
         check("each Frenzied piece has its Bound-circle ritual", frenziedRituals == 4, frenziedRituals + " rituals");
-        ItemStack hollow = SlimefunItem.getById(ItemKeys.slimefunId("HOLLOW_CHESTPLATE")).getItem();
+        ItemStack hollow = OcItem.getById(ItemKeys.slimefunId("HOLLOW_CHESTPLATE")).getItem();
         var modifiers = hollow.getItemMeta().getAttributeModifiers();
         double toughness = modifiers == null ? 0 : modifiers.get(org.bukkit.attribute.Attribute.ARMOR_TOUGHNESS).stream().mapToDouble(m -> m.getAmount()).sum();
         double armor = modifiers == null ? 0 : modifiers.get(org.bukkit.attribute.Attribute.ARMOR).stream().mapToDouble(m -> m.getAmount()).sum();
@@ -399,20 +438,20 @@ final class SelfTest {
         Map<String, String> grids = new java.util.HashMap<>();
         List<String> clashes = new java.util.ArrayList<>();
         int ours = 0;
-        for (SlimefunItem item : io.github.thebusybiscuit.slimefun4.implementation.Slimefun.getRegistry().getEnabledSlimefunItems()) {
+        for (OcItem item : OcItem.all()) {
             if (item.getRecipeType() == null || item.getRecipe() == null
                 || item.getRecipeType() == io.github.amitelia.occultech.setup.OccultechRecipeTypes.BOSS_DROP) {
                 continue;   // a drop's grid only shows the boss: several drops of one boss share it, nothing is crafted
             }
-            StringBuilder grid = new StringBuilder(item.getRecipeType().getKey().toString()).append('|');
+            StringBuilder grid = new StringBuilder(item.getRecipeType().key()).append('|');
             boolean any = false;
             for (ItemStack in : item.getRecipe()) {
                 if (in == null || in.getType().isAir()) {
                     grid.append("-,");
                     continue;
                 }
-                SlimefunItem sf = SlimefunItem.getByItem(in);
-                grid.append(sf != null ? sf.getId() : in.getType().name()).append('x').append(in.getAmount()).append(',');
+                String sf = io.github.amitelia.occultech.platform.ItemIds.of(in);
+                grid.append(sf != null ? sf : in.getType().name()).append('x').append(in.getAmount()).append(',');
                 any = true;
             }
             if (!any) {
@@ -434,7 +473,7 @@ final class SelfTest {
         int x = world.getSpawnLocation().getBlockX() - 48;
         int z = world.getSpawnLocation().getBlockZ() + 24;
         chunk = world.getChunkAt(x >> 4, z >> 4);
-        chunk.addPluginChunkTicket(plugin);
+        io.github.amitelia.occultech.core.ChunkHolds.hold(chunk);
         altar = world.getBlockAt(x, world.getHighestBlockYAt(x, z) + 1, z);
         DebugWorld.buildCircle(altar, 0, block -> previous.putIfAbsent(block, block.getBlockData()));
     }
@@ -449,19 +488,19 @@ final class SelfTest {
 
     /** Custom blocks place without a blink: their items are made of the state they place (see CustomBlockService). */
     private void noBlinkItems(io.github.amitelia.occultech.items.CustomBlockService blocks) {
-        SlimefunItem shrineItem = SlimefunItem.getById(ItemKeys.slimefunId("SERVITOR_SHRINE"));
+        OcItem shrineItem = OcItem.getById(ItemKeys.slimefunId("SERVITOR_SHRINE"));
         org.bukkit.inventory.ItemStack shrineStack = shrineItem.getItem().clone();
         var shrineState = carried(shrineStack);
         check("a full-cube block's item is a note block carrying its look's state", shrineStack.getType() == Material.NOTE_BLOCK
             && shrineState != null && blocks.lookOf(placedAt(shrineState)) != null, shrineStack.getType() + " " + shrineState);
         check("the block's own vanilla block is still known", io.github.amitelia.occultech.items.CustomBlockService.vanillaMaterial(shrineItem)
             == Material.PURPUR_PILLAR, String.valueOf(io.github.amitelia.occultech.items.CustomBlockService.vanillaMaterial(shrineItem)));
-        org.bukkit.inventory.ItemStack glyph = SlimefunItem.getById(ItemKeys.slimefunId("CHALK_GLYPH")).getItem().clone();
+        org.bukkit.inventory.ItemStack glyph = OcItem.getById(ItemKeys.slimefunId("CHALK_GLYPH")).getItem().clone();
         check("a glyph's item is string carrying its tripwire state", glyph.getType() == Material.STRING && carried(glyph) != null
             && carried(glyph).getMaterial() == Material.TRIPWIRE, glyph.getType() + " " + carried(glyph));
         // a look smaller than a cube is predicted as a note-block state showing its model, then becomes its chorus state
         String bowlId = ItemKeys.slimefunId("OFFERING_BOWL");
-        org.bukkit.inventory.ItemStack bowl = SlimefunItem.getById(bowlId).getItem().clone();
+        org.bukkit.inventory.ItemStack bowl = OcItem.getById(bowlId).getItem().clone();
         var predicted = carried(bowl);
         check("a small block's item carries a note-block prediction state", bowl.getType() == Material.NOTE_BLOCK && predicted != null
             && blocks.lookOf(placedAt(predicted)) != null && !blocks.lookOf(placedAt(predicted)).current(), bowl.getType() + " " + predicted);
@@ -473,7 +512,7 @@ final class SelfTest {
             && blocks.lookOf(spot).current() && blocks.lookOf(spot).itemId().equals("OFFERING_BOWL"), spot.getBlockData().getAsString());
         spot.setType(Material.AIR, false);
         // the Forge carries the facing its holder looks along
-        org.bukkit.inventory.ItemStack forge = SlimefunItem.getById(ItemKeys.slimefunId("OCCULT_FORGE")).getItem().clone();
+        org.bukkit.inventory.ItemStack forge = OcItem.getById(ItemKeys.slimefunId("OCCULT_FORGE")).getItem().clone();
         blocks.carryState(forge, org.bukkit.block.BlockFace.EAST);
         var forgeLook = carried(forge) == null ? null : blocks.lookOf(placedAt(carried(forge)));
         check("a held Occult Forge carries the facing to place", forgeLook != null && forgeLook.facing() == org.bukkit.block.BlockFace.EAST,
@@ -501,11 +540,11 @@ final class SelfTest {
             skinsOnBlocks();
         }
         Optional<RitualService.CircleCheck> check = rituals.checkCircle(altar);
-        check("altar recognised", check.isPresent(), "id " + BlockStorage.checkID(altar));
+        check("altar recognised", check.isPresent(), "id " + OcBlocks.checkID(altar));
         check("complete circle detected", check.isPresent() && check.get().complete(), check.map(c -> c.missing().size() + " missing").orElse("-"));
 
         Block corner = altar.getRelative(-2, 0, -2);
-        BlockStorage.clearBlockInfo(corner);
+        OcBlocks.clearBlockInfo(corner);
         corner.setType(Material.AIR);
         plugin.skins().validate();
         if (!blocks.enabled()) {
@@ -514,7 +553,7 @@ final class SelfTest {
         Optional<RitualService.CircleCheck> broken = rituals.checkCircle(altar);
         check("missing glyph detected", broken.isPresent() && broken.get().missing().size() == 1, broken.map(c -> c.missing().size() + " missing").orElse("-"));
         DebugWorld.placeSlimefun(corner, Circles.CHALK_GLYPH, block -> {});
-        check("altar menu exists", BlockStorage.getInventory(altar) != null, "no menu");
+        check("altar menu exists", OcBlocks.getInventory(altar) != null, "no menu");
 
         if (blocks.enabled()) {
             customBlockLooks(blocks);
@@ -562,7 +601,7 @@ final class SelfTest {
         Block old = altar.getRelative(4, 0, 6);
         previous.putIfAbsent(old, old.getBlockData());
         old.setBlockData(Material.BRAIN_CORAL_BLOCK.createBlockData(), false);
-        BlockStorage.store(old, ItemKeys.slimefunId("TIDAL_TILE"));
+        OcBlocks.store(old, ItemKeys.slimefunId("TIDAL_TILE"));
         org.bukkit.entity.ItemDisplay skin = old.getWorld().spawn(old.getLocation().add(0.5, 0.5, 0.5), org.bukkit.entity.ItemDisplay.class,
             d -> d.getPersistentDataContainer().set(io.github.amitelia.occultech.items.BlockSkinService.SKIN,
                 org.bukkit.persistence.PersistentDataType.STRING, old.getX() + "," + old.getY() + "," + old.getZ() + "|" + ItemKeys.slimefunId("TIDAL_TILE")));
@@ -578,13 +617,13 @@ final class SelfTest {
         DebugWorld.placeSlimefun(jar, ItemKeys.slimefunId("WISP_JAR"), block -> previous.putIfAbsent(block, block.getBlockData()));
         check("a model smaller than its cube is a chorus-plant custom block (it hides no neighbour's face)",
             jar.getType() == Material.CHORUS_PLANT && blocks.lookOf(jar) != null, jar.getBlockData().getAsString());
-        BlockStorage.clearBlockInfo(jar);
+        OcBlocks.clearBlockInfo(jar);
         jar.setType(Material.AIR);
         check("the six decorations are custom blocks (G7)", java.util.stream.Stream.of("WISP_JAR", "BOTTLED_GALE", "WIND_CHIME",
             "OCCULT_ORRERY", "SOULFIRE_BRAZIER", "RUNE_OBELISK").allMatch(id -> blocks.isCustom(ItemKeys.slimefunId(id))),
             "a decoration isn't");
         for (Block block : List.of(tile, forge, old, plain)) {
-            BlockStorage.clearBlockInfo(block);
+            OcBlocks.clearBlockInfo(block);
             block.setType(Material.AIR);
         }
     }
@@ -599,7 +638,7 @@ final class SelfTest {
         org.bukkit.entity.ItemDisplay glyphSkin = plugin.skins().ensure(glyphBlock);
         check("a chalk glyph wears one of its 4 skins", glyphSkin != null
             && glyphSkin.getItemStack().getItemMeta().getItemModel().getKey().startsWith("chalk_glyph"),
-            glyphSkin == null ? "no skin (" + BlockStorage.checkID(glyphBlock) + ")" : String.valueOf(glyphSkin.getItemStack().getItemMeta().getItemModel()));
+            glyphSkin == null ? "no skin (" + OcBlocks.checkID(glyphBlock) + ")" : String.valueOf(glyphSkin.getItemStack().getItemMeta().getItemModel()));
         check("ensure is idempotent (no second skin)", plugin.skins().ensure(altar) == altarSkin, "a second display");
         glyphSkinInTest = glyphSkin;
     }
@@ -649,7 +688,7 @@ final class SelfTest {
         Block orrery = altar.getRelative(6, 0, 6);
         DebugWorld.placeSlimefun(orrery, ItemKeys.slimefunId("OCCULT_ORRERY"), block -> previous.putIfAbsent(block, block.getBlockData()));
         orrery.setType(Material.OXIDIZED_LIGHTNING_ROD, false);
-        plugin.skins().ensureIfMissing(orrery, io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem.getById(ItemKeys.slimefunId("OCCULT_ORRERY")));
+        plugin.skins().ensureIfMissing(orrery, io.github.amitelia.occultech.platform.OcItem.getById(ItemKeys.slimefunId("OCCULT_ORRERY")));
         org.bukkit.entity.ItemDisplay orrerySkin = plugin.skins().ensure(orrery);
         check("an oxidized Occult Orrery turns back to its rod and keeps its skin", orrery.getType() == Material.LIGHTNING_ROD
             && orrerySkin != null && orrerySkin.isValid(), orrery.getType() + " " + orrerySkin);
@@ -662,7 +701,7 @@ final class SelfTest {
             "OCCULT_ORRERY", "SOULFIRE_BRAZIER", "RUNE_OBELISK").allMatch(id -> plugin.skins().isSkinned(ItemKeys.slimefunId(id))),
             "a decoration has no skin");
         for (Block block : List.of(tile, forge, chime, rod, orrery)) {
-            BlockStorage.clearBlockInfo(block);
+            OcBlocks.clearBlockInfo(block);
             block.setType(Material.AIR);
         }
         plugin.skins().validate();
@@ -685,14 +724,14 @@ final class SelfTest {
     }
 
     private void broodEggWorks() {
-        check("Brood Egg placed as a Slimefun block", ItemKeys.slimefunId("BROOD_EGG").equals(BlockStorage.checkID(broodEgg)), "not placed");
-        check("Brood Egg has a store", BlockStorage.getInventory(broodEgg) != null, "no menu");
-        var preset = me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset.getPreset(ItemKeys.slimefunId("BROOD_EGG"));
+        check("Brood Egg placed as a Slimefun block", ItemKeys.slimefunId("BROOD_EGG").equals(OcBlocks.checkID(broodEgg)), "not placed");
+        check("Brood Egg has a store", OcBlocks.getInventory(broodEgg) != null, "no menu");
+        var preset = io.github.amitelia.occultech.platform.OcMenuPreset.getPreset(ItemKeys.slimefunId("BROOD_EGG"));
         check("cargo/Networks can pull 9 slots from the Brood Egg",
-            preset != null && preset.getSlotsAccessedByItemTransport(me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow.WITHDRAW).length == 9,
+            preset != null && preset.getSlotsAccessedByItemTransport(io.github.amitelia.occultech.platform.ItemTransportFlow.WITHDRAW).length == 9,
             "wrong withdraw slots");
         check("cargo/Networks cannot insert into the Brood Egg",
-            preset != null && preset.getSlotsAccessedByItemTransport(me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow.INSERT).length == 0,
+            preset != null && preset.getSlotsAccessedByItemTransport(io.github.amitelia.occultech.platform.ItemTransportFlow.INSERT).length == 0,
             "insert allowed");
         // make it start to crack; its ticker must reset it
         if (broodEgg.getBlockData() instanceof org.bukkit.block.data.Hatchable hatchable) {
@@ -703,7 +742,7 @@ final class SelfTest {
             check("Brood Egg is a custom block (it can't hatch)", plugin.skins().blocks().isCustomState(broodEgg),
                 broodEgg.getBlockData().getAsString());
         } else {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> check("Brood Egg never hatches (crack reset)",
+            io.github.amitelia.occultech.core.Tasks.at(anchor(), () -> check("Brood Egg never hatches (crack reset)",
                 broodEgg.getBlockData() instanceof org.bukkit.block.data.Hatchable h && h.getHatch() == 0, "still cracked"), 30L);
         }
     }
@@ -723,7 +762,7 @@ final class SelfTest {
                 continue;
             }
             check(ContentRegistrar.title(bossId) + " has mob drops and XP", !spec.mobDrops().isEmpty() && spec.xp() > 0, "none");
-            check(ContentRegistrar.title(bossId) + " drops a registered item", SlimefunItem.getById(spec.dropId()) != null && spec.drops() > 0,
+            check(ContentRegistrar.title(bossId) + " drops a registered item", OcItem.getById(spec.dropId()) != null && spec.drops() > 0,
                 spec.dropId() + " x" + spec.drops());
         }
         if (plugin.getServer().getPluginManager().isPluginEnabled("MythicMobs")) {
@@ -768,7 +807,7 @@ final class SelfTest {
     private void craftingResult() {
         check("ritual produced Sovereign's Catalyst", CATALYST.equals(idIn(RitualAltar.CENTER_SLOT)), String.valueOf(idIn(RitualAltar.CENTER_SLOT)));
         check("altar unlocked afterwards", !rituals.isLocked(altar.getLocation()), "still locked");
-        Bukkit.getScheduler().runTaskLater(plugin, () -> check("the sigil folds away after the ritual", sigils().isEmpty(),
+        io.github.amitelia.occultech.core.Tasks.at(anchor(), () -> check("the sigil folds away after the ritual", sigils().isEmpty(),
             String.valueOf(sigils())), 15L);
     }
 
@@ -845,12 +884,12 @@ final class SelfTest {
                     && d.getItemStack().getItemMeta().getItemModel().getKey().equals("air_burst_impact")).toList();
             float first = bursts.get().isEmpty() ? -1 : bursts.get().get(0).getItemStack()
                 .getData(io.papermc.paper.datacomponent.DataComponentTypes.CUSTOM_MODEL_DATA).floats().get(0);
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            io.github.amitelia.occultech.core.Tasks.at(anchor(), () -> {
                 float later = bursts.get().isEmpty() ? -1 : bursts.get().get(0).getItemStack()
                     .getData(io.papermc.paper.datacomponent.DataComponentTypes.CUSTOM_MODEL_DATA).floats().get(0);
                 check("a hit burst starts at its first frame and steps through them", first == 0F && later == 2F, first + " then " + later);
             }, 5L);
-            Bukkit.getScheduler().runTaskLater(plugin, () -> check("a hit burst is gone after its last frame", bursts.get().isEmpty(),
+            io.github.amitelia.occultech.core.Tasks.at(anchor(), () -> check("a hit burst is gone after its last frame", bursts.get().isEmpty(),
                 bursts.get().size() + " left"), 14L);
             check("effects in the air appear (a beam, a plasma bolt)", air.contains("air_beam") && air.stream().anyMatch(k -> k.startsWith("air_bolt_")),
                 String.valueOf(air));
@@ -893,9 +932,16 @@ final class SelfTest {
                     a.setPersistent(false);
                 });
                 maxBeforeReload = carrier.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getBaseValue();
-                plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), "mythicmobs reload");
-                castsBefore = io.github.amitelia.occultech.integration.mythic.OccultechTelegraph.casts();
-                currentFight.playAction(carrier, "BURST_PREPARE", actionTarget);
+                // console commands run on the global thread (Folia); the action plays after it, on the boss's thread
+                BossFight fight = currentFight;
+                LivingEntity target = actionTarget;
+                io.github.amitelia.occultech.core.Tasks.global(() -> {
+                    plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), "mythicmobs reload");
+                    io.github.amitelia.occultech.core.Tasks.on(carrier, () -> {
+                        castsBefore = io.github.amitelia.occultech.integration.mythic.OccultechTelegraph.casts();
+                        fight.playAction(carrier, "BURST_PREPARE", target);
+                    });
+                });
             }
         }
     }
@@ -1283,7 +1329,8 @@ final class SelfTest {
             left.size() + " left: " + left.stream().map(e -> e.getType() + (e.isDead() ? " (dead)" : "")).toList());
         List<Item> dropped = nearby().stream().filter(e -> e instanceof Item).map(e -> (Item) e).toList();
         check(name + " drops no vanilla loot", dropped.isEmpty(), dropped.size() + " items on the ground: "
-            + dropped.stream().map(i -> i.getItemStack().getType() + "x" + i.getItemStack().getAmount()).distinct().limit(6).toList());
+            + dropped.stream().map(i -> i.getItemStack().getType() + "x" + i.getItemStack().getAmount() + " " + i.getTicksLived() + "t old at "
+                + i.getLocation().getBlockX() + " " + i.getLocation().getBlockY() + " " + i.getLocation().getBlockZ()).distinct().limit(6).toList());
         // superflat worlds spawn wild slimes, so only count slimes that appeared during the fight
         long slimes = nearby().stream().filter(e -> e instanceof org.bukkit.entity.AbstractCubeMob && !slimesBefore.contains(e.getUniqueId())
             && !Keys.isSummoned(e)).count();                  // slimes and magma cubes (the Elder of Ash's spawn)
@@ -1364,10 +1411,10 @@ final class SelfTest {
         DebugWorld.setAltarCenter(altar, null);
         BossSpec spec = rituals.spec("MIRE_MONARCH").orElseThrow();
         BossFight fight = bosses.summon("MIRE_MONARCH", spec, altar, DebugWorld.item(CATALYST, 1));
-        check("active-fight marker saved on the altar", BlockStorage.getLocationInfo(altar.getLocation(), ACTIVE_KEY) != null, "no marker");
+        check("active-fight marker saved on the altar", OcBlocks.getLocationInfo(altar.getLocation(), ACTIVE_KEY) != null, "no marker");
         bosses.abort(fight, BossFight.Result.UNLOADED);
         check("interrupted gate fight refunds the catalyst", CATALYST.equals(idIn(RitualAltar.CENTER_SLOT)), String.valueOf(idIn(RitualAltar.CENTER_SLOT)));
-        check("marker cleared after the fight", BlockStorage.getLocationInfo(altar.getLocation(), ACTIVE_KEY) == null, "marker left");
+        check("marker cleared after the fight", OcBlocks.getLocationInfo(altar.getLocation(), ACTIVE_KEY) == null, "marker left");
     }
 
     // ------------------------------------------------------------------ Session P2: leaving and giving up
@@ -1379,13 +1426,13 @@ final class SelfTest {
     private int awayElapsed;
 
     private void awayStart() {
-        check("Banishing Salt is registered", SlimefunItem.getById(ItemKeys.slimefunId("BANISHING_SALT")) != null, "missing");
+        check("Banishing Salt is registered", OcItem.getById(ItemKeys.slimefunId("BANISHING_SALT")) != null, "missing");
         DebugWorld.setAltarCenter(altar, null);
         bosses.setAwayRules(true);
         bosses.setAwaySeconds(6);
         awayFight = bosses.summon("BROOD_MOTHER", rituals.spec("BROOD_MOTHER").orElseThrow(), altar, DebugWorld.item(MARKER, 1));
         LivingEntity boss = awayFight.bosses().get(0);
-        boss.setHealth(boss.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue() / 2);
+        awayFight.setBossHealth(boss, boss.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue() / 2);
         awayHealth = boss.getHealth();
         awayElapsed = awayFight.elapsed();
     }
@@ -1412,7 +1459,7 @@ final class SelfTest {
     /** Whether the marker catalyst came back: in the altar, or dropped by it. */
     private boolean refunded() {
         boolean dropped = altar.getWorld().getNearbyEntities(altar.getLocation().add(0.5, 1, 0.5), 3, 3, 3, e -> e instanceof Item item
-            && SlimefunItem.getByItem(item.getItemStack()) != null && MARKER.equals(SlimefunItem.getByItem(item.getItemStack()).getId())).size() > 0;
+            && OcItem.getByItem(item.getItemStack()) != null && MARKER.equals(OcItem.getByItem(item.getItemStack()).getId())).size() > 0;
         return dropped || MARKER.equals(idIn(RitualAltar.CENTER_SLOT));
     }
 
@@ -1442,16 +1489,16 @@ final class SelfTest {
         savedFight = bosses.summon(bossId, rituals.spec(bossId).orElseThrow(), altar, DebugWorld.item(MARKER, 1));
         savedCarriers = savedFight.bosses().stream().map(Entity::getUniqueId).toList();
         LivingEntity boss = savedFight.bosses().get(0);
-        boss.setHealth(boss.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue() * 0.4);
+        savedFight.setBossHealth(boss, boss.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue() * 0.4);
     }
 
     private void fightSaved() {
-        String state = BlockStorage.getLocationInfo(altar.getLocation(), "occultech_fight_state");
+        String state = OcBlocks.getLocationInfo(altar.getLocation(), "occultech_fight_state");
         check("a running fight saves itself every few seconds", state != null && state.contains(savedBoss), String.valueOf(state));
         savedElapsed = savedFight.elapsed();
         bosses.abort(savedFight, BossFight.Result.SHUTDOWN);   // a server stop
         check("a server stop keeps the fight (no refund)", !refunded()
-            && BlockStorage.getLocationInfo(altar.getLocation(), "occultech_fight_state") != null, "refunded or state lost");
+            && OcBlocks.getLocationInfo(altar.getLocation(), "occultech_fight_state") != null, "refunded or state lost");
         rituals.recoverAltar(altar);   // the altar loads again
     }
 
@@ -1464,9 +1511,13 @@ final class SelfTest {
             if (back.usesMythicBody()) {
                 String title = ContentRegistrar.title(savedBoss);
                 long bodies = nearby().stream().filter(e -> e instanceof LivingEntity && Keys.isSummoned(e)).count();
-                check(title + " resumes with one Mythic carrier", back.bosses().size() == 1 && bodies == 1 && back.carrierMatchesMode()
-                    && savedCarriers.stream().noneMatch(io.github.amitelia.occultech.integration.mythic.MythicBody::isActive),
-                    back.bosses().size() + " bosses, " + bodies + " summoned bodies near the altar");
+                check(title + " resumes with one Mythic carrier", back.bosses().size() == 1 && bodies == 1 && back.carrierMatchesMode(),
+                    back.bosses().size() + " bosses, " + bodies + " summoned bodies near the altar, carrier matches mode "
+                        + back.carrierMatchesMode());
+                // Mythic forgets removed mobs on its own schedule (a little later on Folia): checked a few seconds on
+                List<java.util.UUID> old = savedCarriers;
+                io.github.amitelia.occultech.core.Tasks.at(anchor(), () -> check(title + "'s old carriers leave Mythic",
+                    old.stream().noneMatch(io.github.amitelia.occultech.integration.mythic.MythicBody::isActive), "still active"), 100L);
                 if ("VOLLEY".equals(savedBoss) && plugin.getServer().getPluginManager().isPluginEnabled("BetterModel")
                     && io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.available("occultech_volley")) {
                     check(title + " resumes with one model", back.bosses().stream().allMatch(e ->
@@ -1476,7 +1527,7 @@ final class SelfTest {
             }
             bosses.abort(back);
             check("a fight over for good clears its saved state",
-                BlockStorage.getLocationInfo(altar.getLocation(), "occultech_fight_state") == null, "state left");
+                OcBlocks.getLocationInfo(altar.getLocation(), "occultech_fight_state") == null, "state left");
         }
         check("resuming never refunds the catalyst", !refunded(), "refunded");
     }
@@ -1487,7 +1538,7 @@ final class SelfTest {
         int offered = bowlTotal();
         RitualService.Outcome began = rituals.begin(null, altar);
         check("a ritual for the crash test starts", began == RitualService.Outcome.STARTED && bowlsEmpty(), began + ", bowls "
-            + (bowlsEmpty() ? "empty" : "not empty") + ", altar menu " + (BlockStorage.getInventory(altar) == null ? "missing" : "there")
+            + (bowlsEmpty() ? "empty" : "not empty") + ", altar menu " + (OcBlocks.getInventory(altar) == null ? "missing" : "there")
             + ", center " + idIn(RitualAltar.CENTER_SLOT) + " (want " + recipe.center() + "), bowls " + bowlIds() + " (want " + recipe.offerings() + ")");
         rituals.crashSessionsForTest();   // the server dies mid-ritual
         rituals.recoverAltar(altar);      // ...and the altar loads again
@@ -1502,20 +1553,20 @@ final class SelfTest {
         List<String> ids = new java.util.ArrayList<>();
         RitualService.CircleCheck check = rituals.checkCircle(altar).orElseThrow();
         for (int[] offset : check.pattern().positionsOf(Circles.OFFERING_BOWL, check.rotation())) {
-            BlockMenu menu = BlockStorage.getInventory(altar.getRelative(offset[0], 0, offset[1]));
+            OcMenu menu = OcBlocks.getInventory(altar.getRelative(offset[0], 0, offset[1]));
             ItemStack item = menu == null ? null : menu.getItemInSlot(OfferingBowl.SLOT);
             if (menu == null) {
                 ids.add("no menu");
             } else if (item != null && !item.getType().isAir()) {
-                SlimefunItem sf = SlimefunItem.getByItem(item);
-                ids.add((sf != null ? sf.getId() : item.getType().name()) + " x" + item.getAmount());
+                String sf = io.github.amitelia.occultech.platform.ItemIds.of(item);
+                ids.add((sf != null ? sf : item.getType().name()) + " x" + item.getAmount());
             }
         }
         return ids;
     }
 
     private boolean altarHolds(String key) {
-        BlockMenu menu = BlockStorage.getInventory(altar);
+        OcMenu menu = OcBlocks.getInventory(altar);
         ItemStack item = menu == null ? null : menu.getItemInSlot(RitualAltar.CENTER_SLOT);
         return item != null && !item.getType().isAir();
     }
@@ -1524,7 +1575,7 @@ final class SelfTest {
         int total = 0;
         RitualService.CircleCheck check = rituals.checkCircle(altar).orElseThrow();
         for (int[] offset : check.pattern().positionsOf(Circles.OFFERING_BOWL, check.rotation())) {
-            BlockMenu menu = BlockStorage.getInventory(altar.getRelative(offset[0], 0, offset[1]));
+            OcMenu menu = OcBlocks.getInventory(altar.getRelative(offset[0], 0, offset[1]));
             ItemStack item = menu == null ? null : menu.getItemInSlot(OfferingBowl.SLOT);
             total += item == null || item.getType().isAir() ? 0 : item.getAmount();
         }
@@ -1534,13 +1585,13 @@ final class SelfTest {
     private void crashRecovery() {
         DebugWorld.setAltarCenter(altar, null);
         // simulate a crash: the marker survived but the fight is gone
-        BlockStorage.addBlockInfo(altar, ACTIVE_KEY, CATALYST);
+        OcBlocks.addBlockInfo(altar, ACTIVE_KEY, CATALYST);
         plugin.rituals().recoverAltar(altar);
         long dropped = altar.getWorld().getNearbyEntities(altar.getLocation().add(0.5, 1, 0.5), 2, 2, 2, e -> e instanceof Item).size();
         check("crash recovery returns the catalyst", CATALYST.equals(idIn(RitualAltar.CENTER_SLOT)), idIn(RitualAltar.CENTER_SLOT)
-            + " (menu " + (BlockStorage.getInventory(altar) == null ? "missing" : "there") + ", " + dropped + " dropped, fight here: "
+            + " (menu " + (OcBlocks.getInventory(altar) == null ? "missing" : "there") + ", " + dropped + " dropped, fight here: "
             + bosses.fightAt(altar).isPresent() + ")");
-        check("crash marker cleared", BlockStorage.getLocationInfo(altar.getLocation(), ACTIVE_KEY) == null, "marker left");
+        check("crash marker cleared", OcBlocks.getLocationInfo(altar.getLocation(), ACTIVE_KEY) == null, "marker left");
     }
 
     // ------------------------------------------------------------------ tier 1 steps
@@ -1550,7 +1601,7 @@ final class SelfTest {
         int x = world.getSpawnLocation().getBlockX() - 48;
         int z = world.getSpawnLocation().getBlockZ() + 64;
         chunk2 = world.getChunkAt(x >> 4, z >> 4);
-        chunk2.addPluginChunkTicket(plugin);
+        io.github.amitelia.occultech.core.ChunkHolds.hold(chunk2);
         bound = world.getBlockAt(x, world.getHighestBlockYAt(x, z) + 1, z);
         DebugWorld.buildCircle(bound, 0, this::remember);
     }
@@ -1562,12 +1613,13 @@ final class SelfTest {
             return;
         }
         fillAt(bound, upgrade);
-        check("upgrade ritual starts with an empty altar", rituals.begin(null, bound) == RitualService.Outcome.STARTED, "did not start");
+        RitualService.Outcome outcome = rituals.begin(null, bound);
+        check("upgrade ritual starts with an empty altar", outcome == RitualService.Outcome.STARTED, String.valueOf(outcome));
     }
 
     private void altarUpgraded() {
-        check("Initiate's Altar upgraded in place to a Bound Altar", Circles.BOUND_ALTAR.equals(BlockStorage.checkID(bound)),
-            String.valueOf(BlockStorage.checkID(bound)));
+        check("Initiate's Altar upgraded in place to a Bound Altar", Circles.BOUND_ALTAR.equals(OcBlocks.checkID(bound)),
+            String.valueOf(OcBlocks.checkID(bound)));
     }
 
     private void buildBoundRing() {
@@ -1598,9 +1650,9 @@ final class SelfTest {
     }
 
     private void spiritEssenceResult() {
-        BlockMenu menu = BlockStorage.getInventory(bound);
+        OcMenu menu = OcBlocks.getInventory(bound);
         ItemStack out = menu == null ? null : menu.getItemInSlot(RitualAltar.CENTER_SLOT);
-        SlimefunItem item = out == null || out.getType().isAir() ? null : SlimefunItem.getByItem(out);
+        OcItem item = out == null || out.getType().isAir() ? null : OcItem.getByItem(out);
         check("ritual produced 4 Spirit Essence", item != null && item.getId().equals(ItemKeys.slimefunId("SPIRIT_ESSENCE")) && out.getAmount() == 4,
             item == null ? "nothing" : item.getId() + " x" + out.getAmount());
         DebugWorld.setAltarCenter(bound, null);
@@ -1614,7 +1666,7 @@ final class SelfTest {
         check(ContentRegistrar.title(bossId) + " spawns", !currentFight.bosses().isEmpty(), "no entities");
         if (List.of("ABYSSAL_WARDEN", "DROWNED_ELDER").contains(bossId) && !currentFight.bosses().isEmpty()) {
             // with nobody in the arena, gliders head back to the altar: start one 10 blocks out and see it move
-            currentFight.bosses().get(0).teleport(currentFight.center().clone().add(10, 2, 0));
+            Tasks.teleport(currentFight.bosses().get(0), currentFight.center().clone().add(10, 2, 0));
         }
     }
 
@@ -1691,7 +1743,7 @@ final class SelfTest {
         shrine = altar.getRelative(12, 0, 0);
         // the shrine may sit in the next chunk: keep it loaded (nobody is online during the test)
         chunk3 = shrine.getChunk();
-        chunk3.addPluginChunkTicket(plugin);
+        io.github.amitelia.occultech.core.ChunkHolds.hold(chunk3);
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 Block soil = shrine.getRelative(dx, -1, dz);
@@ -1703,7 +1755,7 @@ final class SelfTest {
             }
         }
         DebugWorld.placeSlimefun(shrine, ItemKeys.slimefunId("SERVITOR_SHRINE"), this::remember);
-        BlockStorage.addBlockInfo(shrine, "occultech_owner", new java.util.UUID(0, 0).toString());
+        OcBlocks.addBlockInfo(shrine, "occultech_owner", new java.util.UUID(0, 0).toString());
         wart = shrine.getRelative(2, 0, 0);
         wart.setType(Material.NETHER_WART, false);
         org.bukkit.block.data.Ageable age = (org.bukkit.block.data.Ageable) wart.getBlockData();
@@ -1765,7 +1817,7 @@ final class SelfTest {
     private void scryingMirror() {
         Block mirror = altar.getRelative(-6, 0, 0);
         DebugWorld.placeSlimefun(mirror, ItemKeys.slimefunId("SCRYING_MIRROR"), this::remember);
-        BlockStorage.addBlockInfo(mirror, "occultech_link", altar.getWorld().getName() + ";" + altar.getX() + ";" + altar.getY() + ";" + altar.getZ());
+        OcBlocks.addBlockInfo(mirror, "occultech_link", altar.getWorld().getName() + ";" + altar.getX() + ";" + altar.getY() + ";" + altar.getZ());
         String status = io.github.amitelia.occultech.items.ScryingMirrorAccess.status(rituals, mirror);
         check("Scrying Mirror reads its linked circle", status.contains("Circle complete"), ChatColor.stripColor(status));
     }
@@ -1773,7 +1825,7 @@ final class SelfTest {
     // ---- more contracts
 
     private void clearStore() {
-        BlockMenu menu = BlockStorage.getInventory(shrine);
+        OcMenu menu = OcBlocks.getInventory(shrine);
         if (menu != null) {
             for (int slot : io.github.amitelia.occultech.items.ServitorShrine.STORE) {
                 menu.replaceExistingItem(slot, null);
@@ -1782,7 +1834,7 @@ final class SelfTest {
     }
 
     private void supply(Material type, int amount) {
-        BlockMenu menu = BlockStorage.getInventory(shrine);
+        OcMenu menu = OcBlocks.getInventory(shrine);
         if (menu != null) {
             menu.pushItem(new ItemStack(type, amount), io.github.amitelia.occultech.items.ServitorShrine.STORE);
         }
@@ -1847,7 +1899,7 @@ final class SelfTest {
 
     private void speedRules() {
         var servitors = plugin.servitors();
-        BlockStorage.addBlockInfo(shrine, "occultech_empowered_until", null);
+        OcBlocks.addBlockInfo(shrine, "occultech_empowered_until", null);
         check("base speed: one action every 2s", servitors.intervalMs(shrine) == 2000, servitors.intervalMs(shrine) + "ms");
         servitors.empower(shrine);
         check("empowered: double speed", servitors.intervalMs(shrine) == 1000, servitors.intervalMs(shrine) + "ms");
@@ -1857,14 +1909,14 @@ final class SelfTest {
         idolB = shrine.getRelative(-3, 0, 3);
         DebugWorld.placeSlimefun(idolA, ItemKeys.slimefunId("FRENZY_IDOL"), this::remember);
         DebugWorld.placeSlimefun(idolB, ItemKeys.slimefunId("FRENZY_IDOL"), this::remember);
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        io.github.amitelia.occultech.core.Tasks.at(anchor(), () -> {
             check("empowered + Frenzy Idol: x3 speed", servitors.intervalMs(shrine) == 666, servitors.intervalMs(shrine) + "ms");
             check("two Frenzy Idols don't stack", servitors.intervalMs(shrine) == 666, servitors.intervalMs(shrine) + "ms");
-            BlockStorage.addBlockInfo(shrine, "occultech_empowered_until", null);
+            OcBlocks.addBlockInfo(shrine, "occultech_empowered_until", null);
             check("idol alone: x1.5 speed", servitors.intervalMs(shrine) == 1333, servitors.intervalMs(shrine) + "ms");
             for (Block idol : List.of(idolA, idolB)) {
                 plugin.rituals().holograms().clear(idol);
-                BlockStorage.clearBlockInfo(idol);
+                OcBlocks.clearBlockInfo(idol);
                 idol.setType(Material.AIR, false);
             }
         }, 40L);
@@ -1887,13 +1939,13 @@ final class SelfTest {
     private void placeGhostShrine() {
         ghost = shrine.getRelative(3, 2, 3);
         check("the ghost shrine's spot is empty", ghost.getType().isAir(), ghost.getType().name());
-        BlockStorage.addBlockInfo(ghost, "id", ItemKeys.slimefunId("SERVITOR_SHRINE"), true);
+        OcBlocks.store(ghost, ItemKeys.slimefunId("SERVITOR_SHRINE"));
     }
 
     private void ghostShrineCleared() {
-        check("a ghost shrine (data on air) is cleared by its ticker", BlockStorage.checkID(ghost) == null, BlockStorage.checkID(ghost));
+        check("a ghost shrine (data on air) is cleared by its ticker", OcBlocks.checkID(ghost) == null, OcBlocks.checkID(ghost));
         check("the ghost shrine's spirit is gone", !plugin.servitors().shrineLocations().contains(ghost.getLocation()), "still registered");
-        BlockStorage.clearBlockInfo(ghost);
+        OcBlocks.clearBlockInfo(ghost);
     }
 
     private void startAcolyte() {
@@ -1901,15 +1953,15 @@ final class SelfTest {
         acolyte = altar.getRelative(6, 0, 0);
         remember(acolyte.getRelative(0, -1, 0));
         DebugWorld.placeSlimefun(acolyte, ItemKeys.slimefunId("SERVITOR_SHRINE"), this::remember);
-        BlockStorage.addBlockInfo(acolyte, "occultech_owner", new java.util.UUID(0, 0).toString());
+        OcBlocks.addBlockInfo(acolyte, "occultech_owner", new java.util.UUID(0, 0).toString());
         RitualRecipe brood = rituals.recipes().stream().filter(r -> "BROOD_MOTHER".equals(r.bossId())).findFirst().orElseThrow();
         acolyteRecipe = brood;
         rituals.rememberRitual(altar, brood);
         RitualService.CircleCheck check = rituals.checkCircle(altar).orElseThrow();
         check.pattern().positionsOf(Circles.OFFERING_BOWL, check.rotation()).forEach(o -> DebugWorld.setBowl(altar.getRelative(o[0], 0, o[1]), null));
         DebugWorld.setAltarCenter(altar, null);
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            BlockMenu menu = BlockStorage.getInventory(acolyte);
+        io.github.amitelia.occultech.core.Tasks.at(anchor(), () -> {
+            OcMenu menu = OcBlocks.getInventory(acolyte);
             if (menu == null) {
                 return;
             }
@@ -1920,7 +1972,7 @@ final class SelfTest {
                 }
             }
             menu.replaceExistingItem(io.github.amitelia.occultech.items.ServitorShrine.CONTRACT_SLOT,
-                SlimefunItem.getById(ItemKeys.slimefunId("ACOLYTE_CONTRACT")).getItem().clone());
+                OcItem.getById(ItemKeys.slimefunId("ACOLYTE_CONTRACT")).getItem().clone());
         }, 5L);
     }
 
@@ -1928,25 +1980,25 @@ final class SelfTest {
         RitualService.CircleCheck check = rituals.checkCircle(altar).orElseThrow();
         java.util.Map<String, Integer> inBowls = new java.util.HashMap<>();
         for (int[] o : check.pattern().positionsOf(Circles.OFFERING_BOWL, check.rotation())) {
-            BlockMenu menu = BlockStorage.getInventory(altar.getRelative(o[0], 0, o[1]));
+            OcMenu menu = OcBlocks.getInventory(altar.getRelative(o[0], 0, o[1]));
             ItemStack item = menu == null ? null : menu.getItemInSlot(io.github.amitelia.occultech.items.OfferingBowl.SLOT);
             if (item != null && !item.getType().isAir()) {
-                SlimefunItem sf = SlimefunItem.getByItem(item);
-                inBowls.merge(sf != null ? sf.getId() : ItemKeys.vanilla(item.getType().name()), item.getAmount(), Integer::sum);
+                String sf = io.github.amitelia.occultech.platform.ItemIds.of(item);
+                inBowls.merge(sf != null ? sf : ItemKeys.vanilla(item.getType().name()), item.getAmount(), Integer::sum);
             }
         }
         check("Acolyte restocks every offering of the last ritual", inBowls.equals(acolyteRecipe.offerings()), inBowls.toString());
         check("Acolyte never starts the ritual", rituals.bosses().fightAt(altar).isEmpty() && !rituals.isLocked(altar.getLocation()), "started");
         plugin.rituals().holograms().clear(acolyte);
         plugin.servitors().unregisterForTest(acolyte.getLocation());
-        BlockMenu menu = BlockStorage.getInventory(acolyte);
+        OcMenu menu = OcBlocks.getInventory(acolyte);
         if (menu != null) {
             menu.replaceExistingItem(io.github.amitelia.occultech.items.ServitorShrine.CONTRACT_SLOT, null);
             for (int slot : io.github.amitelia.occultech.items.ServitorShrine.STORE) {
                 menu.replaceExistingItem(slot, null);
             }
         }
-        BlockStorage.clearBlockInfo(acolyte);
+        OcBlocks.clearBlockInfo(acolyte);
         acolyte.setType(Material.AIR, false);
         check.pattern().positionsOf(Circles.OFFERING_BOWL, check.rotation()).forEach(o -> DebugWorld.setBowl(altar.getRelative(o[0], 0, o[1]), null));
     }
@@ -1966,7 +2018,7 @@ final class SelfTest {
     private void startRepair() {
         rituals.checkCircle(altar).ifPresent(check ->
             check.pattern().positionsOf(Circles.OFFERING_BOWL, check.rotation()).forEach(o -> DebugWorld.setBowl(altar.getRelative(o[0], 0, o[1]), null)));
-        ItemStack bow = SlimefunItem.getById(ItemKeys.slimefunId("QUILLSHOT_BOW")).getItem().clone();
+        ItemStack bow = OcItem.getById(ItemKeys.slimefunId("QUILLSHOT_BOW")).getItem().clone();
         org.bukkit.inventory.meta.Damageable meta = (org.bukkit.inventory.meta.Damageable) bow.getItemMeta();
         meta.setDamage(300);
         bow.setItemMeta(meta);
@@ -1975,14 +2027,14 @@ final class SelfTest {
         int[] first = check.pattern().positionsOf(Circles.OFFERING_BOWL, check.rotation()).get(0);
         DebugWorld.setBowl(altar.getRelative(first[0], 0, first[1]), DebugWorld.item(ItemKeys.slimefunId("FLETCHERS_QUILL"), 5));
         check("repair ritual starts (damaged bow + Fletcher's Quills)", rituals.begin(null, altar) == RitualService.Outcome.STARTED, "did not start");
-        BlockMenu bowl = BlockStorage.getInventory(altar.getRelative(first[0], 0, first[1]));
+        OcMenu bowl = OcBlocks.getInventory(altar.getRelative(first[0], 0, first[1]));
         ItemStack left = bowl == null ? null : bowl.getItemInSlot(io.github.amitelia.occultech.items.OfferingBowl.SLOT);
         check("repair uses only the quills it needs (2 of 5)", left != null && left.getAmount() == 3, left == null ? "none left" : left.getAmount() + " left");
         repairBowl = first;
     }
 
     private void repaired() {
-        BlockMenu menu = BlockStorage.getInventory(altar);
+        OcMenu menu = OcBlocks.getInventory(altar);
         ItemStack bow = menu == null ? null : menu.getItemInSlot(RitualAltar.CENTER_SLOT);
         int damage = bow != null && bow.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable d ? d.getDamage() : -1;
         check("repair ritual restores the bow to full", damage == 0, "damage " + damage);
@@ -2024,13 +2076,13 @@ final class SelfTest {
     private org.bukkit.entity.Husk husk;
 
     private void tier2Items() {
-        ItemStack chest = SlimefunItem.getById(ItemKeys.slimefunId("ABYSSAL_CHESTPLATE")).getItem();
+        ItemStack chest = OcItem.getById(ItemKeys.slimefunId("ABYSSAL_CHESTPLATE")).getItem();
         check("Abyssal Chestplate has Thorns V", chest.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.THORNS) == 5,
             "thorns " + chest.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.THORNS));
-        ItemStack breath = SlimefunItem.getById(ItemKeys.slimefunId("WYRMBREATH")).getItem();
+        ItemStack breath = OcItem.getById(ItemKeys.slimefunId("WYRMBREATH")).getItem();
         check("Wyrmbreath is holdable (consumable data)", breath.hasData(io.papermc.paper.datacomponent.DataComponentTypes.CONSUMABLE), "no data");
         for (String machine : List.of("OCCULT_FORGE", "SOUL_CONDENSER")) {
-            SlimefunItem item = SlimefunItem.getById(ItemKeys.slimefunId(machine));
+            OcItem item = OcItem.getById(ItemKeys.slimefunId(machine));
             int recipes = item instanceof io.github.amitelia.occultech.items.OccultMachine m ? m.getMachineRecipes().size() : -1;
             check(ContentRegistrar.title(machine) + " has its recipes", recipes > 0, recipes + " recipes");
         }
@@ -2049,8 +2101,8 @@ final class SelfTest {
     }
 
     private void abyssalUpgraded() {
-        check("Bound Altar upgraded in place to an Abyssal Altar", ItemKeys.slimefunId("ABYSSAL_ALTAR").equals(BlockStorage.checkID(bound)),
-            String.valueOf(BlockStorage.checkID(bound)));
+        check("Bound Altar upgraded in place to an Abyssal Altar", ItemKeys.slimefunId("ABYSSAL_ALTAR").equals(OcBlocks.checkID(bound)),
+            String.valueOf(OcBlocks.checkID(bound)));
     }
 
     /** Removes Bound-circle pieces that the 9x9 pattern replaces with something else. */
@@ -2060,13 +2112,13 @@ final class SelfTest {
             for (int dx = -4; dx <= 4; dx++) {
                 String glyph = pattern.glyphAt(dx, dz);
                 Block block = bound.getRelative(dx, 0, dz);
-                String id = BlockStorage.checkID(block);
+                String id = OcBlocks.checkID(block);
                 if ((dx == 0 && dz == 0) || glyph == null || glyph.equals(id) || id == null) {
                     continue;
                 }
                 remember(block);
                 DebugWorld.emptyMenu(block);
-                BlockStorage.clearBlockInfo(block);
+                OcBlocks.clearBlockInfo(block);
                 block.setType(Material.AIR, false);
             }
         }
@@ -2078,7 +2130,7 @@ final class SelfTest {
             for (int dx = -4; dx <= 4; dx++) {
                 String glyph = pattern.glyphAt(dx, dz);
                 Block block = bound.getRelative(dx, 0, dz);
-                if ((dx == 0 && dz == 0) || glyph == null || glyph.equals(BlockStorage.checkID(block))) {
+                if ((dx == 0 && dz == 0) || glyph == null || glyph.equals(OcBlocks.checkID(block))) {
                     continue;
                 }
                 DebugWorld.placeSlimefun(block, glyph, this::remember);
@@ -2107,9 +2159,9 @@ final class SelfTest {
     }
 
     private void helmResult() {
-        BlockMenu menu = BlockStorage.getInventory(bound);
+        OcMenu menu = OcBlocks.getInventory(bound);
         ItemStack out = menu == null ? null : menu.getItemInSlot(RitualAltar.CENTER_SLOT);
-        SlimefunItem item = out == null || out.getType().isAir() ? null : SlimefunItem.getByItem(out);
+        OcItem item = out == null || out.getType().isAir() ? null : OcItem.getByItem(out);
         long dropped = bound.getWorld().getNearbyEntities(bound.getLocation().add(0.5, 1, 0.5), 3, 3, 3, e -> e instanceof Item).size();
         check("ritual produced the Abyssal Helm", item != null && item.getId().equals(ItemKeys.slimefunId("ABYSSAL_HELMET")),
             (item == null ? "nothing" : item.getId()) + " (slot: " + (menu == null ? "no menu" : out == null ? "empty" : out.getType())
@@ -2124,7 +2176,7 @@ final class SelfTest {
         DebugWorld.placeSlimefun(eye, ItemKeys.slimefunId("GUARDIAN_EYE"), this::remember);
         // nobody is online: keep the eye's chunk loaded so Slimefun ticks it
         chunk4 = eye.getChunk();
-        chunk4.addPluginChunkTicket(plugin);
+        io.github.amitelia.occultech.core.ChunkHolds.hold(chunk4);
         husk = bound.getWorld().spawn(eye.getLocation().add(4.5, 0, 0.5), org.bukkit.entity.Husk.class, h -> h.setAI(false));
     }
 
@@ -2132,7 +2184,7 @@ final class SelfTest {
         double max = husk.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue();
         check("Guardian Eye beams a hostile mob", husk.isDead() || husk.getHealth() < max, husk.getHealth() + "/" + max);
         if (plugin.skins().isSkinned(ItemKeys.slimefunId("GUARDIAN_EYE"))
-            && SlimefunItem.getById(ItemKeys.slimefunId("GUARDIAN_EYE")) instanceof io.github.amitelia.occultech.items.GuardianEye guardian) {
+            && OcItem.getById(ItemKeys.slimefunId("GUARDIAN_EYE")) instanceof io.github.amitelia.occultech.items.GuardianEye guardian) {
             org.bukkit.entity.ItemDisplay orb = guardian.orb(eye);
             check("the Guardian Eye has its eye on top", orb != null && orb.isValid(), "no eye");
             if (orb != null) {
@@ -2143,25 +2195,29 @@ final class SelfTest {
                     && Math.abs(front.z) < 0.01F, String.valueOf(front));
             }
         }
+        // the husk may have died to the beam: its rotten flesh would turn up later in the Hollow Warlord's loot check
+        org.bukkit.Location fell = husk.getLocation();
         husk.remove();
+        fell.getWorld().getNearbyEntities(fell, 3, 3, 3, e -> e instanceof Item || e instanceof org.bukkit.entity.ExperienceOrb)
+            .forEach(Entity::remove);
         plugin.rituals().holograms().clear(eye);
     }
 
     private void tetherShrine() {
-        BlockMenu menu = BlockStorage.getInventory(shrine);
+        OcMenu menu = OcBlocks.getInventory(shrine);
         // an inferred menu size would stop at slot 17 and Slimefun would never save the store (items lost on reload)
         int size = menu == null ? -1 : menu.getPreset().getSize();
         check("shrine menu has an explicit 45-slot size (store is saved)", size == 45, "size " + size);
         if (menu != null) {
             menu.replaceExistingItem(io.github.amitelia.occultech.items.ServitorShrine.UPGRADE_SLOT,
-                SlimefunItem.getById(ItemKeys.slimefunId("ABYSSAL_TETHER")).getItem().clone());
+                OcItem.getById(ItemKeys.slimefunId("ABYSSAL_TETHER")).getItem().clone());
         }
     }
 
     private void tethered() {
         int radius = plugin.servitors().radiusOf(shrine.getLocation());
         check("Abyssal Tether widens the Harvest radius 4 -> 7", radius == 7, "radius " + radius);
-        BlockMenu menu = BlockStorage.getInventory(shrine);
+        OcMenu menu = OcBlocks.getInventory(shrine);
         if (menu != null) {
             menu.replaceExistingItem(io.github.amitelia.occultech.items.ServitorShrine.UPGRADE_SLOT, null);
         }
@@ -2191,11 +2247,11 @@ final class SelfTest {
         }
         Block board = bound.getRelative(-8, 0, -4);
         DebugWorld.placeSlimefun(board, ItemKeys.slimefunId("TROPHY_BOARD"), this::remember);
-        BlockStorage.addBlockInfo(board, "occultech_trophy", "ABYSSAL_WARDEN;3;Test");
+        OcBlocks.addBlockInfo(board, "occultech_trophy", "ABYSSAL_WARDEN;3;Test");
         trophyBoard = board;
         plugin.decorations().setAlwaysVisible(true);
         for (String id : List.of("CHIMING_TILE", "MOONLIT_LILY", "WITCHCAP", "TIDAL_TILE", "PRISMATIC_NETHERRACK", "TROPHY_BOARD")) {
-            check(ContentRegistrar.title(id) + " registered", SlimefunItem.getById(ItemKeys.slimefunId(id)) != null, "missing");
+            check(ContentRegistrar.title(id) + " registered", OcItem.getById(ItemKeys.slimefunId(id)) != null, "missing");
         }
     }
 
@@ -2335,13 +2391,13 @@ final class SelfTest {
     private Block nexus;
 
     private void tier3Items() {
-        ItemStack crown = SlimefunItem.getById(ItemKeys.slimefunId("HOLLOW_HELMET")).getItem();
+        ItemStack crown = OcItem.getById(ItemKeys.slimefunId("HOLLOW_HELMET")).getItem();
         if (plugin.resourcePack().hasEquipment("hollow")) {
             var worn = crown.getData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE);
             check("the Hollow Crown is worn as its 3D model (an equippable head item with no armor asset)",
                 worn != null && worn.assetId() == null && worn.slot() == org.bukkit.inventory.EquipmentSlot.HEAD,
                 worn == null ? "no equippable" : worn.slot() + " " + worn.assetId());
-            var cuirass = SlimefunItem.getById(ItemKeys.slimefunId("HOLLOW_CHESTPLATE")).getItem()
+            var cuirass = OcItem.getById(ItemKeys.slimefunId("HOLLOW_CHESTPLATE")).getItem()
                 .getData(io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE);
             check("the Hollow Cuirass is worn in Occultech's look (equipment occultech:hollow)",
                 cuirass != null && cuirass.assetId() != null && cuirass.assetId().asString().equals("occultech:hollow"),
@@ -2349,24 +2405,21 @@ final class SelfTest {
         }
         check("Hollow Crown has Protection X", crown.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.PROTECTION) == 10,
             "protection " + crown.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.PROTECTION));
-        SlimefunItem assembler = SlimefunItem.getById(ItemKeys.slimefunId("HOLLOW_ASSEMBLER"));
+        OcItem assembler = OcItem.getById(ItemKeys.slimefunId("HOLLOW_ASSEMBLER"));
         int recipes = assembler instanceof io.github.amitelia.occultech.items.OccultMachine m ? m.getMachineRecipes().size() : -1;
         check("Hollow Assembler has its recipes", recipes >= 10, recipes + " recipes");
-        int slots = assembler instanceof io.github.amitelia.occultech.items.OccultMachine m ? m.getInputSlots().length : -1;
-        check("Hollow Assembler has 9 input slots", slots == 9, slots + " slots");
-        SlimefunItem forge = SlimefunItem.getById(ItemKeys.slimefunId("OCCULT_FORGE"));
-        int forgeSlots = forge instanceof io.github.amitelia.occultech.items.OccultMachine m ? m.getInputSlots().length : -1;
-        check("Occult Forge keeps 4 input slots", forgeSlots == 4, forgeSlots + " slots");
-        ItemStack censer = SlimefunItem.getById(ItemKeys.slimefunId("SOULFIRE_CENSER")).getItem();
+        check("the machines are Slimefun electric machines", assembler instanceof io.github.amitelia.occultech.platform.NativeMachine
+            && OcItem.getById(ItemKeys.slimefunId("OCCULT_FORGE")) instanceof io.github.amitelia.occultech.platform.NativeMachine, "not native");
+        ItemStack censer = OcItem.getById(ItemKeys.slimefunId("SOULFIRE_CENSER")).getItem();
         check("Soulfire Censer is holdable", censer.hasData(io.papermc.paper.datacomponent.DataComponentTypes.CONSUMABLE), "no data");
         wishboneSizes();
         for (String id : List.of("HOLLOW_HALO", "WISHBONE_TALISMAN", "AURA_TALISMAN", "GALLUS_EGG", "STORMSTRING_BOW", "DREADLANCE",
             "SERVITOR_NEXUS", "WATCHFUL_EYEBLOSSOM", "RESIN_TILE", "HOLLOW_GLYPH")) {
-            check(ContentRegistrar.title(id) + " registered", SlimefunItem.getById(ItemKeys.slimefunId(id)) != null, "missing");
+            check(ContentRegistrar.title(id) + " registered", OcItem.getById(ItemKeys.slimefunId(id)) != null, "missing");
         }
         check("Abyssal and Hollow Glyphs are placeable",
-            !(SlimefunItem.getById(ItemKeys.slimefunId("ABYSSAL_GLYPH")) instanceof io.github.thebusybiscuit.slimefun4.core.attributes.NotPlaceable)
-                && !(SlimefunItem.getById(ItemKeys.slimefunId("HOLLOW_GLYPH")) instanceof io.github.thebusybiscuit.slimefun4.core.attributes.NotPlaceable),
+            !(OcItem.getById(ItemKeys.slimefunId("ABYSSAL_GLYPH")) instanceof io.github.amitelia.occultech.platform.NotPlaceable)
+                && !(OcItem.getById(ItemKeys.slimefunId("HOLLOW_GLYPH")) instanceof io.github.amitelia.occultech.platform.NotPlaceable),
             "not placeable");
     }
 
@@ -2378,7 +2431,7 @@ final class SelfTest {
         var tiny = io.github.amitelia.occultech.items.TalismanService.perks(0.25);
         check("a quarter-size carrier runs 45% faster, reach unchanged", Math.abs(tiny.speed() - 0.45) < 1e-9 && tiny.reach() == 0
             && Math.abs(tiny.scale() + 0.75) < 1e-9, tiny.toString());
-        ItemStack talisman = SlimefunItem.getById(ItemKeys.slimefunId("WISHBONE_TALISMAN")).getItem().clone();
+        ItemStack talisman = OcItem.getById(ItemKeys.slimefunId("WISHBONE_TALISMAN")).getItem().clone();
         check("a new Wishbone Talisman is half size and on, as before",
             io.github.amitelia.occultech.items.TalismanService.sizeOf(talisman) == 0.5 && io.github.amitelia.occultech.items.TalismanService.isOn(talisman),
             io.github.amitelia.occultech.items.TalismanService.sizeOf(talisman) + "");
@@ -2407,8 +2460,8 @@ final class SelfTest {
     }
 
     private void hollowUpgraded() {
-        check("Abyssal Altar upgraded in place to a Hollow Altar", ItemKeys.slimefunId("HOLLOW_ALTAR").equals(BlockStorage.checkID(bound)),
-            String.valueOf(BlockStorage.checkID(bound)));
+        check("Abyssal Altar upgraded in place to a Hollow Altar", ItemKeys.slimefunId("HOLLOW_ALTAR").equals(OcBlocks.checkID(bound)),
+            String.valueOf(OcBlocks.checkID(bound)));
     }
 
     private void clearForHollowRing() {
@@ -2417,13 +2470,13 @@ final class SelfTest {
             for (int dx = -5; dx <= 5; dx++) {
                 String glyph = pattern.glyphAt(dx, dz);
                 Block block = bound.getRelative(dx, 0, dz);
-                String id = BlockStorage.checkID(block);
+                String id = OcBlocks.checkID(block);
                 if ((dx == 0 && dz == 0) || glyph == null || glyph.equals(id) || id == null) {
                     continue;
                 }
                 remember(block);
                 DebugWorld.emptyMenu(block);
-                BlockStorage.clearBlockInfo(block);
+                OcBlocks.clearBlockInfo(block);
                 block.setType(Material.AIR, false);
             }
         }
@@ -2435,7 +2488,7 @@ final class SelfTest {
             for (int dx = -5; dx <= 5; dx++) {
                 String glyph = pattern.glyphAt(dx, dz);
                 Block block = bound.getRelative(dx, 0, dz);
-                if ((dx == 0 && dz == 0) || glyph == null || glyph.equals(BlockStorage.checkID(block))) {
+                if ((dx == 0 && dz == 0) || glyph == null || glyph.equals(OcBlocks.checkID(block))) {
                     continue;
                 }
                 DebugWorld.placeSlimefun(block, glyph, this::remember);
@@ -2487,7 +2540,7 @@ final class SelfTest {
     }
 
     private void startArcaneInfusion() {
-        BlockMenu menu = arcane == null ? null : BlockStorage.getInventory(arcane);
+        OcMenu menu = arcane == null ? null : OcBlocks.getInventory(arcane);
         if (menu == null || arcaneRecipe == null) {
             check("Arcane Altar has a menu and an Occultech recipe", false, "menu " + menu + ", recipe " + arcaneRecipe);
             return;
@@ -2511,7 +2564,7 @@ final class SelfTest {
     }
 
     private void arcaneResult() {
-        BlockMenu menu = arcane == null ? null : BlockStorage.getInventory(arcane);
+        OcMenu menu = arcane == null ? null : OcBlocks.getInventory(arcane);
         ItemStack out = menu == null ? null : menu.getItemInSlot(io.github.amitelia.occultech.items.ArcaneAltar.OUTPUT);
         boolean ok = out != null && arcaneRecipe != null && out.isSimilar(arcaneRecipe.output());
         check("Arcane Altar infusion produces the result in about 3s", ok, out == null ? "nothing" : out.getType().toString());
@@ -2519,13 +2572,13 @@ final class SelfTest {
             .allMatch(s -> menu.getItemInSlot(s) == null || menu.getItemInSlot(s).getType().isAir());
         check("Arcane Altar used up exactly the recipe's ingredients", emptied, "inputs left over");
         check("the pentagram is gone after the infusion", floorSigils(arcane).isEmpty(), String.valueOf(floorSigils(arcane)));
-        check("Floor Sigil registered", SlimefunItem.getById(ItemKeys.slimefunId("FLOOR_SIGIL")) != null, "missing");
+        check("Floor Sigil registered", OcItem.getById(ItemKeys.slimefunId("FLOOR_SIGIL")) != null, "missing");
         check("every boss has a Hollow Halo style", io.github.amitelia.occultech.items.HaloStyle.values().length >= 19, "too few");
         plugin.rituals().holograms().clear(arcane);
     }
 
     private void arcaneCrash() {
-        BlockMenu menu = arcane == null ? null : BlockStorage.getInventory(arcane);
+        OcMenu menu = arcane == null ? null : OcBlocks.getInventory(arcane);
         if (menu == null || arcaneRecipe == null) {
             return;
         }
@@ -2570,7 +2623,7 @@ final class SelfTest {
     }
 
     private void nexusGathered() {
-        BlockMenu store = BlockStorage.getInventory(nexus);
+        OcMenu store = OcBlocks.getInventory(nexus);
         int emeralds = 0;
         for (int slot : io.github.amitelia.occultech.items.ServitorNexus.STORE) {
             ItemStack item = store == null ? null : store.getItemInSlot(slot);
@@ -2588,14 +2641,14 @@ final class SelfTest {
     }
 
     private void setContract(String id) {
-        BlockMenu menu = BlockStorage.getInventory(shrine);
+        OcMenu menu = OcBlocks.getInventory(shrine);
         if (menu != null) {
-            menu.replaceExistingItem(io.github.amitelia.occultech.items.ServitorShrine.CONTRACT_SLOT, SlimefunItem.getById(ItemKeys.slimefunId(id)).getItem().clone());
+            menu.replaceExistingItem(io.github.amitelia.occultech.items.ServitorShrine.CONTRACT_SLOT, OcItem.getById(ItemKeys.slimefunId(id)).getItem().clone());
         }
     }
 
     private int storeCount(Material type) {
-        BlockMenu menu = BlockStorage.getInventory(shrine);
+        OcMenu menu = OcBlocks.getInventory(shrine);
         int count = 0;
         for (int slot : io.github.amitelia.occultech.items.ServitorShrine.STORE) {
             ItemStack item = menu == null ? null : menu.getItemInSlot(slot);
@@ -2640,7 +2693,7 @@ final class SelfTest {
     private boolean bowlsEmpty() {
         RitualService.CircleCheck check = rituals.checkCircle(altar).orElseThrow();
         for (int[] offset : check.pattern().positionsOf(Circles.OFFERING_BOWL, check.rotation())) {
-            BlockMenu menu = BlockStorage.getInventory(altar.getRelative(offset[0], 0, offset[1]));
+            OcMenu menu = OcBlocks.getInventory(altar.getRelative(offset[0], 0, offset[1]));
             ItemStack item = menu == null ? null : menu.getItemInSlot(OfferingBowl.SLOT);
             if (item != null && !item.getType().isAir()) {
                 return false;
@@ -2650,10 +2703,9 @@ final class SelfTest {
     }
 
     private String idIn(int slot) {
-        BlockMenu menu = BlockStorage.getInventory(altar);
+        OcMenu menu = OcBlocks.getInventory(altar);
         ItemStack item = menu == null ? null : menu.getItemInSlot(slot);
-        SlimefunItem sfItem = item == null || item.getType().isAir() ? null : SlimefunItem.getByItem(item);
-        return sfItem == null ? null : sfItem.getId();
+        return item == null || item.getType().isAir() ? null : io.github.amitelia.occultech.platform.ItemIds.of(item);
     }
 
     private List<Entity> nearby() {
@@ -2666,10 +2718,32 @@ final class SelfTest {
     private io.github.amitelia.occultech.event.RaidArena raidArena;
     private List<BossFight> raidFights = List.of();
 
+    private int raidX;
+    private int raidZ;
+    /** The arena's chunks, held by coordinates while its steps run (y isn't known before they load). */
+    private io.github.amitelia.occultech.event.RaidArena raidHold;
+
+    private void raidArenaPick() {
+        World world = altar.getWorld();
+        raidX = altar.getX() + 220;
+        raidZ = altar.getZ();
+        raidHold = new io.github.amitelia.occultech.event.RaidArena(world.getName(), raidX, 0, raidZ, 30);
+        raidHold.hold(true);
+        stepsAt = new org.bukkit.Location(world, raidX + 0.5, 0, raidZ + 0.5);
+    }
+
+    private void raidArenaLeave() {
+        stepsAt = null;
+        if (raidHold != null) {
+            raidHold.hold(false);
+            raidHold = null;
+        }
+    }
+
     private void raidStart() {
         World world = altar.getWorld();
-        int x = altar.getX() + 220;
-        int z = altar.getZ();
+        int x = raidX;
+        int z = raidZ;
         raidArena = new io.github.amitelia.occultech.event.RaidArena(world.getName(), x, world.getHighestBlockYAt(x, z) + 1, z, 30);
         List<String> problems = plugin.raids().begin(raidArena, 3, 9);
         check("a Staff Raid starts at an open-sky arena", problems.isEmpty(), String.join("; ", problems));
@@ -2944,22 +3018,23 @@ final class SelfTest {
     }
 
     private void finish() {
+        holdTestArea(false);
         for (Block block : previous.keySet()) {
             DebugWorld.emptyMenu(block);
-            BlockStorage.clearBlockInfo(block);
+            OcBlocks.clearBlockInfo(block);
         }
         previous.forEach((block, data) -> block.setBlockData(data, false));
         if (chunk != null) {
-            chunk.removePluginChunkTicket(plugin);
+            io.github.amitelia.occultech.core.ChunkHolds.release(chunk);
         }
         if (chunk2 != null) {
-            chunk2.removePluginChunkTicket(plugin);
+            io.github.amitelia.occultech.core.ChunkHolds.release(chunk2);
         }
         if (chunk3 != null) {
-            chunk3.removePluginChunkTicket(plugin);
+            io.github.amitelia.occultech.core.ChunkHolds.release(chunk3);
         }
         if (chunk4 != null) {
-            chunk4.removePluginChunkTicket(plugin);
+            io.github.amitelia.occultech.core.ChunkHolds.release(chunk4);
         }
         bosses.setAwayRules(true);
         bosses.setAwaySeconds(plugin.getConfig().getInt("bosses.away-seconds", 180));
@@ -2973,10 +3048,19 @@ final class SelfTest {
     private void next() {
         Step step = steps.poll();
         if (step == null) {
-            finish();
+            stepsAt = null;
+            if (raidHold != null) {
+                raidHold.hold(false);
+                raidHold = null;
+            }
+            if (io.github.amitelia.occultech.core.Tasks.owns(anchor())) {
+                finish();
+            } else {
+                io.github.amitelia.occultech.core.Tasks.at(anchor(), this::finish);
+            }
             return;
         }
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        io.github.amitelia.occultech.core.Tasks.at(stepsAt != null ? stepsAt : anchor(), () -> {
             try {
                 step.action().run();
             } catch (RuntimeException e) {

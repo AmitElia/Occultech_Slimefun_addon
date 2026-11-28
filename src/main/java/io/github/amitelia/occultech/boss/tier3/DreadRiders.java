@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier3;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.boss.FloorDecals;
 import io.github.amitelia.occultech.boss.Prop;
 
@@ -650,7 +652,7 @@ public final class DreadRiders extends BossBehavior {
         if (down || horse == null || !rider.isValid() || !horse.isValid() || horse.getPassengers().contains(rider)) {
             return;
         }
-        horse.teleport(rider.getLocation());
+        Tasks.teleport(horse, rider.getLocation());
         horse.addPassenger(rider);
     }
 

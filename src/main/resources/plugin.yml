@@ -2,9 +2,10 @@ name: Occultech
 version: '${project.version}'
 main: io.github.amitelia.occultech.Occultech
 api-version: '1.21'
+folia-supported: true
 author: AmitElia
 description: '${project.description}'
-depend: [Slimefun]
+depend: [SlimeFunCore]
 softdepend: [MythicMobs, BetterModel]
 
 commands:

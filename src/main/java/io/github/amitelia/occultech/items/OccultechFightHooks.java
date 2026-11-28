@@ -11,9 +11,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.amitelia.occultech.boss.FightHooks;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
 
 /**
  * Slimefun side of the boss engine: loot items, catalyst refunds and the crash marker on the altar.
@@ -30,7 +30,7 @@ public final class OccultechFightHooks implements FightHooks {
 
     @Override
     public void giveLoot(Player player, String itemId, int amount) {
-        SlimefunItem item = SlimefunItem.getById(itemId);
+        OcItem item = OcItem.getById(itemId);
         if (item == null) {
             return;
         }
@@ -46,7 +46,7 @@ public final class OccultechFightHooks implements FightHooks {
 
     @Override
     public void refund(Block altar, ItemStack item) {
-        BlockMenu menu = BlockStorage.getInventory(altar);
+        OcMenu menu = OcBlocks.getInventory(altar);
         if (menu != null && MenuUtils.isEmpty(menu.getItemInSlot(RitualAltar.CENTER_SLOT))) {
             menu.replaceExistingItem(RitualAltar.CENTER_SLOT, item);
         } else {
@@ -56,47 +56,47 @@ public final class OccultechFightHooks implements FightHooks {
 
     @Override
     public void markActive(Block altar, @Nullable ItemStack refund) {
-        SlimefunItem catalyst = refund == null ? null : SlimefunItem.getByItem(refund);
-        BlockStorage.addBlockInfo(altar, ACTIVE_KEY, catalyst == null ? NO_REFUND : catalyst.getId());
+        OcItem catalyst = refund == null ? null : OcItem.getByItem(refund);
+        OcBlocks.addBlockInfo(altar, ACTIVE_KEY, catalyst == null ? NO_REFUND : catalyst.getId());
     }
 
     @Override
     public void clearActive(Block altar) {
-        if (BlockStorage.hasBlockInfo(altar)) {
-            BlockStorage.addBlockInfo(altar, ACTIVE_KEY, null);
-            BlockStorage.addBlockInfo(altar, STATE_KEY, null);
+        if (OcBlocks.hasBlockInfo(altar)) {
+            OcBlocks.addBlockInfo(altar, ACTIVE_KEY, null);
+            OcBlocks.addBlockInfo(altar, STATE_KEY, null);
         }
     }
 
     @Override
     public void saveState(Block altar, String state) {
-        if (BlockStorage.hasBlockInfo(altar)) {
-            BlockStorage.addBlockInfo(altar, STATE_KEY, state);
+        if (OcBlocks.hasBlockInfo(altar)) {
+            OcBlocks.addBlockInfo(altar, STATE_KEY, state);
         }
     }
 
     /** The saved state of a fight that was running here, or null. */
     @Nullable
     String stateOf(Block altar) {
-        return BlockStorage.getLocationInfo(altar.getLocation(), STATE_KEY);
+        return OcBlocks.getLocationInfo(altar.getLocation(), STATE_KEY);
     }
 
     /** The catalyst of a fight that was running here (null for none, or no marker). */
     @Nullable
     ItemStack catalystOf(Block altar) {
-        String marker = BlockStorage.getLocationInfo(altar.getLocation(), ACTIVE_KEY);
-        SlimefunItem catalyst = marker == null || NO_REFUND.equals(marker) ? null : SlimefunItem.getById(marker);
+        String marker = OcBlocks.getLocationInfo(altar.getLocation(), ACTIVE_KEY);
+        OcItem catalyst = marker == null || NO_REFUND.equals(marker) ? null : OcItem.getById(marker);
         return catalyst == null ? null : catalyst.getItem().clone();
     }
 
     /** After a crash: return the catalyst of a fight that no longer exists. */
     void recover(Block altar) {
-        String marker = BlockStorage.getLocationInfo(altar.getLocation(), ACTIVE_KEY);
+        String marker = OcBlocks.getLocationInfo(altar.getLocation(), ACTIVE_KEY);
         if (marker == null) {
             return;
         }
         clearActive(altar);
-        SlimefunItem catalyst = NO_REFUND.equals(marker) ? null : SlimefunItem.getById(marker);
+        OcItem catalyst = NO_REFUND.equals(marker) ? null : OcItem.getById(marker);
         if (catalyst != null) {
             refund(altar, catalyst.getItem().clone());
         }

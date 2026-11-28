@@ -11,27 +11,25 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitRunnable;
 
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.attributes.NotPlaceable;
-import io.github.thebusybiscuit.slimefun4.core.handlers.ItemUseHandler;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.NotPlaceable;
+import io.github.amitelia.occultech.platform.handlers.ItemUseHandler;
 
 /**
  * Right-click anywhere: opens the codex (circles, crafting rituals, summoning rituals).
  * Right-click an altar: opens the circle page with that altar's circle checked, and marks missing pieces in the world
  * with red particles that only you see.
  */
-public class OccultCodex extends SlimefunItem implements NotPlaceable {
+public class OccultCodex extends OcItem implements NotPlaceable {
 
     private static final int HIGHLIGHT_SECONDS = 10;
     private static final Particle.DustOptions MISSING = new Particle.DustOptions(Color.fromRGB(230, 40, 40), 1.6F);
     private static final Particle.DustOptions COMPLETE = new Particle.DustOptions(Color.fromRGB(80, 220, 120), 1.2F);
 
-    public OccultCodex(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals, Plugin plugin) {
+    public OccultCodex(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals, Plugin plugin) {
         super(group, item, type, recipe, output);
         CodexMenu pages = new CodexMenu(rituals);
 
@@ -63,7 +61,7 @@ public class OccultCodex extends SlimefunItem implements NotPlaceable {
             return;
         }
         List<int[]> missing = check.missing();
-        new BukkitRunnable() {
+        new io.github.amitelia.occultech.core.Tasks.Task() {
             private int runs;
 
             @Override
@@ -77,6 +75,6 @@ public class OccultCodex extends SlimefunItem implements NotPlaceable {
                     player.spawnParticle(Particle.DUST, at, 3, 0.15, 0.15, 0.15, 0, MISSING);
                 }
             }
-        }.runTaskTimer(plugin, 0L, 10L);
+        }.timerOn(player, 1L, 10L);
     }
 }

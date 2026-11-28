@@ -26,7 +26,7 @@ import org.bukkit.util.Vector;
 
 import io.github.amitelia.occultech.content.ItemKeys;
 import io.github.amitelia.occultech.core.Keys;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
+import io.github.amitelia.occultech.platform.OcItem;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
@@ -68,16 +68,15 @@ public final class HeldWeapons implements Listener {
     private static final long OVERHEAT_LOCK_MS = 3000;
     private static final Particle.DustOptions BEAM = new Particle.DustOptions(Color.fromRGB(90, 220, 210), 0.9F);
 
-    private final Map<UUID, Integer> heat = new HashMap<>();
-    private final Map<UUID, Long> lockedUntil = new HashMap<>();
-    private final Map<UUID, LivingEntity> gazeTarget = new HashMap<>();
-    private final Map<UUID, Integer> gazeTicks = new HashMap<>();
-    private final Map<UUID, Integer> useTicks = new HashMap<>();
-    private int tick;
+    private final Map<UUID, Integer> heat = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Long> lockedUntil = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, LivingEntity> gazeTarget = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Integer> gazeTicks = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Integer> useTicks = new java.util.concurrent.ConcurrentHashMap<>();
 
     public HeldWeapons(Plugin plugin) {
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 2L, 2L);
+        io.github.amitelia.occultech.core.PlayerLoops.every(plugin, "held weapons", 2L, this::tick);
     }
 
     public static boolean isHeld(String id) {
@@ -110,54 +109,53 @@ public final class HeldWeapons implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onConsume(PlayerItemConsumeEvent e) {
-        SlimefunItem item = SlimefunItem.getByItem(e.getItem());
+        OcItem item = OcItem.getByItem(e.getItem());
         if (item != null && HELD.contains(item.getId())) {
             e.setCancelled(true);
         }
     }
 
-    private void tick() {
-        tick += 2;
+    /** One player, on their own thread (core/PlayerLoops); {@code tick} is their own tick count. */
+    private void tick(Player player, long tick) {
         long now = System.currentTimeMillis();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            UUID id = player.getUniqueId();
-            String using = player.hasActiveItem() ? idOf(player.getActiveItem()) : null;
 
-            if (!WYRMBREATH.equals(using) && !CENSER.equals(using)) {
-                heat.computeIfPresent(id, (k, h) -> h <= 2 ? null : h - 2);
-            }
-            if (!GAZE.equals(using)) {
-                gazeTarget.remove(id);
-                gazeTicks.remove(id);
-            }
-            if (using == null) {
-                useTicks.remove(id);
-                continue;
-            }
+        UUID id = player.getUniqueId();
+        String using = player.hasActiveItem() ? idOf(player.getActiveItem()) : null;
 
-            // the item in hand (getActiveItem() is a copy, so durability must be taken from the real stack)
-            ItemStack item = player.getInventory().getItem(player.getActiveItemHand());
-            if (now < lockedUntil.getOrDefault(id, 0L)) {
-                player.clearActiveItem();
-                continue;
-            }
-            int used = useTicks.merge(id, 2, Integer::sum);
-            if (used % 20 == 0 && !BoneScepter.useDurability(item)) {
-                player.clearActiveItem();
-                player.sendMessage(ChatColor.RED + "It is spent. Repair it with a ritual.");
-                continue;
-            }
-            if (WYRMBREATH.equals(using) || CENSER.equals(using)) {
-                breathe(player, now, CENSER.equals(using));
-            } else if (GAZE.equals(using)) {
-                gaze(player);
-            }
+        if (!WYRMBREATH.equals(using) && !CENSER.equals(using)) {
+            heat.computeIfPresent(id, (k, h) -> h <= 2 ? null : h - 2);
+        }
+        if (!GAZE.equals(using)) {
+            gazeTarget.remove(id);
+            gazeTicks.remove(id);
+        }
+        if (using == null) {
+            useTicks.remove(id);
+            return;
+        }
+
+        // the item in hand (getActiveItem() is a copy, so durability must be taken from the real stack)
+        ItemStack item = player.getInventory().getItem(player.getActiveItemHand());
+        if (now < lockedUntil.getOrDefault(id, 0L)) {
+            player.clearActiveItem();
+            return;
+        }
+        int used = useTicks.merge(id, 2, Integer::sum);
+        if (used % 20 == 0 && !BoneScepter.useDurability(item)) {
+            player.clearActiveItem();
+            player.sendMessage(ChatColor.RED + "It is spent. Repair it with a ritual.");
+            return;
+        }
+        if (WYRMBREATH.equals(using) || CENSER.equals(using)) {
+            breathe(tick, player, now, CENSER.equals(using));
+        } else if (GAZE.equals(using)) {
+            gaze(player);
         }
     }
 
     // ------------------------------------------------------------------ Wyrmbreath
 
-    private void breathe(Player player, long now, boolean censer) {
+    private void breathe(long tick, Player player, long now, boolean censer) {
         UUID id = player.getUniqueId();
         // the Censer heats up slower: 5s of fire before it locks
         int h = heat.merge(id, censer ? 2 : 3, Integer::sum);
@@ -348,7 +346,7 @@ public final class HeldWeapons implements Listener {
         if (item == null || item.getType().isAir()) {
             return null;
         }
-        SlimefunItem sfItem = SlimefunItem.getByItem(item);
+        OcItem sfItem = OcItem.getByItem(item);
         return sfItem == null ? null : sfItem.getId();
     }
 }

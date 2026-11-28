@@ -48,10 +48,10 @@ import io.github.amitelia.occultech.items.OfferingBowl;
 import io.github.amitelia.occultech.items.RitualAltar;
 import io.github.amitelia.occultech.items.RitualService;
 import io.github.amitelia.occultech.ritual.RitualRecipe;
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcItemStack;
+import io.github.amitelia.occultech.platform.OcRecipeType;
 
 /**
  * Turns the catalog (recipes.yml) into registered Slimefun items. Only tiers up to {@link #IMPLEMENTED_TIER}
@@ -76,11 +76,11 @@ public final class ContentRegistrar {
     private final Occultech plugin;
     private final ItemCatalog catalog;
     private final RitualService rituals;
-    private final Map<String, SlimefunItemStack> stacks = new LinkedHashMap<>();
+    private final Map<String, ItemStack> stacks = new LinkedHashMap<>();
     private final Map<String, OccultMachine> machines = new LinkedHashMap<>();
-    private final Map<String, RecipeType> machineTypes = new LinkedHashMap<>();
+    private final Map<String, OcRecipeType> machineTypes = new LinkedHashMap<>();
     private final List<String> problems = new ArrayList<>();
-    private int researchCount;
+    private List<io.github.amitelia.occultech.platform.SlimefunBridge.ResearchDef> researches = List.of();
 
     public ContentRegistrar(Occultech plugin, ItemCatalog catalog, RitualService rituals) {
         this.plugin = plugin;
@@ -103,7 +103,7 @@ public final class ContentRegistrar {
         if (arcaneAltar != null) {
             arcaneAltar.importLater();
         }
-        researchCount = OccultechResearches.register(catalog, problems);
+        researches = OccultechResearches.build(catalog, problems);
         registerSummons();
     }
 
@@ -130,10 +130,14 @@ public final class ContentRegistrar {
                 inputs.add(item);
             }
         });
-        ItemStack output = stacks.get(def.id()).item().clone();
+        ItemStack output = stacks.get(def.id()).clone();
         output.setAmount(Math.max(1, recipe.out()));
         int seconds = recipe.type().equals("HOLLOW_ASSEMBLER") ? ASSEMBLER_SECONDS : MACHINE_SECONDS;
-        machine.registerRecipe(seconds, inputs.toArray(ItemStack[]::new), new ItemStack[] { output });
+        if (!machine.registerRecipe(seconds, inputs.toArray(ItemStack[]::new), new ItemStack[] { output })) {
+            // Slimefun's machine menu has 6 input slots; a recipe needing more is left out (it would fail Slimefun's checks)
+            problems.add(def.id() + ": " + recipe.type() + " recipe needs " + inputs.size() + " input slots, the machine has "
+                + io.github.amitelia.occultech.platform.NativeMachine.INPUT_SLOTS);
+        }
     }
 
     /** The Arcane Altar item (its recipes live on it), or null if not registered. */
@@ -196,15 +200,21 @@ public final class ContentRegistrar {
     }
 
     @Nonnull
-    public Map<String, SlimefunItemStack> stacks() {
+    public Map<String, ItemStack> stacks() {
         return Collections.unmodifiableMap(stacks);
     }
 
     public int researchCount() {
-        return researchCount;
+        return researches.size();
     }
 
-    private SlimefunItemStack createStack(ItemDef def) {
+    /** The researches, for Slimefun registration. */
+    @Nonnull
+    public List<io.github.amitelia.occultech.platform.SlimefunBridge.ResearchDef> researches() {
+        return researches;
+    }
+
+    private ItemStack createStack(ItemDef def) {
         Material material = def.material() == null ? null : Material.matchMaterial(def.material());
         if (material == null) {
             problems.add(def.id() + ": unknown or missing material '" + def.material() + "'");
@@ -266,18 +276,18 @@ public final class ContentRegistrar {
             material = customBlocks.itemMaterial(id, material);   // a custom block: made of the state it places (no blink)
         }
         // a head texture replaces the material look (textures come from recipes.yml `head`)
-        SlimefunItemStack stack = def.head() != null ? new SlimefunItemStack(id, def.head(), name, look) : new SlimefunItemStack(id, material, name, look);
+        ItemStack stack = def.head() != null ? OcItemStack.head(id, def.head(), name, look) : OcItemStack.create(id, material, name, look);
         if (customBlocks != null) {
-            customBlocks.carryState((Object) stack instanceof ItemStack itemStack ? itemStack : stack.item(), id, null);
+            customBlocks.carryState(stack, id, null);
         }
         if (HeldWeapons.isHeld(id)) {
             // item() is a copy on Slimefun Legacy, where the stack itself is the ItemStack
-            HeldWeapons.makeHoldable((Object) stack instanceof ItemStack itemStack ? itemStack : stack.item());
+            HeldWeapons.makeHoldable(stack);
         }
         String set = def.id().substring(0, Math.max(0, def.id().indexOf('_'))).toLowerCase(java.util.Locale.ROOT);
         if ("armor".equals(def.category()) && Occultech.instance().resourcePack() != null
             && Occultech.instance().resourcePack().hasEquipment(set)) {
-            wornLook((Object) stack instanceof ItemStack itemStack ? itemStack : stack.item(), set);
+            wornLook(stack, set);
         }
         return stack;
     }
@@ -305,18 +315,18 @@ public final class ContentRegistrar {
 
     private void register(ItemDef def) {
         RecipeDef recipe = def.recipe();
-        ItemGroup group = OccultechGroups.forTier(catalog, def.tier());
-        SlimefunItemStack stack = stacks.get(def.id());
-        ItemStack output = stack.item().clone();
+        OcGroup group = OccultechGroups.forTier(catalog, def.tier());
+        ItemStack stack = stacks.get(def.id());
+        ItemStack output = stack.clone();
         output.setAmount(Math.max(1, recipe.out()));
 
-        RecipeType type;
+        OcRecipeType type;
         ItemStack[] grid;
         if (machineTypes.containsKey(recipe.type())) {
             type = machineTypes.get(recipe.type());
             grid = machineGrid(def, recipe);
             if (recipe.type().equals("ARCANE_ALTAR") && arcaneAltar != null) {
-                ItemStack result = stack.item().clone();
+                ItemStack result = stack.clone();
                 result.setAmount(Math.max(1, recipe.out()));
                 arcaneAltar.addRecipe(grid, result, "Occultech");
             }
@@ -360,15 +370,14 @@ public final class ContentRegistrar {
         return grid;
     }
 
-    private void registerItem(ItemDef def, ItemGroup group, SlimefunItemStack stack, RecipeType type, ItemStack[] grid, ItemStack output) {
-        SlimefunItem item = switch (def.id()) {
+    private void registerItem(ItemDef def, OcGroup group, ItemStack stack, OcRecipeType type, ItemStack[] grid, ItemStack output) {
+        OcItem item = switch (def.id()) {
             case "INITIATE_ALTAR", "BOUND_ALTAR", "ABYSSAL_ALTAR", "HOLLOW_ALTAR" -> new RitualAltar(group, stack, type, grid, output, rituals);
             case "ARCANE_ALTAR" -> arcaneAltar = new io.github.amitelia.occultech.items.ArcaneAltar(group, stack, type, grid, output, plugin, rituals);
-            case "ARCANE_PEDESTAL" -> new SlimefunItem(group, stack, type, grid, output);
-            case "OCCULT_FORGE" -> machine(def, new OccultMachine(group, stack, type, grid, output, "OCCULTECH_OCCULT_FORGE", Material.BLAZE_POWDER, 1024, 16, 1));
-            case "SOUL_CONDENSER" -> machine(def, new OccultMachine(group, stack, type, grid, output, "OCCULTECH_SOUL_CONDENSER", Material.SOUL_SAND, 512, 8, 1));
-            case "HOLLOW_ASSEMBLER" -> machine(def, new OccultMachine(group, stack, type, grid, output, "OCCULTECH_HOLLOW_ASSEMBLER", Material.ECHO_SHARD,
-                8192, 128, 1, OccultMachine.LARGE_INPUTS));
+            case "ARCANE_PEDESTAL" -> new OcItem(group, stack, type, grid, output);
+            case "OCCULT_FORGE" -> machine(def, new OccultMachine(group, stack, type, grid, output, 1024, 16, 1));
+            case "SOUL_CONDENSER" -> machine(def, new OccultMachine(group, stack, type, grid, output, 512, 8, 1));
+            case "HOLLOW_ASSEMBLER" -> machine(def, new OccultMachine(group, stack, type, grid, output, 8192, 128, 1));
             case "GUARDIAN_EYE" -> new GuardianEye(group, stack, type, grid, output, rituals, plugin.servitors());
             case "WIND_CHIME" -> new WindChime(group, stack, type, grid, output, rituals);
             case "PEARL_BED" -> new ProducerBlock(group, stack, type, grid, output, rituals, List.of(Material.PRISMARINE_SHARD, Material.PRISMARINE_SHARD, Material.PRISMARINE_CRYSTALS),
@@ -403,7 +412,7 @@ public final class ContentRegistrar {
             case "BROOD_EGG" -> new BroodEgg(group, stack, type, grid, output, rituals, plugin.getConfig().getInt("brood-egg.seconds-per-string", 20));
             // placeable circle pieces are plain Slimefun blocks
             // circle pieces must be placeable (the default item class is not)
-            case "CHALK_GLYPH", "TALLOW_CANDLE", "BOUND_GLYPH", "ABYSSAL_GLYPH", "HOLLOW_GLYPH" -> new SlimefunItem(group, stack, type, grid, output);
+            case "CHALK_GLYPH", "TALLOW_CANDLE", "BOUND_GLYPH", "ABYSSAL_GLYPH", "HOLLOW_GLYPH" -> new OcItem(group, stack, type, grid, output);
             case "SERVITOR_SHRINE" -> new ServitorShrine(group, stack, type, grid, output, rituals, plugin.servitors());
             case "FRENZY_IDOL" -> new FrenzyIdol(group, stack, type, grid, output, rituals, plugin.servitors());
             case "SCRYING_MIRROR" -> new ScryingMirror(group, stack, type, grid, output, rituals);
@@ -414,22 +423,23 @@ public final class ContentRegistrar {
         };
         item.register(plugin);
         if (MACHINE_IDS.contains(def.id()) && !machineTypes.containsKey(def.id())) {
-            machineTypes.put(def.id(), new RecipeType(Occultech.key(def.id().toLowerCase()), stack));
+            machineTypes.put(def.id(), OcRecipeType.own(def.id().toLowerCase(java.util.Locale.ROOT), nameColor(def.category()) + def.name(),
+                stack.getType(), "", "&7Made in the " + def.name()));
         }
     }
 
-    private SlimefunItem machine(ItemDef def, OccultMachine machine) {
+    private OcItem machine(ItemDef def, OccultMachine machine) {
         machines.put(def.id(), machine);
         return machine;
     }
 
-    private static RecipeType vanillaSlimefunType(String type) {
+    private static OcRecipeType vanillaSlimefunType(String type) {
         return switch (type) {
-            case "ENHANCED_CRAFTING_TABLE" -> RecipeType.ENHANCED_CRAFTING_TABLE;
-            case "MAGIC_WORKBENCH" -> RecipeType.MAGIC_WORKBENCH;
-            case "ARMOR_FORGE" -> RecipeType.ARMOR_FORGE;
-            case "ANCIENT_ALTAR" -> RecipeType.ANCIENT_ALTAR;
-            case "SMELTERY" -> RecipeType.SMELTERY;
+            case "ENHANCED_CRAFTING_TABLE" -> OcRecipeType.ENHANCED_CRAFTING_TABLE;
+            case "MAGIC_WORKBENCH" -> OcRecipeType.MAGIC_WORKBENCH;
+            case "ARMOR_FORGE" -> OcRecipeType.ARMOR_FORGE;
+            case "ANCIENT_ALTAR" -> OcRecipeType.ANCIENT_ALTAR;
+            case "SMELTERY" -> OcRecipeType.SMELTERY;
             default -> throw new IllegalArgumentException(type);
         };
     }
@@ -511,15 +521,13 @@ public final class ContentRegistrar {
                 item = new ItemStack(material);
             }
         } else if (key.startsWith(ItemKeys.PREFIX)) {
-            SlimefunItemStack stack = stacks.get(key.substring(ItemKeys.PREFIX.length()));
+            ItemStack stack = stacks.get(key.substring(ItemKeys.PREFIX.length()));
             if (stack != null) {
-                item = stack.item().clone();
+                item = stack.clone();
             }
         } else {
-            SlimefunItem sfItem = SlimefunItem.getById(key);
-            if (sfItem != null) {
-                item = sfItem.getItem().clone();
-            }
+            item = io.github.amitelia.occultech.platform.Platform.ready()
+                ? io.github.amitelia.occultech.platform.Platform.slimefun().create(key) : null;
         }
 
         if (item == null) {

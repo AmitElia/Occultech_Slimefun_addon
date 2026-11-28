@@ -52,9 +52,9 @@ import io.github.amitelia.occultech.items.ServitorShrine;
 import io.github.amitelia.occultech.ritual.Circles;
 import io.github.amitelia.occultech.ritual.RitualRecipe;
 import io.github.amitelia.occultech.setup.ContentRegistrar;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
 
 /**
  * {@code /occultech showcase}: a hallway of progression running south from spawn.
@@ -157,9 +157,9 @@ final class Showcase {
         clearMobs();
 
         save();
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        io.github.amitelia.occultech.core.Tasks.at(org.bukkit.Bukkit.getWorlds().get(0).getSpawnLocation(), () -> {
             fills.forEach(Runnable::run);
-            ticketed.forEach(chunk -> chunk.removePluginChunkTicket(plugin));
+            ticketed.forEach(chunk -> io.github.amitelia.occultech.core.ChunkHolds.release(chunk));
             say("&a[Occultech] Showcase built: a hallway south of spawn (tiers 0-" + ContentRegistrar.IMPLEMENTED_TIER
                 + ", then servitors). Natural mob spawning is off. &7Clear with /occultech showcase clear");
             summonAltars.forEach((tier, altar) -> say("&7Summoning altar, tier " + tier + ": " + altar.getX() + " " + altar.getY() + " " + altar.getZ()));
@@ -170,7 +170,8 @@ final class Showcase {
     void clear(boolean announce) {
         World main = Bukkit.getWorlds().get(0);
         int removed = 0;
-        for (Entity entity : main.getEntities()) {
+        // Paper: every showcase entity in the world; Folia: only those in the showcase's chunks (below), all it can read
+        for (Entity entity : io.github.amitelia.occultech.core.Tasks.folia() ? List.<Entity>of() : main.getEntities()) {
             if (entity.getPersistentDataContainer().has(Keys.SHOWCASE, PersistentDataType.BYTE)) {
                 entity.remove();
                 removed++;
@@ -201,13 +202,13 @@ final class Showcase {
             for (int i = blocks.size() - 1; i >= 0; i--) {
                 String[] parts = blocks.get(i).split(";", 4);
                 Block block = saved.getBlockAt(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
-                String id = BlockStorage.checkID(block);
+                String id = OcBlocks.checkID(block);
                 if (id != null && Circles.tierOfAltar(id).isPresent()) {
                     plugin.rituals().bosses().fightAt(block).ifPresent(f -> plugin.rituals().bosses().abort(f));
                 }
-                if (BlockStorage.hasBlockInfo(block)) {
+                if (OcBlocks.hasBlockInfo(block)) {
                     DebugWorld.emptyMenu(block);
-                    BlockStorage.clearBlockInfo(block);
+                    OcBlocks.clearBlockInfo(block);
                 }
                 if (block.getState() instanceof Chest chest) {
                     chest.getBlockInventory().clear();
@@ -216,7 +217,9 @@ final class Showcase {
                 restored++;
             }
             if (data.contains("mob-spawning")) {
-                saved.setGameRule(GameRule.DO_MOB_SPAWNING, data.getBoolean("mob-spawning"));
+                boolean spawning = data.getBoolean("mob-spawning");
+                // game rules are server settings: the global region's (Folia)
+                io.github.amitelia.occultech.core.Tasks.global(() -> saved.setGameRule(GameRule.DO_MOB_SPAWNING, spawning));
             }
             file.delete();
         }
@@ -232,7 +235,7 @@ final class Showcase {
             for (int z = fromZ; z <= toZ + 15; z += 16) {
                 Chunk chunk = world.getChunkAt(x >> 4, z >> 4);
                 if (ticketed.add(chunk)) {
-                    chunk.addPluginChunkTicket(plugin);
+                    io.github.amitelia.occultech.core.ChunkHolds.hold(chunk);
                 }
             }
         }
@@ -262,8 +265,12 @@ final class Showcase {
 
     private void clearMobs() {
         previousMobSpawning = world.getGameRuleValue(GameRule.DO_MOB_SPAWNING);
-        world.setGameRule(GameRule.DO_MOB_SPAWNING, false);
-        for (Entity entity : world.getEntities()) {
+        World rules = world;
+        io.github.amitelia.occultech.core.Tasks.global(() -> rules.setGameRule(GameRule.DO_MOB_SPAWNING, false));   // global region (Folia)
+        // the showcase's own (held) chunks: Folia only lets a region read its own entities
+        List<Entity> around = new java.util.ArrayList<>();
+        ticketed.forEach(chunk -> around.addAll(List.of(chunk.getEntities())));
+        for (Entity entity : around) {
             if (entity instanceof LivingEntity && !(entity instanceof Player) && !Keys.isSummoned(entity) && Keys.minionOwner(entity) == null
                 && !entity.getPersistentDataContainer().has(Keys.SHOWCASE, PersistentDataType.BYTE)
                 && entity.getEntitySpawnReason() == CreatureSpawnEvent.SpawnReason.NATURAL) {
@@ -322,7 +329,7 @@ final class Showcase {
     }
 
     private void pedestal(Block base, ItemCatalog.ItemDef def, Material look) {
-        SlimefunItem item = SlimefunItem.getById(ItemKeys.slimefunId(def.id()));
+        OcItem item = OcItem.getById(ItemKeys.slimefunId(def.id()));
         if (item == null) {
             return;
         }
@@ -380,10 +387,10 @@ final class Showcase {
         Optional<RitualRecipe> recipe = plugin.rituals().recipes().stream()
             .filter(r -> bossId.equals(r.bossId()) || (!r.isSummon() && output.equals(r.outputId()))).findFirst();
         if (recipe.isPresent() && recipe.get().inPlace() && !plugin.rituals().isLocked(altar.getLocation())
-            && !recipe.get().center().equals(BlockStorage.checkID(altar))) {
+            && !recipe.get().center().equals(OcBlocks.checkID(altar))) {
             // an upgrade ritual already ran here: put the altar it starts from back
             DebugWorld.emptyMenu(altar);
-            BlockStorage.clearBlockInfo(altar);
+            OcBlocks.clearBlockInfo(altar);
             DebugWorld.placeSlimefun(altar, recipe.get().center(), block -> { });
         }
         if (recipe.isEmpty() || plugin.rituals().checkCircle(altar).isEmpty()) {
@@ -463,7 +470,7 @@ final class Showcase {
         demoBlock(mirror, "SCRYING_MIRROR");
         Block watched = summonAltars.getOrDefault(1, summonAltars.get(0));
         if (watched != null) {
-            BlockStorage.addBlockInfo(mirror, "occultech_link", world.getName() + ";" + watched.getX() + ";" + watched.getY() + ";" + watched.getZ());
+            OcBlocks.addBlockInfo(mirror, "occultech_link", world.getName() + ";" + watched.getX() + ";" + watched.getY() + ";" + watched.getZ());
         }
 
         // west column: harvest (with an idol), gather, ward; 14 apart so no more than 4 shrines within 12 blocks
@@ -493,8 +500,8 @@ final class Showcase {
         Block ward = world.getBlockAt(ox - 14, y, startZ + 36);
         shrine(ward, "WARD_CONTRACT", Map.of());
         fills.add(() -> {
-            BlockMenu menu = BlockStorage.getInventory(ward);
-            SlimefunItem tether = SlimefunItem.getById(ItemKeys.slimefunId("ABYSSAL_TETHER"));
+            OcMenu menu = OcBlocks.getInventory(ward);
+            OcItem tether = OcItem.getById(ItemKeys.slimefunId("ABYSSAL_TETHER"));
             if (menu != null && tether != null) {
                 menu.replaceExistingItem(ServitorShrine.UPGRADE_SLOT, tether.getItem().clone());
             }
@@ -537,7 +544,7 @@ final class Showcase {
         Block trophy = world.getBlockAt(ox, y, startZ + 50);
         demoBlock(trophy, "TROPHY_BOARD");
         // the showcase board starts on the Brood Mother so it isn't empty
-        BlockStorage.addBlockInfo(trophy, "occultech_trophy", "BROOD_MOTHER;0;the showcase");
+        OcBlocks.addBlockInfo(trophy, "occultech_trophy", "BROOD_MOTHER;0;the showcase");
 
         // east column: brewer, shepherd, beekeeper
         Block brewer = world.getBlockAt(ox + 14, y, startZ + 8);
@@ -599,8 +606,8 @@ final class Showcase {
             loops.add("ACOLYTE;" + acolyte.getX() + ";" + acolyte.getY() + ";" + acolyte.getZ() + ";" + tier0.getX() + ";" + tier0.getY() + ";" + tier0.getZ());
             fills.add(() -> {
                 plugin.rituals().rememberRitual(tier0, brood.get());
-                SlimefunItem salt = SlimefunItem.getById(ItemKeys.slimefunId("GRAVE_SALT"));
-                BlockMenu menu = BlockStorage.getInventory(acolyte);
+                OcItem salt = OcItem.getById(ItemKeys.slimefunId("GRAVE_SALT"));
+                OcMenu menu = OcBlocks.getInventory(acolyte);
                 if (menu != null && salt != null) {
                     ItemStack salts = salt.getItem().clone();
                     salts.setAmount(16);
@@ -673,10 +680,10 @@ final class Showcase {
         if (List.of("HARVEST", "GATHER", "BREWER", "SHEPHERD", "BEEKEEPER").contains(demo)) {
             loops.add(demo + ";" + block.getX() + ";" + block.getY() + ";" + block.getZ());
         }
-        BlockStorage.addBlockInfo(block, "occultech_owner", sender instanceof Player p ? p.getUniqueId().toString() : DEMO_OWNER);
+        OcBlocks.addBlockInfo(block, "occultech_owner", sender instanceof Player p ? p.getUniqueId().toString() : DEMO_OWNER);
         fills.add(() -> {
-            BlockMenu menu = BlockStorage.getInventory(block);
-            SlimefunItem item = SlimefunItem.getById(ItemKeys.slimefunId(contract));
+            OcMenu menu = OcBlocks.getInventory(block);
+            OcItem item = OcItem.getById(ItemKeys.slimefunId(contract));
             if (menu == null || item == null) {
                 return;
             }
@@ -712,7 +719,7 @@ final class Showcase {
         Map<String, String> keys = Map.of("armor sets", "armor", "weapons", "weapons", "machines", "machines", "cosmetics", "cosmetics",
             "ritual recipes", "rituals");
         kinds.put("armor sets", List.of("FRENZIED", "ABYSSAL", "HOLLOW").stream()
-            .filter(set -> SlimefunItem.getById(ItemKeys.slimefunId(set + "_HELMET")) != null)
+            .filter(set -> OcItem.getById(ItemKeys.slimefunId(set + "_HELMET")) != null)
             .map(set -> new Studio(set, center -> armorStudio(center, set))).toList());
         kinds.put("weapons", itemsWhere("weapon").stream().map(def -> new Studio(def.id(), center -> weaponStudio(center, def.id()))).toList());
         kinds.put("machines", itemsWhere("machine").stream().map(def -> new Studio(def.id(), center -> machineStudio(center, def.id()), 0, 0,
@@ -736,7 +743,7 @@ final class Showcase {
             for (int z = north; z <= north + rows * pitchZ + 15; z += 16) {
                 Chunk chunk = world.getChunkAt(x >> 4, z >> 4);
                 if (ticketed.add(chunk)) {
-                    chunk.addPluginChunkTicket(plugin);
+                    io.github.amitelia.occultech.core.ChunkHolds.hold(chunk);
                 }
             }
         }
@@ -794,7 +801,7 @@ final class Showcase {
 
     private List<ItemCatalog.ItemDef> itemsWhere(String category) {
         return plugin.catalog().items().stream()
-            .filter(def -> category.equals(def.category()) && SlimefunItem.getById(ItemKeys.slimefunId(def.id())) != null).toList();
+            .filter(def -> category.equals(def.category()) && OcItem.getById(ItemKeys.slimefunId(def.id())) != null).toList();
     }
 
     /** A player-shaped stand (a Mannequin: no AI, can't be pushed or hurt, no caption), facing the camera. */
@@ -818,7 +825,7 @@ final class Showcase {
     }
 
     private static ItemStack stack(String id) {
-        SlimefunItem item = SlimefunItem.getById(ItemKeys.slimefunId(id));
+        OcItem item = OcItem.getById(ItemKeys.slimefunId(id));
         return item == null ? null : item.getItem().clone();
     }
 
@@ -873,7 +880,7 @@ final class Showcase {
             }
             case "TROPHY_BOARD" -> {
                 demoBlock(center, id);
-                BlockStorage.addBlockInfo(center, "occultech_trophy", "BROOD_MOTHER;0;the showcase");
+                OcBlocks.addBlockInfo(center, "occultech_trophy", "BROOD_MOTHER;0;the showcase");
             }
             default -> demoBlock(center, id);
         }
@@ -896,7 +903,7 @@ final class Showcase {
     private List<ItemCatalog.ItemDef> itemsOf(int tier) {
         List<ItemCatalog.ItemDef> items = new ArrayList<>();
         for (ItemCatalog.ItemDef def : plugin.catalog().items()) {
-            if (def.tier() == tier && SlimefunItem.getById(ItemKeys.slimefunId(def.id())) != null) {
+            if (def.tier() == tier && OcItem.getById(ItemKeys.slimefunId(def.id())) != null) {
                 items.add(def);
             }
         }

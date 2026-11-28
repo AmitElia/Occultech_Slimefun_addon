@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
@@ -75,8 +77,8 @@ final class PlayerMarker implements RaidHazard {
                 floor.setY(ring.getLocation().getY());
                 floor.setYaw(0F);
                 floor.setPitch(0F);
-                ring.teleport(floor);
-                reticle.teleport(floor.clone().add(0, 0.01, 0));
+                Tasks.teleport(ring, floor);
+                Tasks.teleport(reticle, floor.clone().add(0, 0.01, 0));
             }
         } else if (age % 2 == 0) {
             Particle.DustOptions dust = new Particle.DustOptions(following ? FOLLOW : LOCKED, following ? 1.2F : 1.7F);

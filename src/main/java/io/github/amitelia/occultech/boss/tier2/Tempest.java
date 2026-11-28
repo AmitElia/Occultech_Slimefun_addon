@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier2;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.boss.FloorDecals;
 
 import org.bukkit.ChatColor;
@@ -335,7 +337,7 @@ public final class Tempest extends BossBehavior {
             Vector velocity = aim.clone().rotateAroundY(Math.toRadians(15 * i)).multiply(0.8);
             BreezeWindCharge charge = tempest.launchProjectile(BreezeWindCharge.class, velocity);
             if (modelled) {
-                charge.teleport(from);
+                Tasks.teleport(charge, from);
                 charge.setVelocity(velocity);
             }
             charge.getPersistentDataContainer().set(Keys.DAMAGE, PersistentDataType.DOUBLE, CHARGE_DAMAGE.damage());

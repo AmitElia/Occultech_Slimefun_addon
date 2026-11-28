@@ -1,11 +1,10 @@
 package io.github.amitelia.occultech.items;
 
 import io.github.amitelia.occultech.boss.BossFight;
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.ItemUseHandler;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.ItemUseHandler;
 import org.bukkit.GameMode;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -18,11 +17,11 @@ import org.bukkit.inventory.ItemStack;
  * salt is used up and the catalyst is lost, as with every early end. Only the summoner or someone who fought the boss
  * may banish it.
  */
-public class BanishingSalt extends SlimefunItem {
+public class BanishingSalt extends OcItem {
 
     public static final double RANGE = 48;
 
-    public BanishingSalt(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals) {
+    public BanishingSalt(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals) {
         super(group, item, type, recipe, output);
 
         addItemHandler((ItemUseHandler) e -> {

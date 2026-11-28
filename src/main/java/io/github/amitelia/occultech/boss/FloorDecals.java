@@ -87,14 +87,14 @@ public final class FloorDecals {
         ItemDisplay symbol = mark == null ? null : decal(fight, floor.clone().add(0, WARNING_HEIGHT + 0.02, 0),
             "floor_mark_" + mark.name().toLowerCase(Locale.ROOT), tint, true, 0.01F);
         float symbolSize = (float) Math.min(1.8, Math.max(0.9, radius * 0.7));
-        later(2, () -> {
+        later(ring, 2, () -> {
             grow(ring, across, UNFOLD);                       // the ring snaps out to the hit's edge
             if (symbol != null) {
                 grow(symbol, symbolSize, UNFOLD);
             }
             grow(fill, across, Math.max(1, ticks - 2));       // the fill reaches the edge as the hit lands
         });
-        later(ticks + 2, () -> remove(fill, ring, symbol));
+        later(ring, ticks + 2, () -> remove(fill, ring, symbol));
     }
 
     /** A wedge from {@code origin} along {@code direction}, {@code range} long and 90 degrees wide (a cleave). */
@@ -136,11 +136,11 @@ public final class FloorDecals {
         ItemDisplay fill = decal(fight, floor.clone().add(0, WARNING_HEIGHT, 0), "floor_warning_sector" + model + "_fill", tint, true, 0.01F);
         outline.setTransformation(turned(yaw, 0.01F));
         fill.setTransformation(turned(yaw, 0.01F));
-        later(2, () -> {
+        later(outline, 2, () -> {
             animate(outline, turned(yaw, across), UNFOLD);
             animate(fill, turned(yaw, across), Math.max(1, ticks - 2));
         });
-        later(ticks + 2, () -> remove(outline, fill));
+        later(outline, ticks + 2, () -> remove(outline, fill));
     }
 
     private static Transformation turned(float yaw, float size) {
@@ -174,11 +174,11 @@ public final class FloorDecals {
         ItemDisplay fill = decal(fight, floor.clone().add(0, WARNING_HEIGHT, 0), model + "_fill", tint, true, 0.01F);
         outline.setTransformation(aim(dir, yaw, (float) width, 0.01F));
         fill.setTransformation(aim(dir, yaw, (float) width, 0.01F));
-        later(2, () -> {
+        later(outline, 2, () -> {
             animate(outline, aim(dir, yaw, (float) width, (float) length), UNFOLD);
             animate(fill, aim(dir, yaw, (float) width, (float) length), Math.max(1, ticks - 2));
         });
-        later(ticks + 2, () -> remove(outline, fill));
+        later(outline, ticks + 2, () -> remove(outline, fill));
     }
 
     /** Turned to {@code yaw}, {@code width} across and {@code length} long, its south edge's middle at the entity. */
@@ -204,8 +204,8 @@ public final class FloorDecals {
         }
         ItemDisplay wave = decal(fight, floor(center).add(0, WARNING_HEIGHT, 0), "floor_wave", visible(color), true,
             (float) Math.max(0.01, fromRadius * 2));
-        later(2, () -> grow(wave, (float) (toRadius * 2), Math.max(1, ticks - 2)));
-        later(ticks + 2L + hold, wave::remove);
+        later(wave, 2, () -> grow(wave, (float) (toRadius * 2), Math.max(1, ticks - 2)));
+        later(wave, ticks + 2L + hold, wave::remove);
     }
 
     /**
@@ -249,9 +249,9 @@ public final class FloorDecals {
             return;
         }
         ItemDisplay splat = decal(fight, floor(at).add(0, WARNING_HEIGHT, 0), "floor_splash", visible(color), true, 0.01F);
-        later(1, () -> grow(splat, (float) (radius * 2), 3));
-        later(10, () -> grow(splat, 0.01F, 8));
-        later(20, splat::remove);
+        later(splat, 1, () -> grow(splat, (float) (radius * 2), 3));
+        later(splat, 10, () -> grow(splat, 0.01F, 8));
+        later(splat, 20, splat::remove);
     }
 
     /** A patch of a zone's surface that does nothing itself (the boss's own code hurts) - e.g. the echo's path. */
@@ -260,7 +260,7 @@ public final class FloorDecals {
             return;
         }
         ItemDisplay surface = zone(fight, at, radius, ticks, zone);
-        later(ticks + 2, surface::remove);
+        later(surface, ticks + 2, surface::remove);
     }
 
     /** A ground zone at {@code at}, {@code radius} blocks, lasting {@code ticks}; returns its display (the fight removes it). */
@@ -268,8 +268,8 @@ public final class FloorDecals {
         float across = (float) (radius * 2);
         ItemDisplay surface = decal(fight, floor(at).add(0, ZONE_HEIGHT, 0), "floor_zone_" + zone.name().toLowerCase(Locale.ROOT),
             null, zone.glows, 0.01F);
-        later(2, () -> grow(surface, across, UNFOLD));
-        later(Math.max(3, ticks - UNFOLD), () -> grow(surface, 0.01F, UNFOLD));   // it shrinks away as it ends
+        later(surface, 2, () -> grow(surface, across, UNFOLD));
+        later(surface, Math.max(3, ticks - UNFOLD), () -> grow(surface, 0.01F, UNFOLD));   // it shrinks away as it ends
         return surface;
     }
 
@@ -359,9 +359,8 @@ public final class FloorDecals {
             Math.min(255, (int) (Math.max(30, color.getBlue()) * k)));
     }
 
-    private static void later(long ticks, Runnable task) {
-        if (plugin != null) {
-            Bukkit.getScheduler().runTaskLater(plugin, task, ticks);
-        }
+    /** Runs on the decal's own thread later; dropped if the decal is gone by then. */
+    private static void later(org.bukkit.entity.Entity decal, long ticks, Runnable task) {
+        io.github.amitelia.occultech.core.Tasks.on(decal, task, ticks);
     }
 }

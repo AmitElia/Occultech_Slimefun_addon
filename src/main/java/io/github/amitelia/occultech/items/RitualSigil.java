@@ -70,7 +70,7 @@ final class RitualSigil {
             layer.display().setTransformation(transform(0F, 0.01F));
         }
         // the next tick: unfold (a display only interpolates from a state the client has already seen)
-        Bukkit.getScheduler().runTaskLater(plugin(), () -> {
+        io.github.amitelia.occultech.core.Tasks.at(at, () -> {
             for (Layer layer : sigil.layers) {
                 animate(layer.display(), transform(0F, layer.size()), UNFOLD);
             }
@@ -96,7 +96,7 @@ final class RitualSigil {
      * seconds, until {@code fighting} says the fight is over (checked each step); then it folds away.
      */
     void keepWhile(@Nonnull java.util.function.BooleanSupplier fighting) {
-        Bukkit.getScheduler().runTaskTimer(plugin(), task -> {
+        io.github.amitelia.occultech.core.Tasks.atTimer(layers.get(0).display().getLocation(), task -> {
             boolean shown = layers.stream().allMatch(layer -> layer.display().isValid());
             if (!shown || !fighting.getAsBoolean()) {
                 task.cancel();
@@ -115,7 +115,7 @@ final class RitualSigil {
     void close() {
         for (Layer layer : layers) {
             animate(layer.display(), transform((float) ((turns + 0.5) * layer.speed() * Math.PI / 2), 0.01F), FOLD);
-            Bukkit.getScheduler().runTaskLater(plugin(), layer.display()::remove, FOLD + 2L);
+            io.github.amitelia.occultech.core.Tasks.on(layer.display(), layer.display()::remove, FOLD + 2L);
         }
     }
 

@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.items;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -45,8 +47,8 @@ import org.joml.Vector3f;
 
 import io.github.amitelia.occultech.content.ItemKeys;
 import io.github.amitelia.occultech.core.Keys;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ChestMenu;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.ChestGui;
 
 /**
  * The final talismans. Each works while it's anywhere in the carrier's inventory and only ever affects its carrier.
@@ -113,23 +115,22 @@ public final class TalismanService implements Listener {
 
     private record Footprint(Display display, long born, Color color, boolean rune) {}
 
-    private final Map<UUID, int[]> active = new HashMap<>();
-    private final Map<UUID, HaloStyle> haloOf = new HashMap<>();
-    private final Map<UUID, Rig> rigs = new HashMap<>();
-    private final Map<UUID, Location> lastPosition = new HashMap<>();
-    private final Map<UUID, Location> lastStep = new HashMap<>();
-    private final Map<UUID, Boolean> leftFoot = new HashMap<>();
-    private final Map<UUID, Deque<Footprint>> footprints = new HashMap<>();
+    private final Map<UUID, int[]> active = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, HaloStyle> haloOf = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Rig> rigs = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Location> lastPosition = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Location> lastStep = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Boolean> leftFoot = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Deque<Footprint>> footprints = new java.util.concurrent.ConcurrentHashMap<>();
     /** Wishbone: each carrier's size now and the size it's easing towards. */
-    private final Map<UUID, Double> sizeNow = new HashMap<>();
-    private final Map<UUID, Double> sizeWanted = new HashMap<>();
-    private long ticks;
+    private final Map<UUID, Double> sizeNow = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Double> sizeWanted = new java.util.concurrent.ConcurrentHashMap<>();
 
     public TalismanService(Plugin plugin) {
         instance = this;
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::scan, 20L, 20L);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::draw, 2L, 2L);
+        io.github.amitelia.occultech.core.PlayerLoops.every(plugin, "talisman scan", 20L, (player, ticks) -> scan(player));
+        io.github.amitelia.occultech.core.PlayerLoops.every(plugin, "talisman draw", 2L, this::draw);
     }
 
     public static int styleOf(ItemStack item) {
@@ -149,7 +150,7 @@ public final class TalismanService implements Listener {
 
     /** The style menu: unlocked styles to choose, locked ones with their progress. */
     static void openHaloMenu(Player player, ItemStack talisman) {
-        ChestMenu menu = new ChestMenu(MenuUtils.color("&6Hollow Halo styles"));
+        ChestGui menu = new ChestGui(MenuUtils.color("&6Hollow Halo styles"));
         menu.setEmptySlotsClickable(false);
         menu.setPlayerInventoryClickable(true);
         HaloStyle[] styles = HaloStyle.values();
@@ -232,7 +233,7 @@ public final class TalismanService implements Listener {
     @Nullable
     private static ItemStack wishboneOf(Player player) {
         for (ItemStack item : player.getInventory().getContents()) {
-            SlimefunItem sf = item == null || item.getType().isAir() ? null : SlimefunItem.getByItem(item);
+            OcItem sf = item == null || item.getType().isAir() ? null : OcItem.getByItem(item);
             if (sf != null && sf.getId().equals(Kind.WISHBONE.id)) {
                 return item;
             }
@@ -260,7 +261,7 @@ public final class TalismanService implements Listener {
         }
         double size = sizeOf(talisman);
         boolean on = isOn(talisman);
-        ChestMenu menu = new ChestMenu(MenuUtils.color("&aWishbone Talisman &8- " + (on ? sizeLabel(size) : "off")));
+        ChestGui menu = new ChestGui(MenuUtils.color("&aWishbone Talisman &8- " + (on ? sizeLabel(size) : "off")));
         menu.setEmptySlotsClickable(false);
         menu.setPlayerInventoryClickable(true);
         for (int i = 0; i < SIZES.length; i++) {
@@ -296,7 +297,7 @@ public final class TalismanService implements Listener {
             refresh(player);
             player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8F, (float) Math.max(0.5, Math.min(2.0, 1.4 / Math.sqrt(sizeOf(talisman)))));
             // redraw with the new choice, a tick later (opening a menu from inside a click confuses the client)
-            Bukkit.getScheduler().runTask(io.github.amitelia.occultech.Occultech.instance(), () -> openWishboneMenu(player));
+            io.github.amitelia.occultech.core.Tasks.on(player, () -> openWishboneMenu(player));
         }
         return false;
     }
@@ -311,7 +312,7 @@ public final class TalismanService implements Listener {
     /** Stores the chosen style on the carrier's Hollow Halo. */
     private static void setHalo(Player player, String style) {
         for (ItemStack item : player.getInventory().getContents()) {
-            SlimefunItem sf = item == null || item.getType().isAir() ? null : SlimefunItem.getByItem(item);
+            OcItem sf = item == null || item.getType().isAir() ? null : OcItem.getByItem(item);
             if (sf != null && sf.getId().equals(Kind.HALO.id)) {
                 var meta = item.getItemMeta();
                 meta.getPersistentDataContainer().set(HALO_STYLE, PersistentDataType.STRING, style);
@@ -323,71 +324,72 @@ public final class TalismanService implements Listener {
 
     // ------------------------------------------------------------------ scan
 
-    private void scan() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            int[] styles = { -1, -1, -1 };
-            HaloStyle halo = null;
-            for (ItemStack item : player.getInventory().getContents()) {
-                if (item == null || item.getType().isAir()) {
-                    continue;
-                }
-                SlimefunItem sfItem = SlimefunItem.getByItem(item);
-                if (sfItem == null) {
-                    continue;
-                }
-                if (sfItem.getId().equals(Kind.HALO.id) && styles[0] < 0) {
-                    String chosen = item.hasItemMeta() ? item.getItemMeta().getPersistentDataContainer().get(HALO_STYLE, PersistentDataType.STRING) : null;
-                    if (!"OFF".equals(chosen)) {
-                        HaloStyle style = HaloStyle.byName(chosen);
-                        // a locked style (e.g. a traded talisman) falls back to the plain Halo
-                        halo = style.unlockedFor(player) ? style : HaloStyle.HALO;
-                        styles[0] = 0;
-                    }
-                }
-                for (Kind kind : new Kind[] { Kind.WISHBONE, Kind.AURA }) {
-                    if (kind.id.equals(sfItem.getId()) && styles[kind.ordinal()] < 0) {
-                        int style = styleOf(item);
-                        styles[kind.ordinal()] = kind.isOff(style) ? -1 : style;
-                    }
+    private void scan(Player player) {
+
+        int[] styles = { -1, -1, -1 };
+        HaloStyle halo = null;
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item == null || item.getType().isAir()) {
+                continue;
+            }
+            OcItem sfItem = OcItem.getByItem(item);
+            if (sfItem == null) {
+                continue;
+            }
+            if (sfItem.getId().equals(Kind.HALO.id) && styles[0] < 0) {
+                String chosen = item.hasItemMeta() ? item.getItemMeta().getPersistentDataContainer().get(HALO_STYLE, PersistentDataType.STRING) : null;
+                if (!"OFF".equals(chosen)) {
+                    HaloStyle style = HaloStyle.byName(chosen);
+                    // a locked style (e.g. a traded talisman) falls back to the plain Halo
+                    halo = style.unlockedFor(player) ? style : HaloStyle.HALO;
+                    styles[0] = 0;
                 }
             }
-            active.put(player.getUniqueId(), styles);
-            if (halo == null) {
-                haloOf.remove(player.getUniqueId());
-            } else {
-                haloOf.put(player.getUniqueId(), halo);
+            for (Kind kind : new Kind[] { Kind.WISHBONE, Kind.AURA }) {
+                if (kind.id.equals(sfItem.getId()) && styles[kind.ordinal()] < 0) {
+                    int style = styleOf(item);
+                    styles[kind.ordinal()] = kind.isOff(style) ? -1 : style;
+                }
             }
-            wantSize(player);
         }
+        active.put(player.getUniqueId(), styles);
+        if (halo == null) {
+            haloOf.remove(player.getUniqueId());
+        } else {
+            haloOf.put(player.getUniqueId(), halo);
+        }
+        wantSize(player);
     }
 
     // ------------------------------------------------------------------ draw (every 2 ticks)
 
-    private void draw() {
-        ticks += 2;
-        easeSizes();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            UUID id = player.getUniqueId();
-            HaloStyle halo = player.isDead() || player.getGameMode() == org.bukkit.GameMode.SPECTATOR ? null : haloOf.get(id);
-            drawHalo(player, halo);
-            int[] styles = active.get(id);
-            if (styles == null || player.isDead()) {
-                continue;
-            }
-            Location here = player.getLocation();
-            Location before = lastPosition.put(id, here);
-            boolean moving = before != null && before.getWorld() == here.getWorld() && before.distanceSquared(here) > 0.004;
-            int aura = styles[Kind.AURA.ordinal()];
-            if (aura >= 0 && aura < FIRST_FOOTPRINT && moving && ticks % 4 == 0) {
-                trail(player, aura);
-            } else if (aura >= FIRST_FOOTPRINT && player.isOnGround()) {
-                footstep(player, aura);
-            }
-        }
-        fadeFootprints();
+    /** Every 2 ticks, one player on their own thread (core/PlayerLoops); {@code ticks} is their own tick count. */
+    private void draw(Player player, long ticks) {
+        easeSize(player);
+        drawOne(player, ticks);
+        fadeFootprints(ticks, player.getUniqueId());
     }
 
-    private void drawHalo(Player player, @Nullable HaloStyle style) {
+    private void drawOne(Player player, long ticks) {
+        UUID id = player.getUniqueId();
+        HaloStyle halo = player.isDead() || player.getGameMode() == org.bukkit.GameMode.SPECTATOR ? null : haloOf.get(id);
+        drawHalo(ticks, player, halo);
+        int[] styles = active.get(id);
+        if (styles == null || player.isDead()) {
+            return;
+        }
+        Location here = player.getLocation();
+        Location before = lastPosition.put(id, here);
+        boolean moving = before != null && before.getWorld() == here.getWorld() && before.distanceSquared(here) > 0.004;
+        int aura = styles[Kind.AURA.ordinal()];
+        if (aura >= 0 && aura < FIRST_FOOTPRINT && moving && ticks % 4 == 0) {
+            trail(ticks, player, aura);
+        } else if (aura >= FIRST_FOOTPRINT && player.isOnGround()) {
+            footstep(ticks, player, aura);
+        }
+    }
+
+    private void drawHalo(long ticks, Player player, @Nullable HaloStyle style) {
         UUID id = player.getUniqueId();
         Rig rig = rigs.get(id);
         if (rig != null && (style != rig.style() || rig.parts().stream().anyMatch(d -> !d.isValid() || d.getWorld() != player.getWorld()))) {
@@ -411,7 +413,7 @@ public final class TalismanService implements Listener {
             double bob = Math.sin(ticks * 0.08 + index) * 0.02;
             Location spot = top.clone().add(Math.cos(angle) * part.radius() * scale, bob, Math.sin(angle) * part.radius() * scale);
             spot.setYaw((float) Math.toDegrees(angle) + 90);
-            rig.parts().get(i).teleport(spot);
+            Tasks.teleport(rig.parts().get(i), spot);
         }
         if (style.particle != null && ticks % 10 == 0) {
             player.getWorld().spawnParticle(style.particle, top, 1, 0.25 * scale, 0.05, 0.25 * scale, 0.01);
@@ -489,7 +491,7 @@ public final class TalismanService implements Listener {
 
     // ------------------------------------------------------------------ aura: trails and footprints
 
-    private void trail(Player player, int style) {
+    private void trail(long ticks, Player player, int style) {
         Location feet = player.getLocation().add(0, 0.1, 0);
         switch (style) {
             case 0 -> {
@@ -503,7 +505,7 @@ public final class TalismanService implements Listener {
     }
 
     /** Every ~0.8 blocks walked, a footprint (alternating feet) that fades away, with a burst of particles. */
-    private void footstep(Player player, int style) {
+    private void footstep(long ticks, Player player, int style) {
         UUID id = player.getUniqueId();
         Location here = player.getLocation();
         Location last = lastStep.get(id);
@@ -547,7 +549,7 @@ public final class TalismanService implements Listener {
                 d.setTransformation(new Transformation(new Vector3f(), flat, new Vector3f(1.4F, 1.9F, 1F), new Quaternionf()));
             }
         });
-        footprints.computeIfAbsent(id, k -> new ArrayDeque<>()).addLast(new Footprint(print, ticks, color, glyph != null));
+        footprints.computeIfAbsent(id, k -> new java.util.concurrent.ConcurrentLinkedDeque<>()).addLast(new Footprint(print, ticks, color, glyph != null));
         Deque<Footprint> mine = footprints.get(id);
         while (mine.size() > 10) {
             mine.removeFirst().display().remove();
@@ -560,29 +562,36 @@ public final class TalismanService implements Listener {
     }
 
     /** Footprints fade over 3 seconds, then vanish. */
-    private void fadeFootprints() {
-        for (Iterator<Map.Entry<UUID, Deque<Footprint>>> it = footprints.entrySet().iterator(); it.hasNext();) {
-            Deque<Footprint> prints = it.next().getValue();
-            prints.removeIf(print -> {
-                long age = ticks - print.born();
-                if (age >= FOOTPRINT_LIFE || !print.display().isValid()) {
-                    print.display().remove();
-                    return true;
-                }
-                if (age % 10 == 0 && print.display() instanceof TextDisplay text) {
-                    double left = 1 - age / (double) FOOTPRINT_LIFE;
-                    if (print.rune()) {
-                        text.setTextOpacity((byte) Math.max(20, (int) (255 * left)));
-                    } else {
-                        Color c = print.color();
-                        text.setBackgroundColor(Color.fromARGB((int) (210 * left), c.getRed(), c.getGreen(), c.getBlue()));
-                    }
-                }
-                return false;
-            });
-            if (prints.isEmpty()) {
-                it.remove();
+    private void fadeFootprints(long ticks, UUID id) {
+        Deque<Footprint> prints = footprints.get(id);
+        if (prints == null) {
+            return;
+        }
+        prints.removeIf(print -> {
+            Display display = print.display();
+            if (!io.github.amitelia.occultech.core.Tasks.owns(display)) {
+                // walked off into another region: the print goes there (never touched from here)
+                io.github.amitelia.occultech.core.Tasks.on(display, display::remove);
+                return true;
             }
+            long age = ticks - print.born();
+            if (age >= FOOTPRINT_LIFE || !display.isValid()) {
+                display.remove();
+                return true;
+            }
+            if (age % 10 == 0 && display instanceof TextDisplay text) {
+                double left = 1 - age / (double) FOOTPRINT_LIFE;
+                if (print.rune()) {
+                    text.setTextOpacity((byte) Math.max(20, (int) (255 * left)));
+                } else {
+                    Color c = print.color();
+                    text.setBackgroundColor(Color.fromARGB((int) (210 * left), c.getRed(), c.getGreen(), c.getBlue()));
+                }
+            }
+            return false;
+        });
+        if (prints.isEmpty()) {
+            footprints.remove(id, prints);
         }
     }
 
@@ -616,26 +625,24 @@ public final class TalismanService implements Listener {
     }
 
     /** Every 2 ticks: each carrier's size eases a step towards the wanted one (growing only where there's room). */
-    private void easeSizes() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            UUID id = player.getUniqueId();
-            double wanted = sizeWanted.getOrDefault(id, 1.0);
-            double now = sizeNow.getOrDefault(id, 1.0);
-            double next = now;
-            if (Math.abs(wanted - now) > 0.005) {
-                double step = (wanted - now) * 0.3;
-                next = Math.abs(step) < 0.02 ? (Math.abs(wanted - now) < 0.02 ? wanted : now + Math.signum(step) * 0.02) : now + step;
-                if (next > now && !roomFor(player, next)) {
-                    next = now;   // a ceiling or wall in the way: stay this size until there's room
-                }
+    private void easeSize(Player player) {
+        UUID id = player.getUniqueId();
+        double wanted = sizeWanted.getOrDefault(id, 1.0);
+        double now = sizeNow.getOrDefault(id, 1.0);
+        double next = now;
+        if (Math.abs(wanted - now) > 0.005) {
+            double step = (wanted - now) * 0.3;
+            next = Math.abs(step) < 0.02 ? (Math.abs(wanted - now) < 0.02 ? wanted : now + Math.signum(step) * 0.02) : now + step;
+            if (next > now && !roomFor(player, next)) {
+                next = now;   // a ceiling or wall in the way: stay this size until there's room
             }
-            applySize(player, next);
-            if (Math.abs(next - 1.0) < 0.005 && Math.abs(wanted - 1.0) < 0.005) {
-                sizeNow.remove(id);
-                sizeWanted.remove(id);
-            } else {
-                sizeNow.put(id, next);
-            }
+        }
+        applySize(player, next);
+        if (Math.abs(next - 1.0) < 0.005 && Math.abs(wanted - 1.0) < 0.005) {
+            sizeNow.remove(id);
+            sizeWanted.remove(id);
+        } else {
+            sizeNow.put(id, next);
         }
     }
 
@@ -706,9 +713,29 @@ public final class TalismanService implements Listener {
 
     /** Plugin disable: nobody stays small, no displays left behind. */
     public void shutdown() {
-        Bukkit.getOnlinePlayers().forEach(player -> applySize(player, 1.0));
-        new ArrayList<>(rigs.keySet()).forEach(this::removeRig);
-        footprints.values().forEach(prints -> prints.forEach(p -> p.display().remove()));
+        // Folia, shutting down: a player or display in another region is skipped (the size modifiers are transient and
+        // the displays unsaved, so a restart drops both anyway)
+        for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
+            try {
+                applySize(player, 1.0);
+            } catch (RuntimeException e) {
+                // not this thread's player
+            }
+        }
+        for (UUID id : new ArrayList<>(rigs.keySet())) {
+            try {
+                removeRig(id);
+            } catch (RuntimeException e) {
+                // not this thread's displays
+            }
+        }
+        footprints.values().forEach(prints -> prints.forEach(p -> {
+            try {
+                p.display().remove();
+            } catch (RuntimeException e) {
+                // not this thread's display
+            }
+        }));
         footprints.clear();
     }
 }

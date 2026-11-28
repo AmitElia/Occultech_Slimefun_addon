@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier1;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.boss.FloorDecals;
 import io.github.amitelia.occultech.boss.Mechanic;
 
@@ -284,7 +286,7 @@ public final class Archevoker extends BossBehavior {
         Vector look = facing.toVector().subtract(next.toVector());
         next.setYaw((float) Math.toDegrees(Math.atan2(-look.getX(), look.getZ())));
         next.setPitch(0F);
-        hand.body.teleport(next);
+        Tasks.teleport(hand.body, next);
         hand.body.setBodyYaw(next.getYaw());                   // the model turns with the carrier's body
     }
 

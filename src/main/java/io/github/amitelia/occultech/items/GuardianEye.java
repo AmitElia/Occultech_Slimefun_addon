@@ -28,13 +28,12 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import io.github.amitelia.occultech.core.Keys;
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
-import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockBreakHandler;
+import io.github.amitelia.occultech.platform.BlockData;
+import io.github.amitelia.occultech.platform.handlers.BlockTicker;
 
 /**
  * Guardian Eye (rare Abyssal Warden drop): a sentry that fires a guardian beam at the nearest hostile mob within 12
@@ -44,7 +43,7 @@ import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
  * <p>With the resource pack its block is a column (a block skin) and its eye a separate display on top that turns
  * to look at its target, or slowly round when there is none; the beam leaves from the eye.
  */
-public class GuardianEye extends SlimefunItem {
+public class GuardianEye extends OcItem {
 
     public static final double RANGE = 12;
     public static final double DAMAGE = 10;
@@ -58,10 +57,10 @@ public class GuardianEye extends SlimefunItem {
     public static final double EYE_HEIGHT = 1.4;
     private static final NamespacedKey ORB_MODEL = new NamespacedKey("occultech", "guardian_eye_orb");
 
-    private final Map<Location, Long> lastShot = new HashMap<>();
-    private final Map<Location, UUID> orbs = new HashMap<>();
+    private final Map<Location, Long> lastShot = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Location, UUID> orbs = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public GuardianEye(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
+    public GuardianEye(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
         ServitorService servitors) {
         super(group, item, type, recipe, output);
 
@@ -72,7 +71,7 @@ public class GuardianEye extends SlimefunItem {
             }
 
             @Override
-            public void tick(Block block, SlimefunItem sfItem, Config data) {
+            public void tick(Block block, OcItem sfItem, BlockData data) {
                 boolean frenzied = servitors.idolNear(block.getLocation());
                 rituals.holograms().show(block, null, "&3Guardian Eye" + (frenzied ? " &6(frenzied)" : ""));
                 long now = System.currentTimeMillis();

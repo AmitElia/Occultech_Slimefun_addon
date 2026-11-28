@@ -71,6 +71,8 @@ final class StaffRaid {
     @Nullable private final Integer fixedPlayers;
     private final List<Slot> slots = new ArrayList<>();
     private final BossBar bar;
+    /** Where the dead come back (read once at the start: respawns run on the player's thread, not the arena's). */
+    private Location edge;
     private double healthMultiplier;
     private Act act = Act.STAFF_FLOOR;
     private int ticks;
@@ -101,16 +103,17 @@ final class StaffRaid {
         lineup.addAll(slots);
     }
 
+    /** On the arena's region (RaidService ticks the raid there). */
     void start() {
+        arena.hold(true);
+        edge = arena.edge();
         for (double[] offset : RaidScaling.spots(targets, arena.radius())) {
             Slot slot = new Slot(arena.floor(offset[0], offset[1]));
             slots.add(slot);
             fill(slot);
         }
         announce("&b&lThe Staff Raid begins! &7" + targets + " staff hold the floor - beat " + goal() + " of them.");
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            player.playSound(player.getLocation(), Sound.EVENT_RAID_HORN, 0.7F, 1F);
-        }
+        soundForAll(Sound.EVENT_RAID_HORN, 0.7F, 1F);
         updateBar();
     }
 
@@ -139,10 +142,8 @@ final class StaffRaid {
                         Location at = slot.floor.getLocation().add(0.5, 1, 0.5);
                         at.getWorld().spawnParticle(org.bukkit.Particle.CLOUD, at.clone().add(0, 1, 0), 30, 0.5, 1, 0.5, 0.05);
                         String text = ChatColor.translateAlternateColorCodes('&', "&b" + slot.fight.spec().name() + " &7steps onto the floor.");
-                        for (Player player : at.getWorld().getPlayers()) {
-                            if (player.getLocation().distanceSquared(at) <= Math.pow(SLOT_RADIUS + 10, 2)) {
-                                player.sendMessage(text);
-                            }
+                        for (Player player : at.getNearbyPlayers(SLOT_RADIUS + 10)) {
+                            player.sendMessage(text);
                         }
                     }
                 }
@@ -156,9 +157,7 @@ final class StaffRaid {
         } else if (act == Act.COUNCIL && council != null && council.isOver()) {
             if (council.result() == BossFight.Result.VICTORY) {
                 announce("&6&lThe Council has fallen! &eThe Staff Raid is won - GG everyone!");
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1F, 1F);
-                }
+                soundForAll(Sound.UI_TOAST_CHALLENGE_COMPLETE, 1F, 1F);
             }
             council = null;
             finish();
@@ -211,9 +210,7 @@ final class StaffRaid {
         announce("&b&lThe staff floor is cleared! &7(" + kills + " staff beaten) &6&lThe Council arrives at the middle of the arena...");
         council = bosses.startEvent(CouncilBehavior.blueprint(settings.council(), councilPool(), fixedPlayers == null ? 0 : fixedPlayers),
             CouncilBehavior.spec(arena.radius()), arena.floor(0, 0));
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            player.playSound(player.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.6F, 0.8F);
-        }
+        soundForAll(Sound.ENTITY_WITHER_SPAWN, 0.6F, 0.8F);
     }
 
     /** The Council's shared pool for the players now: council-health x players^0.9 x the health multiplier. */
@@ -249,6 +246,35 @@ final class StaffRaid {
     private void finish() {
         act = Act.OVER;
         bar.removeAll();
+        arena.hold(false);
+    }
+
+    /** Where fighters who die in the arena come back. */
+    Location edge() {
+        return edge.clone();
+    }
+
+    /** A server-wide sound, played by each player's own thread (Folia: players elsewhere are on other regions). */
+    private static void soundForAll(Sound sound, float volume, float pitch) {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            Runnable play = () -> player.playSound(player.getLocation(), sound, volume, pitch);
+            if (io.github.amitelia.occultech.core.Tasks.owns(player)) {
+                play.run();
+            } else {
+                io.github.amitelia.occultech.core.Tasks.on(player, play);
+            }
+        }
+    }
+
+    /** The players in the arena, alive and not spectating (the arena is one region, so all of them are on this thread). */
+    private List<Player> inArena() {
+        List<Player> out = new ArrayList<>();
+        for (Player player : arena.center().getNearbyPlayers(arena.radius() + 1)) {
+            if (!player.isDead() && player.getGameMode() != GameMode.SPECTATOR && arena.contains(player.getLocation())) {
+                out.add(player);
+            }
+        }
+        return out;
     }
 
     private void dismissAll() {
@@ -283,13 +309,7 @@ final class StaffRaid {
         if (fixedPlayers != null) {
             return Math.max(1, fixedPlayers);
         }
-        int count = 0;
-        for (Player player : arena.bukkitWorld().getPlayers()) {
-            if (!player.isDead() && player.getGameMode() != GameMode.SPECTATOR && arena.contains(player.getLocation())) {
-                count++;
-            }
-        }
-        return Math.max(1, count);
+        return Math.max(1, inArena().size());
     }
 
     boolean isOver() {
@@ -355,7 +375,8 @@ final class StaffRaid {
         }
         // a server-wide event: everyone online sees how it goes (in Act 2, those in the arena see the Council's own bar)
         for (Player player : Bukkit.getOnlinePlayers()) {
-            boolean show = act != Act.COUNCIL || !arena.contains(player.getLocation());
+            // a player on another region's thread is not in the arena (the arena is one region while the raid runs)
+            boolean show = act != Act.COUNCIL || !io.github.amitelia.occultech.core.Tasks.owns(player) || !arena.contains(player.getLocation());
             if (show && !bar.getPlayers().contains(player)) {
                 bar.addPlayer(player);
             } else if (!show && bar.getPlayers().contains(player)) {
@@ -366,7 +387,7 @@ final class StaffRaid {
 
     /** An action-bar line for everyone in the arena. */
     private void tellArena(Component line) {
-        for (Player player : arena.bukkitWorld().getPlayers()) {
+        for (Player player : arena.center().getNearbyPlayers(arena.radius() + 1)) {
             if (arena.contains(player.getLocation())) {
                 player.sendActionBar(line);
             }

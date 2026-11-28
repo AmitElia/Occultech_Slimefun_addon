@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import javax.annotation.Nullable;
 
 import org.bukkit.Color;
@@ -171,7 +173,7 @@ final class OwlSignature extends Signature {
                 new org.joml.Vector3f(CIG_SCALE, CIG_SCALE, CIG_SCALE), new org.joml.AxisAngle4f()));
             d.setTeleportDuration(CIG_FALL);
         });
-        kit.later(1, () -> falling.teleport(spot.clone().add(0, CIG_SCALE / 2, 0)));
+        kit.later(1, () -> Tasks.teleport(falling, spot.clone().add(0, CIG_SCALE / 2, 0)));
         kit.body.getWorld().playSound(from, Sound.ITEM_FLINTANDSTEEL_USE, 1.5F, 0.8F);
         kit.later(CIG_FALL, () -> {
             falling.remove();

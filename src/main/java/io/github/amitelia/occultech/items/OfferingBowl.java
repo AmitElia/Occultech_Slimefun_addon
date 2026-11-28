@@ -7,31 +7,30 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
-import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
-import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockBreakHandler;
+import io.github.amitelia.occultech.platform.BlockData;
+import io.github.amitelia.occultech.platform.handlers.BlockTicker;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
+import io.github.amitelia.occultech.platform.OcMenuPreset;
+import io.github.amitelia.occultech.platform.ItemTransportFlow;
 
 /**
  * Holds one stack of offerings for a ritual. Contents are a Slimefun block menu, so Slimefun persists them;
  * the slot is locked while a ritual that uses this bowl is running. A hologram shows what's inside.
  */
-public class OfferingBowl extends SlimefunItem {
+public class OfferingBowl extends OcItem {
 
     public static final int SLOT = 4;
     private static final int[] BACKGROUND = { 0, 1, 2, 3, 5, 6, 7, 8 };
 
-    public OfferingBowl(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals) {
+    public OfferingBowl(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals) {
         super(group, item, type, recipe, output);
 
-        new BlockMenuPreset(getId(), MenuUtils.color("&8Offering Bowl")) {
+        new OcMenuPreset(getId(), MenuUtils.color("&8Offering Bowl")) {
 
             @Override
             public void init() {
@@ -50,7 +49,7 @@ public class OfferingBowl extends SlimefunItem {
             }
 
             @Override
-            public void newInstance(BlockMenu menu, Block block) {
+            public void newInstance(OcMenu menu, Block block) {
                 menu.addMenuClickHandler(SLOT, (p, slot, stack, action) -> !rituals.isLocked(block.getLocation()));
                 menu.addPlayerInventoryClickHandler((p, slot, stack, action) -> !rituals.isLocked(block.getLocation()));
             }
@@ -63,8 +62,8 @@ public class OfferingBowl extends SlimefunItem {
             }
 
             @Override
-            public void tick(Block block, SlimefunItem sfItem, Config data) {
-                BlockMenu menu = BlockStorage.getInventory(block);
+            public void tick(Block block, OcItem sfItem, BlockData data) {
+                OcMenu menu = OcBlocks.getInventory(block);
                 ItemStack content = menu == null ? null : menu.getItemInSlot(SLOT);
                 if (MenuUtils.isEmpty(content)) {
                     rituals.holograms().show(block, null, null);
@@ -78,7 +77,7 @@ public class OfferingBowl extends SlimefunItem {
             @Override
             public void onPlayerBreak(BlockBreakEvent e, ItemStack tool, List<ItemStack> drops) {
                 rituals.holograms().clear(e.getBlock());
-                BlockMenu menu = BlockStorage.getInventory(e.getBlock());
+                OcMenu menu = OcBlocks.getInventory(e.getBlock());
                 if (menu != null) {
                     menu.dropItems(e.getBlock().getLocation(), SLOT);
                 }

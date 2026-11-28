@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -115,7 +117,7 @@ final class BuilderSignatures {
                     double t = age / (double) flight;
                     Location at = from.clone().add(to.toVector().subtract(from.toVector()).multiply(t));
                     at.add(0, Math.sin(Math.PI * t) * 4, 0);
-                    display.teleport(at);
+                    Tasks.teleport(display, at);
                     return true;
                 }
                 int burning = age - flight;

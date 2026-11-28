@@ -11,9 +11,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
-import io.github.thebusybiscuit.slimefun4.libraries.dough.protection.Interaction;
+import io.github.amitelia.occultech.platform.OcItem;
 
 import io.github.amitelia.occultech.content.ItemKeys;
 
@@ -26,7 +24,7 @@ final class MenuUtils {
 
     static boolean canOpen(Block block, Player player) {
         return player.hasPermission("slimefun.inventory.bypass")
-            || Slimefun.getProtectionManager().hasPermission(player, block.getLocation(), Interaction.INTERACT_BLOCK);
+            || io.github.amitelia.occultech.platform.Platform.slimefun().hasPermission(player, block.getLocation(), io.github.amitelia.occultech.platform.SlimefunBridge.Action.INTERACT_BLOCK);
     }
 
     static ItemStack icon(Material material, String name, String... lore) {
@@ -48,8 +46,8 @@ final class MenuUtils {
         if (isEmpty(item)) {
             return null;
         }
-        SlimefunItem sfItem = SlimefunItem.getByItem(item);
-        return sfItem != null ? sfItem.getId() : ItemKeys.vanilla(item.getType().name());
+        String id = io.github.amitelia.occultech.platform.ItemIds.of(item);   // any Slimefun item (ours or another addon's)
+        return id != null ? id : ItemKeys.vanilla(item.getType().name());
     }
 
     /** "TUBE_CORAL_BLOCK" -> "Tube Coral Block". */

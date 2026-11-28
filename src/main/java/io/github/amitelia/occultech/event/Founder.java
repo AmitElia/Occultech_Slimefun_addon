@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -207,7 +209,7 @@ final class Founder extends CouncilMember {
             council.later(t - 2, () -> {
                 if (thrown.isValid()) {
                     thrown.setTeleportDuration(3);
-                    thrown.teleport(point);
+                    Tasks.teleport(thrown, point);
                     thrown.setInterpolationDelay(0);
                     thrown.setInterpolationDuration(3);
                     thrown.setTransformation(shaped(scale, turn, yaw));
@@ -217,7 +219,7 @@ final class Founder extends CouncilMember {
         council.later(ticks + 1, () -> {
             if (thrown.isValid()) {
                 thrown.setTeleportDuration(0);
-                thrown.teleport(rest);
+                Tasks.teleport(thrown, rest);
                 thrown.setInterpolationDuration(0);
                 thrown.setTransformation(shaped(scale, 0F, yaw));
                 landed.accept(thrown);
@@ -408,7 +410,7 @@ final class Founder extends CouncilMember {
             travelled += SPEED;
             if (ticks % 2 == 0 && keg.isValid()) {
                 keg.setTeleportDuration(2);
-                keg.teleport(at());
+                Tasks.teleport(keg, at());
                 keg.setInterpolationDelay(0);
                 keg.setInterpolationDuration(2);
                 keg.setTransformation(rolled((float) (travelled / KEG_RADIUS)));

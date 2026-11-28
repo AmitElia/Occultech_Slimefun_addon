@@ -21,7 +21,7 @@ import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
 import io.github.amitelia.occultech.core.Keys;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
+import io.github.amitelia.occultech.platform.OcBlocks;
 
 /**
  * Floating item above a block (offering bowls, altars). Blocks carry no floating text: the user removed every label
@@ -47,12 +47,28 @@ public final class Holograms {
         }
     }
 
-    private final Map<Location, Hologram> holograms = new HashMap<>();
-    private float angle;
+    /** Shown by block tickers on their own regions (Folia): a concurrent map, each entry touched only on its region. */
+    private final Map<Location, Hologram> holograms = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile float angle;
 
     public Holograms(Plugin plugin) {
-        Bukkit.getScheduler().runTaskTimer(plugin, this::sweep, 100L, 100L);
-        Bukkit.getScheduler().runTaskTimer(plugin, () -> angle += SPIN_STEP, SPIN_TICKS, SPIN_TICKS);
+        io.github.amitelia.occultech.core.Tasks.globalTimer(this::sweep, 100L, 100L);
+        io.github.amitelia.occultech.core.Tasks.globalTimer(() -> angle += SPIN_STEP, SPIN_TICKS, SPIN_TICKS);
+        org.bukkit.Bukkit.getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+            @org.bukkit.event.EventHandler
+            public void onUnload(org.bukkit.event.world.ChunkUnloadEvent event) {
+                // holograms aren't saved: an unloading chunk's go with it
+                holograms.entrySet().removeIf(entry -> {
+                    Location at = entry.getKey();
+                    boolean inChunk = at.getWorld() == event.getWorld() && at.getBlockX() >> 4 == event.getChunk().getX()
+                        && at.getBlockZ() >> 4 == event.getChunk().getZ();
+                    if (inChunk) {
+                        entry.getValue().remove();
+                    }
+                    return inChunk;
+                });
+            }
+        }, plugin);
     }
 
     /**
@@ -90,7 +106,13 @@ public final class Holograms {
     }
 
     public void clearAll() {
-        holograms.values().forEach(Hologram::remove);
+        for (Hologram hologram : holograms.values()) {
+            try {
+                hologram.remove();
+            } catch (RuntimeException e) {
+                // Folia, shutting down: another region's display; it isn't saved, so it goes anyway
+            }
+        }
         holograms.clear();
     }
 
@@ -107,7 +129,7 @@ public final class Holograms {
     private Hologram create(Block block) {
         // float just above what is there: a full block (an altar) or a low bowl (a carpet under its skin)
         // (as a custom block the Offering Bowl is raised on a short foot - Session N)
-        boolean bowl = io.github.amitelia.occultech.content.ItemKeys.slimefunId("OFFERING_BOWL").equals(BlockStorage.checkID(block));
+        boolean bowl = io.github.amitelia.occultech.content.ItemKeys.slimefunId("OFFERING_BOWL").equals(OcBlocks.checkID(block));
         double top = org.bukkit.Tag.WOOL_CARPETS.isTagged(block.getType()) ? 0.35 : bowl ? 0.5 : 1.0;
         Location base = block.getLocation().add(0.5, top - 1.0, 0.5);
         ItemDisplay item = block.getWorld().spawn(base.clone().add(0, 1.35, 0), ItemDisplay.class, d -> {
@@ -118,16 +140,17 @@ public final class Holograms {
         return new Hologram(item);
     }
 
+    /** Drops holograms whose block is gone; each checked on its own region. */
     private void sweep() {
-        Iterator<Map.Entry<Location, Hologram>> it = holograms.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<Location, Hologram> entry = it.next();
+        for (Map.Entry<Location, Hologram> entry : holograms.entrySet()) {
             Location at = entry.getKey();
-            boolean blockGone = !at.isChunkLoaded() || BlockStorage.checkID(at) == null;
-            if (blockGone || !entry.getValue().isValid()) {
-                entry.getValue().remove();
-                it.remove();
-            }
+            Hologram hologram = entry.getValue();
+            io.github.amitelia.occultech.core.Tasks.at(at, () -> {
+                if (OcBlocks.checkID(at) == null || !hologram.isValid()) {
+                    hologram.remove();
+                    holograms.remove(at, hologram);
+                }
+            });
         }
     }
 

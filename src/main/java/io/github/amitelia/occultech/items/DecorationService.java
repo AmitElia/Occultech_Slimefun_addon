@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.items;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -31,7 +33,7 @@ import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
 import io.github.amitelia.occultech.core.Keys;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
+import io.github.amitelia.occultech.platform.OcBlocks;
 
 /**
  * Draws every decoration's visual effect. Decorations only animate while a player is within {@value #VIEW_RANGE}
@@ -148,8 +150,9 @@ public final class DecorationService {
         }
     }
 
-    private final Map<Location, Decoration> decorations = new HashMap<>();
-    private long ticks;
+    private final Map<Location, Decoration> decorations = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Animation clock, advanced by the global timer; each render gets its value as {@code frame}. */
+    private volatile long ticks;
     /** Self-test only: render even with no player nearby (the test server runs with nobody online). */
     private boolean alwaysVisible;
 
@@ -158,7 +161,22 @@ public final class DecorationService {
     }
 
     public DecorationService(Plugin plugin) {
-        Bukkit.getScheduler().runTaskTimer(plugin, this::render, PERIOD, PERIOD);
+        io.github.amitelia.occultech.core.Tasks.globalTimer(this::render, PERIOD, PERIOD);
+        org.bukkit.Bukkit.getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+            @org.bukkit.event.EventHandler
+            public void onUnload(org.bukkit.event.world.ChunkUnloadEvent event) {
+                // the chunk's region: its decorations' parts go with it (they're not saved), so forget them here
+                decorations.entrySet().removeIf(entry -> {
+                    Location at = entry.getKey();
+                    boolean inChunk = at.getWorld() == event.getWorld() && at.getBlockX() >> 4 == event.getChunk().getX()
+                        && at.getBlockZ() >> 4 == event.getChunk().getZ();
+                    if (inChunk) {
+                        clearParts(entry.getValue());
+                    }
+                    return inChunk;
+                });
+            }
+        }, plugin);
     }
 
     /** Called by the decoration's ticker to keep it registered. */
@@ -170,7 +188,7 @@ public final class DecorationService {
     /** Right-click: next palette. Returns its name. */
     public String cyclePalette(Block block, Kind kind) {
         int next = (paletteOf(block) + 1) % kind.palettes.length;
-        BlockStorage.addBlockInfo(block, PALETTE_KEY, String.valueOf(next));
+        OcBlocks.addBlockInfo(block, PALETTE_KEY, String.valueOf(next));
         if (kind.swapsBlock()) {
             // no physics: coral out of water must not be updated into dead coral
             org.bukkit.block.data.BlockData data = kind.palettes[next].parts()[0].createBlockData();
@@ -188,7 +206,7 @@ public final class DecorationService {
 
     public int paletteOf(Block block) {
         try {
-            String value = BlockStorage.getLocationInfo(block.getLocation(), PALETTE_KEY);
+            String value = OcBlocks.getLocationInfo(block.getLocation(), PALETTE_KEY);
             return value == null ? 0 : Integer.parseInt(value);
         } catch (NumberFormatException e) {
             return 0;
@@ -209,21 +227,39 @@ public final class DecorationService {
     }
 
     public void shutdown() {
-        decorations.values().forEach(DecorationService::clearParts);
+        for (Decoration decoration : decorations.values()) {
+            try {
+                clearParts(decoration);
+            } catch (RuntimeException e) {
+                // Folia, shutting down: another region's parts; they aren't saved, so they go anyway
+            }
+        }
         decorations.clear();
     }
 
     // ------------------------------------------------------------------ rendering
 
+    /** Global clock: each decoration renders on the region that owns it (Folia), all with the same frame. */
     private void render() {
-        ticks += PERIOD;
-        long now = System.currentTimeMillis();
-        decorations.entrySet().removeIf(entry -> {
+        long frame = ticks += PERIOD;
+        for (Map.Entry<Location, Decoration> entry : decorations.entrySet()) {
             Location at = entry.getKey();
             Decoration decoration = entry.getValue();
-            if (now - decoration.lastSeen > SEEN_TIMEOUT_MS || !at.isChunkLoaded() || BlockStorage.checkID(at) == null) {
+            io.github.amitelia.occultech.core.Tasks.at(at, () -> {
+                if (renderOne(at, decoration, frame)) {
+                    decorations.remove(at, decoration);
+                }
+            });
+        }
+    }
+
+    /** One decoration's frame; true once it's gone for good (its block went, or its ticker stopped). */
+    private boolean renderOne(Location at, Decoration decoration, long frame) {
+        long now = System.currentTimeMillis();
+        {
+            if (now - decoration.lastSeen > SEEN_TIMEOUT_MS || !at.isChunkLoaded() || OcBlocks.checkID(at) == null) {
                 clearParts(decoration);
-                if (decoration.kind == Kind.PRISMATIC_NETHERRACK && at.isChunkLoaded() && BlockStorage.checkID(at) == null) {
+                if (decoration.kind == Kind.PRISMATIC_NETHERRACK && at.isChunkLoaded() && OcBlocks.checkID(at) == null) {
                     extinguishPrismatic(at.getBlock());   // the block is gone (blown up, moved): its fire's light too
                 }
                 return true;
@@ -241,21 +277,21 @@ public final class DecorationService {
             Palette palette = decoration.kind.palettes[index];
             switch (decoration.kind) {
                 case WISP_JAR -> wisps(center, palette, index == 0);
-                case ABYSSAL_LANTERN -> lantern(center, palette);
-                case RUNE_OBELISK -> obelisk(center, decoration, palette);
-                case OCCULT_ORRERY -> orrery(center, decoration, palette);
+                case ABYSSAL_LANTERN -> lantern(center, palette, frame);
+                case RUNE_OBELISK -> obelisk(center, decoration, palette, frame);
+                case OCCULT_ORRERY -> orrery(center, decoration, palette, frame);
                 case SOULFIRE_BRAZIER -> brazier(center, index == 0);
-                case BOTTLED_GALE -> gale(center, palette);
-                case MOONLIT_LILY -> lily(center, decoration, palette);
+                case BOTTLED_GALE -> gale(center, palette, frame);
+                case MOONLIT_LILY -> lily(center, decoration, palette, frame);
                 case WITCHCAP -> witchcap(center, palette);
                 case EVERLIVING_CORAL -> coral(center);
-                case PRISMATIC_NETHERRACK -> prismaticFire(at.getBlock(), decoration, index);
+                case PRISMATIC_NETHERRACK -> prismaticFire(at.getBlock(), decoration, index, frame);
                 case TROPHY_BOARD -> trophy(center, decoration, at.getBlock());
                 case WATCHFUL_EYEBLOSSOM -> eyeblossom(center, at.getBlock(), palette);
-                case FLOOR_SIGIL -> floorSigil(center, decoration, palette, index % 2 == 0 ? 2.4 : 1.4);
+                case FLOOR_SIGIL -> floorSigil(center, decoration, palette, index % 2 == 0 ? 2.4 : 1.4, frame);
             }
             return false;
-        });
+        }
     }
 
     /** Firefly-bush style: a few wisps pop up anywhere within 10 blocks, more at night. */
@@ -280,13 +316,13 @@ public final class DecorationService {
     }
 
     /** Rising bubbles and a slowly turning ring of light. */
-    private void lantern(Location center, Palette palette) {
+    private void lantern(Location center, Palette palette, long frame) {
         World world = center.getWorld();
         ThreadLocalRandom random = ThreadLocalRandom.current();
         world.spawnParticle(Particle.BUBBLE_POP, center.clone().add(random.nextDouble(-0.2, 0.2), 0.6 + random.nextDouble(1.5),
             random.nextDouble(-0.2, 0.2)), 1, 0, 0, 0, 0.02);
         Particle.DustOptions dust = new Particle.DustOptions(palette.colors()[0], 0.7F);
-        double base = ticks * 0.05;
+        double base = frame * 0.05;
         for (int i = 0; i < 6; i++) {
             double angle = base + Math.PI * 2 * i / 6;
             world.spawnParticle(Particle.DUST, center.clone().add(Math.cos(angle) * 0.9, 0.1, Math.sin(angle) * 0.9), 1, 0, 0, 0, 0, dust);
@@ -294,7 +330,7 @@ public final class DecorationService {
     }
 
     /** Three rune glyphs orbiting the stone, with a spark now and then. */
-    private void obelisk(Location center, Decoration decoration, Palette palette) {
+    private void obelisk(Location center, Decoration decoration, Palette palette, long frame) {
         if (decoration.parts.isEmpty()) {
             for (String glyph : palette.glyphs()) {
                 decoration.parts.add(center.getWorld().spawn(center, TextDisplay.class, d -> {
@@ -307,12 +343,12 @@ public final class DecorationService {
                 }));
             }
         }
-        if (ticks % ORBIT_STEP_TICKS == 0) {
-            double base = ticks / (double) ORBIT_STEP_TICKS * (Math.PI / 8);
+        if (frame % ORBIT_STEP_TICKS == 0) {
+            double base = frame / (double) ORBIT_STEP_TICKS * (Math.PI / 8);
             for (int i = 0; i < decoration.parts.size(); i++) {
                 double angle = base + Math.PI * 2 * i / decoration.parts.size();
                 double bob = Math.sin(base + i) * 0.15;
-                decoration.parts.get(i).teleport(center.clone().add(Math.cos(angle) * 0.9, 0.4 + bob, Math.sin(angle) * 0.9));
+                Tasks.teleport(decoration.parts.get(i), center.clone().add(Math.cos(angle) * 0.9, 0.4 + bob, Math.sin(angle) * 0.9));
             }
         }
         if (ThreadLocalRandom.current().nextInt(10) == 0) {
@@ -321,7 +357,7 @@ public final class DecorationService {
     }
 
     /** A glowing sun with three worlds circling at their own radius and speed. */
-    private void orrery(Location center, Decoration decoration, Palette palette) {
+    private void orrery(Location center, Decoration decoration, Palette palette, long frame) {
         Material[] parts = palette.parts();
         Location sun = center.clone().add(0, 1.2, 0);
         if (decoration.parts.isEmpty()) {
@@ -336,12 +372,12 @@ public final class DecorationService {
                 }));
             }
         }
-        if (ticks % ORBIT_STEP_TICKS == 0) {
-            double step = ticks / (double) ORBIT_STEP_TICKS;
+        if (frame % ORBIT_STEP_TICKS == 0) {
+            double step = frame / (double) ORBIT_STEP_TICKS;
             for (int i = 1; i < decoration.parts.size(); i++) {
                 double radius = 0.35 + 0.22 * i;
                 double angle = step * (Math.PI / (6 + 3 * i)) + i * 2.1;
-                decoration.parts.get(i).teleport(sun.clone().add(Math.cos(angle) * radius, Math.sin(angle * 0.5) * 0.08 * i, Math.sin(angle) * radius));
+                Tasks.teleport(decoration.parts.get(i), sun.clone().add(Math.cos(angle) * radius, Math.sin(angle * 0.5) * 0.08 * i, Math.sin(angle) * radius));
             }
         }
     }
@@ -365,10 +401,10 @@ public final class DecorationService {
     }
 
     /** A tiny tornado spinning above the jar. */
-    private void gale(Location center, Palette palette) {
+    private void gale(Location center, Palette palette, long frame) {
         World world = center.getWorld();
         Particle.DustOptions dust = new Particle.DustOptions(palette.colors()[0], 0.5F);
-        double spin = ticks * 0.6;
+        double spin = frame * 0.6;
         for (int i = 0; i < 7; i++) {
             double height = i * 0.12;
             double radius = 0.05 + height * 0.35;
@@ -378,10 +414,10 @@ public final class DecorationService {
     }
 
     /** Five star motes circling the flower and a little moon on a wider orbit; extra twinkles at night. */
-    private void lily(Location center, Decoration decoration, Palette palette) {
+    private void lily(Location center, Decoration decoration, Palette palette, long frame) {
         World world = center.getWorld();
         Particle.DustOptions star = new Particle.DustOptions(palette.colors()[0], 0.45F);
-        double spin = ticks * 0.07;
+        double spin = frame * 0.07;
         for (int i = 0; i < 5; i++) {
             double angle = spin + Math.PI * 2 * i / 5;
             double height = 0.15 + Math.sin(spin * 2 + i) * 0.12;
@@ -401,9 +437,9 @@ public final class DecorationService {
                 d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(0.9F, 0.9F, 0.9F), new AxisAngle4f()));
             }));
         }
-        if (ticks % ORBIT_STEP_TICKS == 0) {
-            double angle = -ticks / (double) ORBIT_STEP_TICKS * (Math.PI / 10);
-            decoration.parts.get(0).teleport(center.clone().add(Math.cos(angle) * 0.85, 0.55, Math.sin(angle) * 0.85));
+        if (frame % ORBIT_STEP_TICKS == 0) {
+            double angle = -frame / (double) ORBIT_STEP_TICKS * (Math.PI / 10);
+            Tasks.teleport(decoration.parts.get(0), center.clone().add(Math.cos(angle) * 0.85, 0.55, Math.sin(angle) * 0.85));
         }
     }
 
@@ -493,7 +529,7 @@ public final class DecorationService {
      * of the palette's hues either way; without the pack they are drawn over vanilla fire. Neighbouring blocks are
      * offset in hue so a pit of them ripples like rainbow glass.
      */
-    private void prismaticFire(Block block, Decoration decoration, int palette) {
+    private void prismaticFire(Block block, Decoration decoration, int palette, long frame) {
         Block above = block.getRelative(0, 1, 0);
         boolean colored = coloredFire();
         if (colored && (above.getType() == Material.FIRE || above.getType() == Material.SOUL_FIRE)) {
@@ -527,7 +563,7 @@ public final class DecorationService {
         // hue range per palette: rainbow (full circle), aurora (green-violet), dusk embers (red-violet)
         float start = palette == 1 ? 0.3F : palette == 2 ? 0.75F : 0F;
         float span = palette == 0 ? 1F : 0.4F;
-        float phase = (float) ((ticks * 0.01 + (block.getX() + block.getZ()) * 0.06) % 1.0);
+        float phase = (float) ((frame * 0.01 + (block.getX() + block.getZ()) * 0.06) % 1.0);
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Location base = above.getLocation().add(0.5, 0.1, 0.5);
         for (int i = 0; i < 4; i++) {
@@ -547,13 +583,13 @@ public final class DecorationService {
      * A sigil on the floor: an outer circle, a turning five-pointed star, a counter-turning inner circle and five runes
      * on the points (flat text displays that glide round smoothly).
      */
-    private void floorSigil(Location center, Decoration decoration, Palette palette, double radius) {
+    private void floorSigil(Location center, Decoration decoration, Palette palette, double radius, long frame) {
         World world = center.getWorld();
         Location floor = center.clone().add(0, 0.52, 0);
         Color color = palette.colors()[0];
         Particle.DustOptions ring = new Particle.DustOptions(color, 0.7F);
         Particle.DustOptions star = new Particle.DustOptions(color.mixColors(Color.WHITE), 0.6F);
-        double spin = ticks * 0.02;
+        double spin = frame * 0.02;
         int points = (int) (radius * 12);
         for (int i = 0; i < points; i++) {
             double a = spin * 0.5 + Math.PI * 2 * i / points;
@@ -589,10 +625,10 @@ public final class DecorationService {
                 }));
             }
         }
-        if (ticks % ORBIT_STEP_TICKS == 0) {
+        if (frame % ORBIT_STEP_TICKS == 0) {
             for (int i = 0; i < decoration.parts.size(); i++) {
                 double a = spin + Math.PI * 2 * i / decoration.parts.size();
-                decoration.parts.get(i).teleport(floor.clone().add(Math.cos(a) * radius * 1.08, 0.01, Math.sin(a) * radius * 1.08));
+                Tasks.teleport(decoration.parts.get(i), floor.clone().add(Math.cos(a) * radius * 1.08, 0.01, Math.sin(a) * radius * 1.08));
             }
         }
     }
@@ -623,7 +659,7 @@ public final class DecorationService {
 
     /** A tiny, frozen model of the chosen boss turning above the board, with its name and win count. */
     private void trophy(Location center, Decoration decoration, Block block) {
-        String choice = BlockStorage.getLocationInfo(block.getLocation(), TrophyBoard.TROPHY_KEY);
+        String choice = OcBlocks.getLocationInfo(block.getLocation(), TrophyBoard.TROPHY_KEY);
         if (!java.util.Objects.equals(choice, decoration.shown)) {
             clearParts(decoration);
             decoration.shown = choice;

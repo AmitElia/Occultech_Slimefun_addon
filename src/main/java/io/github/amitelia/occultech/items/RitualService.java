@@ -24,7 +24,6 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 
 import io.github.amitelia.occultech.boss.BossService;
 import io.github.amitelia.occultech.boss.BossFight;
@@ -34,9 +33,9 @@ import io.github.amitelia.occultech.ritual.Circles;
 import io.github.amitelia.occultech.ritual.RitualMatcher;
 import io.github.amitelia.occultech.ritual.RitualMatcher.Bowl;
 import io.github.amitelia.occultech.ritual.RitualRecipe;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
 
 /**
  * Runs rituals at altars: checks the circle, matches the offerings, consumes them up front (so nothing can be
@@ -62,7 +61,7 @@ public final class RitualService {
         }
     }
 
-    private record Taken(@Nullable BlockMenu menu, int slot, ItemStack item) {}
+    private record Taken(@Nullable OcMenu menu, int slot, ItemStack item) {}
 
     private final Plugin plugin;
     private final BossService bosses;
@@ -70,10 +69,10 @@ public final class RitualService {
     private final Holograms holograms;
     private final List<RitualRecipe> recipes = new ArrayList<>();
     private final Map<String, BossSpec> specs = new HashMap<>();
-    private final Map<Location, Session> sessions = new HashMap<>();
+    private final Map<Location, Session> sessions = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, String> repairs = new HashMap<>();
     private static final String LAST_RITUAL_KEY = "occultech_last_ritual";
-    private final Set<Location> locked = new HashSet<>();
+    private final Set<Location> locked = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public RitualService(Plugin plugin, BossService bosses, OccultechFightHooks hooks) {
         this.plugin = plugin;
@@ -154,7 +153,7 @@ public final class RitualService {
             hooks.recover(altar);
             return;
         }
-        OptionalInt tier = Circles.tierOfAltar(String.valueOf(BlockStorage.checkID(altar)));
+        OptionalInt tier = Circles.tierOfAltar(String.valueOf(OcBlocks.checkID(altar)));
         if (tier.isPresent()) {   // the circle's sigil turns again under the returning fight
             RitualSigil sigil = RitualSigil.show(altar, tier.getAsInt(), 2 * Circles.forTier(tier.getAsInt()).radius() + 1);
             sigil.keepWhile(() -> bosses.fightAt(altar).isPresent());
@@ -189,7 +188,7 @@ public final class RitualService {
     /** Checks the circle around an altar, choosing the rotation closest to complete. */
     @Nonnull
     public Optional<CircleCheck> checkCircle(@Nonnull Block altar) {
-        String id = BlockStorage.checkID(altar);
+        String id = OcBlocks.checkID(altar);
         OptionalInt tier = id == null ? OptionalInt.empty() : Circles.tierOfAltar(id);
         if (tier.isEmpty()) {
             return Optional.empty();
@@ -215,7 +214,7 @@ public final class RitualService {
         }
 
         Optional<CircleCheck> check = checkCircle(altar);
-        BlockMenu altarMenu = BlockStorage.getInventory(altar);
+        OcMenu altarMenu = OcBlocks.getInventory(altar);
         if (check.isEmpty() || altarMenu == null) {
             return Outcome.NOT_AN_ALTAR;
         }
@@ -225,17 +224,17 @@ public final class RitualService {
             return Outcome.INCOMPLETE_CIRCLE;
         }
 
-        List<BlockMenu> bowlMenus = new ArrayList<>();
+        List<OcMenu> bowlMenus = new ArrayList<>();
         List<Bowl> bowls = new ArrayList<>();
         for (int[] offset : check.get().pattern().positionsOf(Circles.OFFERING_BOWL, check.get().rotation())) {
-            BlockMenu menu = BlockStorage.getInventory(altar.getRelative(offset[0], 0, offset[1]));
+            OcMenu menu = OcBlocks.getInventory(altar.getRelative(offset[0], 0, offset[1]));
             ItemStack content = menu == null ? null : menu.getItemInSlot(OfferingBowl.SLOT);
             bowlMenus.add(menu);
             bowls.add(MenuUtils.isEmpty(content) ? Bowl.EMPTY : new Bowl(MenuUtils.keyOf(content), content.getAmount()));
         }
 
         ItemStack centerItem = altarMenu.getItemInSlot(RitualAltar.CENTER_SLOT);
-        Optional<RitualMatcher.Match> match = RitualMatcher.match(recipes, MenuUtils.keyOf(centerItem), BlockStorage.checkID(altar), bowls,
+        Optional<RitualMatcher.Match> match = RitualMatcher.match(recipes, MenuUtils.keyOf(centerItem), OcBlocks.checkID(altar), bowls,
             check.get().tier());
         if (match.isEmpty()) {
             if (MenuUtils.isEmpty(centerItem) || !startRepair(player, altar, check.get(), altarMenu, centerItem, bowlMenus, bowls)) {
@@ -271,14 +270,14 @@ public final class RitualService {
         }
 
         List<Location> bowlLocations = new ArrayList<>();
-        for (BlockMenu menu : bowlMenus) {
+        for (OcMenu menu : bowlMenus) {
             if (menu != null) {
                 bowlLocations.add(menu.getLocation().getBlock().getLocation());
             }
         }
 
         if (!recipe.inPlace()) {
-            BlockStorage.addBlockInfo(altar, LAST_RITUAL_KEY, ritualKey(recipe));
+            OcBlocks.addBlockInfo(altar, LAST_RITUAL_KEY, ritualKey(recipe));
         }
         startSession(new Session(altar, recipe, check.get().rotation(), bowlLocations, taken, player == null ? null : player.getUniqueId(), null));
         return Outcome.STARTED;
@@ -304,9 +303,9 @@ public final class RitualService {
      * restores 25% of the maximum durability; only as many as needed are used. Breaking the circle loses the repair
      * items but never the weapon.
      */
-    private boolean startRepair(@Nullable Player player, Block altar, CircleCheck check, BlockMenu altarMenu, ItemStack weapon,
-        List<BlockMenu> bowlMenus, List<Bowl> bowls) {
-        SlimefunItem sfItem = SlimefunItem.getByItem(weapon);
+    private boolean startRepair(@Nullable Player player, Block altar, CircleCheck check, OcMenu altarMenu, ItemStack weapon,
+        List<OcMenu> bowlMenus, List<Bowl> bowls) {
+        OcItem sfItem = OcItem.getByItem(weapon);
         String repairKey = sfItem == null ? null : repairs.get(sfItem.getId());
         if (repairKey == null || !(weapon.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable meta) || !meta.hasMaxDamage()
             || meta.getDamage() <= 0 || weapon.getAmount() != 1) {
@@ -342,7 +341,7 @@ public final class RitualService {
             }
         }
         List<Location> bowlLocations = new ArrayList<>();
-        for (BlockMenu menu : bowlMenus) {
+        for (OcMenu menu : bowlMenus) {
             if (menu != null) {
                 bowlLocations.add(menu.getLocation().getBlock().getLocation());
             }
@@ -364,7 +363,7 @@ public final class RitualService {
     /** The last ritual performed at an altar (survives restarts), or null. */
     @Nullable
     public RitualRecipe lastRitual(@Nonnull Block altar) {
-        String key = BlockStorage.getLocationInfo(altar.getLocation(), LAST_RITUAL_KEY);
+        String key = OcBlocks.getLocationInfo(altar.getLocation(), LAST_RITUAL_KEY);
         if (key == null) {
             return null;
         }
@@ -378,7 +377,7 @@ public final class RitualService {
 
     /** Remember a ritual as the altar's last one (the self-test uses this to prime an Acolyte). */
     public void rememberRitual(@Nonnull Block altar, @Nonnull RitualRecipe recipe) {
-        BlockStorage.addBlockInfo(altar, LAST_RITUAL_KEY, ritualKey(recipe));
+        OcBlocks.addBlockInfo(altar, LAST_RITUAL_KEY, ritualKey(recipe));
     }
 
     private static String ritualKey(RitualRecipe recipe) {
@@ -404,7 +403,7 @@ public final class RitualService {
     }
 
     private static java.util.function.BiFunction<Integer, Integer, String> lookupAround(Block altar) {
-        return (dx, dz) -> BlockStorage.checkID(altar.getRelative(dx, 0, dz));
+        return (dx, dz) -> OcBlocks.checkID(altar.getRelative(dx, 0, dz));
     }
 
     private static void tell(@Nullable Player player, String message) {
@@ -422,7 +421,7 @@ public final class RitualService {
         private final List<Taken> taken;
         private final UUID playerId;
         private final ItemStack repaired;
-        private BukkitTask task;
+        private io.github.amitelia.occultech.core.Tasks.Handle task;
         private int elapsed;
         @Nullable private RitualSigil sigil;
         @Nullable private RitualSigil fightSigil;
@@ -443,8 +442,8 @@ public final class RitualService {
 
         void start() {
             altar.getWorld().playSound(center(), recipe.isSummon() ? Sound.ENTITY_EVOKER_PREPARE_SUMMON : Sound.BLOCK_BEACON_ACTIVATE, 1F, 0.8F);
-            task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, STEP_TICKS, STEP_TICKS);
-            OptionalInt tier = Circles.tierOfAltar(String.valueOf(BlockStorage.checkID(altar)));
+            task = io.github.amitelia.occultech.core.Tasks.atTimer(altar.getLocation(), this::tick, STEP_TICKS, STEP_TICKS);
+            OptionalInt tier = Circles.tierOfAltar(String.valueOf(OcBlocks.checkID(altar)));
             if (tier.isPresent()) {   // the circle's sigil, glowing and turning on the floor
                 sigil = RitualSigil.show(altar, tier.getAsInt(), 2 * Circles.forTier(tier.getAsInt()).radius() + 1);
             }
@@ -514,7 +513,7 @@ public final class RitualService {
                 return;
             }
 
-            SlimefunItem output = recipe.outputId() == null ? null : SlimefunItem.getById(recipe.outputId());
+            OcItem output = recipe.outputId() == null ? null : OcItem.getById(recipe.outputId());
             if (output == null) {
                 return;
             }
@@ -528,7 +527,7 @@ public final class RitualService {
                 carryEnchantments(taken.get(0).item(), result);
             }
 
-            BlockMenu menu = BlockStorage.getInventory(altar);
+            OcMenu menu = OcBlocks.getInventory(altar);
             if (menu != null && MenuUtils.isEmpty(menu.getItemInSlot(RitualAltar.CENTER_SLOT))) {
                 menu.replaceExistingItem(RitualAltar.CENTER_SLOT, result);
             } else {
@@ -553,11 +552,11 @@ public final class RitualService {
         }
 
         /** The altar block itself becomes the result (e.g. Initiate's Altar -> Bound Altar). Its slot is empty by rule. */
-        private void upgradeAltar(SlimefunItem output, boolean withEffects) {
+        private void upgradeAltar(OcItem output, boolean withEffects) {
             holograms.clear(altar);
-            BlockStorage.clearBlockInfo(altar);
+            OcBlocks.clearBlockInfo(altar);
             altar.setType(CustomBlockService.vanillaMaterial(output));
-            BlockStorage.store(altar, output.getId());
+            OcBlocks.store(altar, output.getId());
             if (io.github.amitelia.occultech.Occultech.instance().skins() != null) {
                 io.github.amitelia.occultech.Occultech.instance().skins().ensure(altar);   // the new altar's skin
             }
@@ -584,7 +583,7 @@ public final class RitualService {
         }
 
         private void deliver(ItemStack item) {
-            BlockMenu menu = BlockStorage.getInventory(altar);
+            OcMenu menu = OcBlocks.getInventory(altar);
             if (menu != null && MenuUtils.isEmpty(menu.getItemInSlot(RitualAltar.CENTER_SLOT))) {
                 menu.replaceExistingItem(RitualAltar.CENTER_SLOT, item);
             } else {

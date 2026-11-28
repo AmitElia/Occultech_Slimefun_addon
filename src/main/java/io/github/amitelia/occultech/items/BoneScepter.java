@@ -12,10 +12,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.ItemUseHandler;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.ItemUseHandler;
 
 /**
  * Necromancy item: right-click to raise minions for 30 seconds. Bone Scepter (tier 1): 2 skeleton archers; Grave
@@ -26,9 +25,9 @@ public class BoneScepter extends OccultItem {
 
     private static final int LIFETIME_SECONDS = 30;
 
-    private final Map<UUID, Long> cooldowns = new HashMap<>();
+    private final Map<UUID, Long> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public BoneScepter(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, MinionService minions,
+    public BoneScepter(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, MinionService minions,
         MinionService.Kind kind, int count, long cooldownMs) {
         this(group, item, type, recipe, output, minions, kind, count, cooldownMs, LIFETIME_SECONDS, 0);
     }
@@ -37,7 +36,7 @@ public class BoneScepter extends OccultItem {
      * @param lifetimeSeconds how long raised minions stay
      * @param cap             most minions an owner may have at once (0 = no cap): the item tops up to the cap
      */
-    public BoneScepter(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, MinionService minions,
+    public BoneScepter(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, MinionService minions,
         MinionService.Kind kind, int count, long cooldownMs, int lifetimeSeconds, int cap) {
         super(group, item, type, recipe, output);
 

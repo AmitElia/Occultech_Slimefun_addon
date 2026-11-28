@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier0;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -256,7 +258,7 @@ public final class Volley extends BossBehavior {
             default -> arrow = archer.launchProjectile(SpectralArrow.class, direction);
         }
         if (fight.usesMythicBody()) {
-            arrow.teleport(from);
+            Tasks.teleport(arrow, from);
             arrow.setVelocity(direction);
         }
         // arrow damage scales with speed: 1.2 x 2.1 ~ 3 per arrow, a full volley ~ 45% of an iron-geared player's health

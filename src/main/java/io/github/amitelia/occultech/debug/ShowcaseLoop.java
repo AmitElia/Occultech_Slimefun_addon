@@ -22,11 +22,9 @@ import org.bukkit.potion.PotionType;
 import io.github.amitelia.occultech.Occultech;
 import io.github.amitelia.occultech.items.OccultMachine;
 import io.github.amitelia.occultech.items.ServitorShrine;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.core.attributes.EnergyNetComponent;
-import me.mrCookieSlime.Slimefun.Objects.SlimefunItem.abstractItems.MachineRecipe;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
 
 /**
  * Keeps the showcase demos running: every 10s it refills the demo machines' inputs and empties their outputs, and resets
@@ -45,7 +43,7 @@ final class ShowcaseLoop {
 
     ShowcaseLoop(Occultech plugin) {
         this.plugin = plugin;
-        Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 200L, 200L);
+        io.github.amitelia.occultech.core.Tasks.globalTimer(this::tick, 200L, 200L);
     }
 
     private void tick() {
@@ -73,6 +71,13 @@ final class ShowcaseLoop {
                 continue;
             }
             Block block = world.getBlockAt(x, y, z);
+            // a schedule-only global timer: each demo is reset on the region that owns it (Folia)
+            io.github.amitelia.occultech.core.Tasks.at(block.getLocation(), () -> loop(entry, parts, block));
+        }
+    }
+
+    private void loop(String entry, String[] parts, Block block) {
+        {
             try {
                 switch (parts[0]) {
                     case "MACHINE" -> machine(block);
@@ -92,36 +97,14 @@ final class ShowcaseLoop {
         }
     }
 
-    /** Empties outputs and tops up the inputs of the machine's first recipe. */
+    /** Slimefun runs Occultech's machines (its own menus and energy): the showcase leaves them to it. */
     private static void machine(Block block) {
-        if (!(BlockStorage.check(block) instanceof OccultMachine machine) || machine.getMachineRecipes().isEmpty()) {
-            return;
-        }
-        BlockMenu menu = BlockStorage.getInventory(block);
-        if (menu == null) {
-            return;
-        }
-        for (int slot : machine.getOutputSlots()) {
-            menu.replaceExistingItem(slot, null);
-        }
-        // top up any ingredient that ran short, so the machine never stalls on one used-up input
-        MachineRecipe recipe = machine.getMachineRecipes().get(0);
-        int[] inputs = machine.getInputSlots();
-        ItemStack[] needed = recipe.getInput();
-        for (int i = 0; i < needed.length && i < inputs.length; i++) {
-            ItemStack have = menu.getItemInSlot(inputs[i]);
-            if (have == null || have.getType().isAir() || have.getAmount() < needed[i].getAmount()) {
-                ItemStack load = needed[i].clone();
-                load.setAmount(Math.min(load.getMaxStackSize(), load.getAmount() * 3));
-                menu.replaceExistingItem(inputs[i], load);
-            }
-        }
     }
 
     /** Empties the result and, while idle, loads an Occultech altar recipe and starts an infusion. */
     private void arcane(Block block) {
         var altar = plugin.registrar().arcaneAltar();
-        BlockMenu menu = BlockStorage.getInventory(block);
+        OcMenu menu = OcBlocks.getInventory(block);
         if (altar == null || menu == null) {
             return;
         }
@@ -139,9 +122,7 @@ final class ShowcaseLoop {
 
     /** Without a generator in the showcase, the machines are kept charged directly. */
     private static void charge(Block block) {
-        if (BlockStorage.check(block) instanceof EnergyNetComponent component && component.getCapacity() > 0) {
-            component.setCharge(block.getLocation(), component.getCapacity());
-        }
+        // Occultech machines run without power on SlimeFunCore: nothing to charge
     }
 
     private static void ripen(Block shrine) {
@@ -181,7 +162,7 @@ final class ShowcaseLoop {
                 }
             }
         }
-        BlockMenu menu = BlockStorage.getInventory(shrine);
+        OcMenu menu = OcBlocks.getInventory(shrine);
         if (menu != null) {
             menu.pushItem(new ItemStack(Material.NETHER_WART, 2), ServitorShrine.STORE);
             menu.pushItem(new ItemStack(Material.BLAZE_POWDER, 1), ServitorShrine.STORE);
@@ -216,14 +197,14 @@ final class ShowcaseLoop {
 
     /** Moves one bowl's offering back into the Acolyte's store, so it always has something to restock. */
     private void emptyABowl(Block acolyte, Block altar) {
-        BlockMenu store = BlockStorage.getInventory(acolyte);
+        OcMenu store = OcBlocks.getInventory(acolyte);
         if (store == null) {
             return;
         }
         plugin.rituals().checkCircle(altar).ifPresent(check -> {
             List<int[]> bowls = check.pattern().positionsOf(io.github.amitelia.occultech.ritual.Circles.OFFERING_BOWL, check.rotation());
             for (int[] offset : bowls) {
-                BlockMenu bowl = BlockStorage.getInventory(altar.getRelative(offset[0], 0, offset[1]));
+                OcMenu bowl = OcBlocks.getInventory(altar.getRelative(offset[0], 0, offset[1]));
                 ItemStack offering = bowl == null ? null : bowl.getItemInSlot(io.github.amitelia.occultech.items.OfferingBowl.SLOT);
                 if (offering != null && !offering.getType().isAir()) {
                     if (store.pushItem(offering.clone(), ServitorShrine.STORE) == null) {
@@ -237,6 +218,6 @@ final class ShowcaseLoop {
 
     /** Is this a power-network block that needs a Slimefun item placed (used by the showcase when building). */
     static boolean exists(String id) {
-        return SlimefunItem.getById(id) != null;
+        return OcItem.getById(id) != null;
     }
 }

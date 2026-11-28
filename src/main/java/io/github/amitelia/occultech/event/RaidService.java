@@ -19,7 +19,7 @@ import org.bukkit.event.entity.EntityToggleGlideEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitTask;
+import io.github.amitelia.occultech.core.Tasks;
 
 import io.github.amitelia.occultech.boss.BossService;
 
@@ -55,12 +55,13 @@ public final class RaidService implements Listener {
     @Nullable private RaidArena arena;
     private StaffRoster roster;
     private StaffRaid.Settings settings;
-    @Nullable private StaffRaid raid;
+    /** Set and ticked on the arena's region; read from anywhere (events, commands, the budget check). */
+    @Nullable private volatile StaffRaid raid;
     /** A running toolkit demo (/occultech event demo), or null. */
     @Nullable private io.github.amitelia.occultech.boss.BossFight demo;
-    private BukkitTask task;
+    private Tasks.Handle task;
     /** Players who died in the arena during the raid: they respawn at its edge. */
-    private final Set<UUID> diedHere = new HashSet<>();
+    private final Set<UUID> diedHere = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public RaidService(@Nonnull JavaPlugin plugin, @Nonnull BossService bosses) {
         this.plugin = plugin;
@@ -71,7 +72,8 @@ public final class RaidService implements Listener {
     public void start() {
         load();
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, BossService.STEP, BossService.STEP);
+        // only the budget check is global; the raid itself ticks on its arena's region (see begin)
+        task = Tasks.globalTimer(this::tick, BossService.STEP, BossService.STEP);
     }
 
     /** Reads the arena and config {@code raid.*} (the roster included). */
@@ -101,11 +103,16 @@ public final class RaidService implements Listener {
     }
 
     public void shutdown() {
-        stopDemo();
-        if (raid != null) {
-            raid.stop();
-            raid = null;
+        try {
+            stopDemo();
+            if (raid != null) {
+                raid.stop();
+            }
+        } catch (RuntimeException e) {
+            // Folia, shutting down: the arena's region may be gone; its fights are closed by BossService
+            plugin.getLogger().warning("Could not close the Staff Raid at shutdown: " + e);
         }
+        raid = null;
         if (task != null) {
             task.cancel();
         }
@@ -121,14 +128,32 @@ public final class RaidService implements Listener {
                     cost, BUDGET_MS));
             }
         }
-        if (raid == null) {
+    }
+
+    /** The running raid's own tick, on its arena's region. */
+    private void tickRaid(StaffRaid run, Tasks.Handle handle) {
+        if (raid != run) {
+            handle.cancel();
             return;
         }
-        raid.tick();
-        if (raid.isOver()) {
+        run.tick();
+        if (run.isOver()) {
             raid = null;
             diedHere.clear();
+            handle.cancel();
         }
+    }
+
+    /** True if this thread owns {@code arena}'s centre (Folia: the arena's region), where raids start and run. */
+    public static boolean onArena(@Nonnull RaidArena arena) {
+        return arena.bukkitWorld() != null && Tasks.owns(arena.center());
+    }
+
+    /** The arena a raid command acts on: the running raid's, else the saved one (null if neither). */
+    @Nullable
+    public RaidArena workingArena() {
+        StaffRaid running = raid;
+        return running != null ? running.arena() : arena;
     }
 
     // ------------------------------------------------------------------ admin
@@ -217,6 +242,9 @@ public final class RaidService implements Listener {
         if (raid != null) {
             return List.of("a raid is already running");
         }
+        if (arena.bukkitWorld() != null && !onArena(arena)) {
+            return List.of("not on the arena's thread (run raid commands through /occultech event)");
+        }
         stopDemo();
         List<String> problems = arena.problems();
         if (!problems.isEmpty()) {
@@ -225,9 +253,11 @@ public final class RaidService implements Listener {
         if (roster.slots().size() < RaidScaling.MIN_TARGETS) {
             return List.of("the roster (config raid.roster) needs at least " + RaidScaling.MIN_TARGETS + " entries");
         }
-        raid = new StaffRaid(bosses, arena, roster, settings, targets, players);
-        raid.lineup(lineup);
-        raid.start();
+        StaffRaid run = new StaffRaid(bosses, arena, roster, settings, targets, players);
+        run.lineup(lineup);
+        raid = run;
+        run.start();
+        Tasks.atTimer(arena.center(), handle -> tickRaid(run, handle), BossService.STEP, BossService.STEP);
         return List.of();
     }
 
@@ -252,8 +282,9 @@ public final class RaidService implements Listener {
     }
 
     public void stop() {
-        if (raid != null) {
-            raid.stop();
+        StaffRaid run = raid;
+        if (run != null) {
+            run.stop();
             raid = null;
             diedHere.clear();
         }
@@ -301,7 +332,7 @@ public final class RaidService implements Listener {
         }
         org.bukkit.block.Block middle;
         double radius;
-        if (arena != null && arena.contains(at)) {
+        if (arena != null && arena.contains(at) && onArena(arena)) {
             middle = arena.floor(0, 0);
             radius = arena.radius();
         } else {
@@ -408,6 +439,9 @@ public final class RaidService implements Listener {
         }
         org.bukkit.block.Block floor;
         double radius;
+        if (arena != null && arena.bukkitWorld() != null && !onArena(arena)) {
+            return List.of("not on the arena's thread (run raid commands through /occultech event)");
+        }
         if (arena != null && arena.bukkitWorld() != null) {
             floor = arena.floor(0, 0);
             radius = arena.radius();
@@ -455,7 +489,8 @@ public final class RaidService implements Listener {
     // ------------------------------------------------------------------ the arena's rules while a raid runs
 
     private boolean inRaid(Player player) {
-        return raid != null && raid.arena().contains(player.getLocation());
+        StaffRaid run = raid;
+        return run != null && run.arena().contains(player.getLocation());
     }
 
     @EventHandler
@@ -467,8 +502,9 @@ public final class RaidService implements Listener {
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent e) {
-        if (diedHere.remove(e.getPlayer().getUniqueId()) && raid != null) {
-            e.setRespawnLocation(raid.arena().edge());
+        StaffRaid run = raid;
+        if (diedHere.remove(e.getPlayer().getUniqueId()) && run != null) {
+            e.setRespawnLocation(run.edge());
         }
     }
 
@@ -511,7 +547,7 @@ public final class RaidService implements Listener {
             seat.eject();
             org.bukkit.Location at = player.getLocation();
             at.setY(at.getWorld().getHighestBlockYAt(at) + 1);
-            player.teleport(at);
+            Tasks.teleport(player, at);
             player.setFallDistance(0);
         }
     }

@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -120,7 +122,7 @@ final class BurrowSignature extends Signature {
         kit.body.setVelocity(new Vector());
         switch (phase) {
             case SINKING -> {
-                kit.body.teleport(surface.clone().subtract(0, DEPTH * ticks / SINK, 0));
+                Tasks.teleport(kit.body, surface.clone().subtract(0, DEPTH * ticks / SINK, 0));
                 dig(surface);
                 if (ticks >= SINK) {
                     // fully under: hide the name, which would show through the floor
@@ -134,7 +136,7 @@ final class BurrowSignature extends Signature {
             case UNDER -> {
                 if (ticks >= UNDER) {
                     surface = riseSpot();
-                    kit.body.teleport(surface.clone().subtract(0, DEPTH, 0));
+                    Tasks.teleport(kit.body, surface.clone().subtract(0, DEPTH, 0));
                     kit.fight.telegraph(surface, 1.6, RISE + SWING, WARNING);
                     phase = Phase.RISING;
                     ticks = 0;
@@ -145,7 +147,7 @@ final class BurrowSignature extends Signature {
                 if (prey != null) {
                     at.setDirection(prey.getLocation().toVector().subtract(at.toVector()));
                 }
-                kit.body.teleport(at);
+                Tasks.teleport(kit.body, at);
                 dig(surface);
                 if (ticks == RISE / 2) {
                     kit.body.setCustomNameVisible(true);

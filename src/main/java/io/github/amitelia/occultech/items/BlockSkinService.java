@@ -1,9 +1,11 @@
 package io.github.amitelia.occultech.items;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.pack.ResourcePackService;
-import io.github.thebusybiscuit.slimefun4.api.events.SlimefunBlockPlaceEvent;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
+import io.github.amitelia.occultech.platform.OcBlockPlaceEvent;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcBlocks;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -74,7 +76,7 @@ public final class BlockSkinService implements Listener {
 
     private final JavaPlugin plugin;
     private final ResourcePackService pack;
-    private final Map<String, UUID> tracked = new HashMap<>();   // "world|x,y,z" -> display
+    private final Map<String, UUID> tracked = new java.util.concurrent.ConcurrentHashMap<>();   // "world|x,y,z" -> display
     private final CustomBlockService blocks;
 
     public BlockSkinService(@Nonnull JavaPlugin plugin, @Nonnull ResourcePackService pack, @Nonnull CustomBlockService blocks) {
@@ -92,9 +94,13 @@ public final class BlockSkinService implements Listener {
     public void start() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
         for (World world : Bukkit.getWorlds()) {
-            world.getEntitiesByClass(ItemDisplay.class).forEach(this::adopt);
+            try {
+                world.getEntitiesByClass(ItemDisplay.class).forEach(this::adopt);
+            } catch (RuntimeException e) {
+                // Folia: entities can't be listed from here; skins are adopted as their entities load
+            }
         }
-        Bukkit.getScheduler().runTaskTimer(plugin, this::validate, 20L, 20L);
+        io.github.amitelia.occultech.core.Tasks.globalTimer(this::validate, 20L, 20L);
     }
 
     /** Whether Occultech has a skin for this Slimefun item id. */
@@ -105,7 +111,7 @@ public final class BlockSkinService implements Listener {
     /** Puts the skin on a placed Occultech block if it should have one and doesn't yet. Returns the display, or null. */
     @Nullable
     public ItemDisplay ensure(@Nonnull Block block) {
-        return ensure(block, BlockStorage.checkID(block));
+        return ensure(block, OcBlocks.checkID(block));
     }
 
     /** As {@link #ensure(Block)}, for a block known to be {@code id} (just placed: Slimefun may not have stored it yet). */
@@ -143,7 +149,7 @@ public final class BlockSkinService implements Listener {
                 }
                 display.setTransformation(transformation);
                 if (Math.abs(display.getLocation().getY() - at.getY()) > 1e-3) {
-                    display.teleport(at);   // skins made before they were anchored by their block's light
+                    Tasks.teleport(display, at);   // skins made before they were anchored by their block's light
                 }
                 return display;
             }
@@ -173,7 +179,7 @@ public final class BlockSkinService implements Listener {
                     if (block.getType().isAir() || !world.isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)) {
                         continue;
                     }
-                    String id = BlockStorage.checkID(block);
+                    String id = OcBlocks.checkID(block);
                     if (blocks.enabled()) {
                         if (blocks.isCustom(id) && !blocks.isCustomState(block)) {
                             blocks.ensure(block, id);
@@ -196,7 +202,7 @@ public final class BlockSkinService implements Listener {
             || !(event.getBlockPlaced().getBlockData() instanceof Lantern lantern) || !lantern.isHanging()) {
             return;
         }
-        SlimefunItem item = SlimefunItem.getByItem(event.getItemInHand());
+        OcItem item = OcItem.getByItem(event.getItemInHand());
         if (item != null && isSkinned(item.getId())) {
             event.setCancelled(true);
             event.getPlayer().sendActionBar(Component.text(item.getItemName().replaceAll("§.", "") + " must stand on a block",
@@ -206,7 +212,7 @@ public final class BlockSkinService implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
-        SlimefunItem item = SlimefunItem.getByItem(event.getItemInHand());
+        OcItem item = OcItem.getByItem(event.getItemInHand());
         if (!blocks.enabled() && item != null && isSkinned(item.getId())) {
             upright(event.getBlockPlaced());
             ensure(event.getBlockPlaced(), item.getId());
@@ -231,7 +237,7 @@ public final class BlockSkinService implements Listener {
 
     /** Slimefun placed one (a Block Placer, or after a player's placement): same, idempotent. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSlimefunPlace(SlimefunBlockPlaceEvent event) {
+    public void onSlimefunPlace(OcBlockPlaceEvent event) {
         if (!blocks.enabled() && isSkinned(event.getSlimefunItem().getId())) {
             ensure(event.getBlockPlaced(), event.getSlimefunItem().getId());
         }
@@ -299,16 +305,16 @@ public final class BlockSkinService implements Listener {
             // a skin from before custom blocks: its block becomes the custom block, keeping the look it showed
             String id = data.substring(data.indexOf('|') + 1);
             Runnable convert = () -> {
-                SlimefunItem item = SlimefunItem.getById(id);
-                if (id.equals(BlockStorage.checkID(block)) && item != null && (item instanceof StepTile || restoreWeathered(block, item))) {
+                OcItem item = OcItem.getById(id);
+                if (id.equals(OcBlocks.checkID(block)) && item != null && (item instanceof StepTile || restoreWeathered(block, item))) {
                     blocks.ensure(block, id);
                 }
                 entity.remove();
             };
-            if (BlockStorage.hasBlockInfo(block)) {
+            if (OcBlocks.hasBlockInfo(block)) {
                 convert.run();
             } else {
-                Bukkit.getScheduler().runTask(plugin, convert);   // Slimefun's data for a freshly loaded chunk may lag a tick
+                io.github.amitelia.occultech.core.Tasks.at(block.getLocation(), convert);   // Slimefun's data for a freshly loaded chunk may lag a tick
             }
             return;
         }
@@ -325,7 +331,7 @@ public final class BlockSkinService implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onWeather(BlockFormEvent event) {
-        if (event.getBlock().getType() != event.getNewState().getType() && isSkinned(BlockStorage.checkID(event.getBlock()))) {
+        if (event.getBlock().getType() != event.getNewState().getType() && isSkinned(OcBlocks.checkID(event.getBlock()))) {
             event.setCancelled(true);
         }
     }
@@ -335,7 +341,7 @@ public final class BlockSkinService implements Listener {
      * Orrery's lightning rod that oxidized before weathering was stopped), keeping its state (facing, water).
      * Returns whether the block is (now) the item's own type.
      */
-    public static boolean restoreWeathered(@Nonnull Block block, @Nonnull SlimefunItem item) {
+    public static boolean restoreWeathered(@Nonnull Block block, @Nonnull OcItem item) {
         Material own = CustomBlockService.vanillaMaterial(item);
         Material now = block.getType();
         if (now == own) {
@@ -353,7 +359,7 @@ public final class BlockSkinService implements Listener {
 
     /** Cheap per-tick check for a block's ticker: re-skins it only if its skin is missing (a block placed before
      * skins, a skin lost to a type change). */
-    public void ensureIfMissing(@Nonnull Block block, @Nonnull SlimefunItem item) {
+    public void ensureIfMissing(@Nonnull Block block, @Nonnull OcItem item) {
         if (blocks.enabled()) {
             blocks.ensure(block, item.getId());   // also restores a block whose state was changed
             return;
@@ -369,28 +375,56 @@ public final class BlockSkinService implements Listener {
         ensure(block, item.getId());   // missing, or standing where its block's light doesn't reach
     }
 
-    /** Removes skins whose block is really gone (its type no longer the item's). */
+    /** Removes skins whose block is really gone (its type no longer the item's); each checked on its own region. */
     public void validate() {
-        tracked.entrySet().removeIf(entry -> {
-            Entity entity = Bukkit.getEntity(entry.getValue());
+        for (Map.Entry<String, UUID> entry : tracked.entrySet()) {
+            Location at = locationOf(entry.getKey());
+            if (at == null) {
+                tracked.remove(entry.getKey(), entry.getValue());
+                continue;
+            }
+            io.github.amitelia.occultech.core.Tasks.at(at, () -> {
+                if (check(entry.getValue())) {
+                    tracked.remove(entry.getKey(), entry.getValue());
+                }
+            });
+        }
+    }
+
+    /** True if the skin is gone for good (removed here when its block is). */
+    private boolean check(UUID skin) {
+        {
+            Entity entity = Bukkit.getEntity(skin);
             if (entity == null) {
                 return false;   // its chunk isn't loaded; checked again when it is
             }
             String data = entity.getPersistentDataContainer().get(SKIN, PersistentDataType.STRING);
             Block block = data == null ? null : blockOf(entity.getWorld(), data);
             String id = data == null ? null : data.substring(data.indexOf('|') + 1);
-            SlimefunItem item = id == null ? null : SlimefunItem.getById(id);
-            if (block != null && item != null && !(item instanceof StepTile) && BlockStorage.hasBlockInfo(block)
-                && id.equals(BlockStorage.checkID(block))) {
+            OcItem item = id == null ? null : OcItem.getById(id);
+            if (block != null && item != null && !(item instanceof StepTile) && OcBlocks.hasBlockInfo(block)
+                && id.equals(OcBlocks.checkID(block))) {
                 restoreWeathered(block, item);   // a weathered rod is still the orrery
             }
             boolean gone = block == null || item == null || !isLook(item, block.getType())
-                || (BlockStorage.hasBlockInfo(block) && !id.equals(BlockStorage.checkID(block)));
+                || (OcBlocks.hasBlockInfo(block) && !id.equals(OcBlocks.checkID(block)));
             if (gone) {
                 entity.remove();
             }
             return gone;
-        });
+        }
+    }
+
+    /** The location of a tracking key ({@code world|x,y,z}), or null if its world is gone. */
+    @Nullable
+    private static Location locationOf(String key) {
+        try {
+            World world = Bukkit.getWorld(key.substring(0, key.indexOf('|')));
+            String[] xyz = key.substring(key.indexOf('|') + 1).split(",");
+            return world == null ? null : new Location(world, Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]));
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** The model for this block: its look's variant (tiles), else a variant picked by position. Null: no skin. */
@@ -399,7 +433,7 @@ public final class BlockSkinService implements Listener {
         String item = stripPrefix(id);
         int variants = pack.skinVariants(item);
         int variant;
-        if (SlimefunItem.getById(id) instanceof StepTile tile) {
+        if (OcItem.getById(id) instanceof StepTile tile) {
             variant = tile.lookVariant(block.getType());
             if (variant < 0 || variant >= variants) {
                 return null;
@@ -411,7 +445,7 @@ public final class BlockSkinService implements Listener {
     }
 
     /** Whether a block of this type can still be this item (a tile may have swapped to another of its looks). */
-    private static boolean isLook(SlimefunItem item, Material type) {
+    private static boolean isLook(OcItem item, Material type) {
         return item instanceof StepTile tile ? tile.lookVariant(type) >= 0 : type == CustomBlockService.vanillaMaterial(item);
     }
 

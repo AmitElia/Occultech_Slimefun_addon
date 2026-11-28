@@ -6,16 +6,15 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Hatchable;
 import org.bukkit.inventory.ItemStack;
 
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcRecipeType;
 
 /**
  * Brood Egg: a rare Brood Mother drop. Looks like a sniffer egg but never hatches, and slowly spins String.
  */
 public class BroodEgg extends ProducerBlock {
 
-    public BroodEgg(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
+    public BroodEgg(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
         int secondsPerString) {
         super(group, item, type, recipe, output, rituals, java.util.List.of(Material.STRING), "string", secondsPerString, Material.COBWEB);
     }

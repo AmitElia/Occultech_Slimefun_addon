@@ -13,20 +13,19 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.amitelia.occultech.content.ItemKeys;
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockPlaceHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
-import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ChestMenu.AdvancedMenuClickHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ClickAction;
-import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
-import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockBreakHandler;
+import io.github.amitelia.occultech.platform.handlers.BlockPlaceHandler;
+import io.github.amitelia.occultech.platform.BlockData;
+import io.github.amitelia.occultech.platform.AdvancedClickHandler;
+import io.github.amitelia.occultech.platform.ClickAction;
+import io.github.amitelia.occultech.platform.handlers.BlockTicker;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
+import io.github.amitelia.occultech.platform.OcMenuPreset;
+import io.github.amitelia.occultech.platform.ItemTransportFlow;
 
 /**
  * Servitor Shrine: houses a bound spirit that works the area around it according to the contract in its slot.
@@ -39,7 +38,7 @@ import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
  * No fuel otherwise. At most {@value ServitorService#MAX_NEARBY} shrines within {@value ServitorService#CAP_RADIUS}
  * blocks. See {@link ServitorService}.
  */
-public class ServitorShrine extends SlimefunItem {
+public class ServitorShrine extends OcItem {
 
     public static final int CONTRACT_SLOT = 4;
     /** Takes an Abyssal Tether (tier 2), which widens the contract's radius. */
@@ -53,11 +52,11 @@ public class ServitorShrine extends SlimefunItem {
 
     private final java.util.Map<org.bukkit.Location, String> shownRange = new java.util.HashMap<>();
 
-    public ServitorShrine(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
+    public ServitorShrine(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
         ServitorService servitors) {
         super(group, item, type, recipe, output);
 
-        new BlockMenuPreset(getId(), MenuUtils.color("&5Servitor Shrine")) {
+        new OcMenuPreset(getId(), MenuUtils.color("&5Servitor Shrine")) {
 
             @Override
             public void init() {
@@ -90,9 +89,9 @@ public class ServitorShrine extends SlimefunItem {
             }
 
             @Override
-            public void newInstance(BlockMenu menu, Block block) {
+            public void newInstance(OcMenu menu, Block block) {
                 // only contracts go in the contract slot
-                menu.addMenuClickHandler(CONTRACT_SLOT, new AdvancedMenuClickHandler() {
+                menu.addMenuClickHandler(CONTRACT_SLOT, new AdvancedClickHandler() {
                     @Override
                     public boolean onClick(Player p, int s, ItemStack cursor, ClickAction action) {
                         return false;
@@ -104,7 +103,7 @@ public class ServitorShrine extends SlimefunItem {
                     }
                 });
                 // only an Abyssal Tether goes in the upgrade slot
-                menu.addMenuClickHandler(UPGRADE_SLOT, new AdvancedMenuClickHandler() {
+                menu.addMenuClickHandler(UPGRADE_SLOT, new AdvancedClickHandler() {
                     @Override
                     public boolean onClick(Player p, int s, ItemStack cursor, ClickAction action) {
                         return false;
@@ -134,7 +133,7 @@ public class ServitorShrine extends SlimefunItem {
             public void onPlayerPlace(BlockPlaceEvent e) {
                 // the shrine cap is checked in ServitorService.onShrinePlace, before Slimefun stores the block: cancelling
                 // here would leave Slimefun's data on an empty spot (a ghost shrine whose spirit never goes away)
-                BlockStorage.addBlockInfo(e.getBlock(), ServitorService.OWNER_KEY, e.getPlayer().getUniqueId().toString());
+                OcBlocks.addBlockInfo(e.getBlock(), ServitorService.OWNER_KEY, e.getPlayer().getUniqueId().toString());
                 servitors.onPlaced(e.getBlock());
             }
         });
@@ -146,12 +145,12 @@ public class ServitorShrine extends SlimefunItem {
             }
 
             @Override
-            public void tick(Block block, SlimefunItem sfItem, Config data) {
+            public void tick(Block block, OcItem sfItem, BlockData data) {
                 if (block.getType().isAir()) {
                     clearGhost(block, rituals, servitors);
                     return;
                 }
-                BlockMenu menu = BlockStorage.getInventory(block);
+                OcMenu menu = OcBlocks.getInventory(block);
                 if (menu != null) {
                     String status = servitors.tick(block, menu, STORE, CONTRACT_SLOT, UPGRADE_SLOT);
                     rituals.holograms().show(block, null, "&5Servitor Shrine &8| " + status);
@@ -165,7 +164,7 @@ public class ServitorShrine extends SlimefunItem {
             public void onPlayerBreak(BlockBreakEvent e, ItemStack tool, List<ItemStack> drops) {
                 rituals.holograms().clear(e.getBlock());
                 servitors.removeShrine(e.getBlock().getLocation());
-                BlockMenu menu = BlockStorage.getInventory(e.getBlock());
+                OcMenu menu = OcBlocks.getInventory(e.getBlock());
                 if (menu != null) {
                     menu.dropItems(e.getBlock().getLocation(), CONTRACT_SLOT, UPGRADE_SLOT);
                     menu.dropItems(e.getBlock().getLocation(), STORE);
@@ -181,16 +180,16 @@ public class ServitorShrine extends SlimefunItem {
     private static void clearGhost(Block block, RitualService rituals, ServitorService servitors) {
         rituals.holograms().clear(block);
         servitors.removeShrine(block.getLocation());
-        BlockMenu menu = BlockStorage.getInventory(block);
+        OcMenu menu = OcBlocks.getInventory(block);
         if (menu != null) {
             menu.dropItems(block.getLocation(), CONTRACT_SLOT, UPGRADE_SLOT);
             menu.dropItems(block.getLocation(), STORE);
         }
-        BlockStorage.clearBlockInfo(block);
+        OcBlocks.clearBlockInfo(block);
     }
 
     /** Updates the range readout (only when it changes) and outlines the work area while the menu is open. */
-    private void showRange(Block block, BlockMenu menu, ServitorService servitors) {
+    private void showRange(Block block, OcMenu menu, ServitorService servitors) {
         ServitorService.Contract contract = servitors.contractAt(block.getLocation());
         boolean tethered = servitors.tetheredAt(block.getLocation());
         int radius = contract == null ? 0 : contract.radius(tethered);
@@ -231,7 +230,7 @@ public class ServitorShrine extends SlimefunItem {
 
     static boolean takeEssence(Player player) {
         for (ItemStack item : player.getInventory().getContents()) {
-            SlimefunItem sfItem = item == null || item.getType().isAir() ? null : SlimefunItem.getByItem(item);
+            OcItem sfItem = item == null || item.getType().isAir() ? null : OcItem.getByItem(item);
             if (sfItem != null && sfItem.getId().equals(SPIRIT_ESSENCE)) {
                 item.setAmount(item.getAmount() - 1);
                 return true;

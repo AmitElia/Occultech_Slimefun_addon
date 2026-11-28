@@ -413,8 +413,7 @@ public final class WitchCoven extends BossBehavior {
             Location to = witches.get((i + 1) % witches.size()).getLocation().add(0, 2.0, 0);
             Role next = roles[(i + rotation + 1) % roles.length];
             AirEffects.Streak streak = AirEffects.Streak.create(fight, "air_beam", from, to, next.color, 0.18F);
-            org.bukkit.Bukkit.getScheduler().runTaskLater(org.bukkit.Bukkit.getPluginManager().getPlugin("Occultech"),
-                () -> streak.fire(from, to), 8L);
+            io.github.amitelia.occultech.core.Tasks.at(from, () -> streak.fire(from, to), 8L);
         }
     }
 

@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier3;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.boss.FloorDecals;
 import io.github.amitelia.occultech.boss.Mechanic;
 
@@ -446,7 +448,7 @@ public final class HeartwoodHorror extends BossBehavior {
             facing = prey.getLocation().toVector().subtract(spot.toVector()).setY(0);
         }
         horror.getWorld().spawnParticle(Particle.BLOCK, horror.getLocation().add(0, 1.5, 0), 40, 0.8, 1.5, 0.8, Material.PALE_OAK_LOG.createBlockData());
-        horror.teleport(spot);
+        Tasks.teleport(horror, spot);
         locked = facing.lengthSquared() > 0.01 ? facing.normalize() : null;
         target = prey;
         act("LUNGE");
@@ -716,7 +718,7 @@ public final class HeartwoodHorror extends BossBehavior {
         spot.setY(Abyss.groundY(spot));
         spot.setDirection(player.getLocation().toVector().subtract(spot.toVector()));
         horror.getWorld().spawnParticle(Particle.BLOCK, horror.getLocation().add(0, 1.5, 0), 25, 0.5, 1, 0.5, Material.PALE_OAK_LOG.createBlockData());
-        horror.teleport(spot);
+        Tasks.teleport(horror, spot);
         horror.swingMainHand();
         horror.getWorld().playSound(spot, Sound.ENTITY_CREAKING_ATTACK, 2F, 0.6F);
         fight.hit(player, LUNGE_DAMAGE, horror);

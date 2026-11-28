@@ -118,13 +118,17 @@ public final class CombatLog {
             f.taken.forEach((mechanic, t) -> tally(yaml, base + ".taken." + key(mechanic), t));
             f.dealt.forEach((weapon, t) -> tally(yaml, base + ".dealt." + key(weapon), t));
         }
-        folder.mkdirs();
         String file = started.format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")) + "_" + bossId.toLowerCase() + ".yml";
-        try {
-            yaml.save(new File(folder, file));
-        } catch (IOException ignored) {
-            // a missing log never breaks a fight
-        }
+        String text = yaml.saveToString();
+        // written off the fight's thread (Folia: a region must never wait on the disk)
+        io.github.amitelia.occultech.core.Tasks.async(() -> {
+            try {
+                folder.mkdirs();
+                java.nio.file.Files.writeString(new File(folder, file).toPath(), text);
+            } catch (IOException ignored) {
+                // a missing log never breaks a fight
+            }
+        });
     }
 
     private static void tally(YamlConfiguration yaml, String path, Tally t) {

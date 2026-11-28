@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.items;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -73,12 +75,12 @@ public final class MinionService implements Listener {
     /** @param anchor a fixed spot to guard when there is no online owner (self-test only), else null */
     private record Minion(Mob entity, UUID owner, long expires, @Nullable Location anchor) {}
 
-    private final Map<UUID, List<Minion>> byOwner = new HashMap<>();
-    private final Map<UUID, LivingEntity> commanded = new HashMap<>();
+    private final Map<UUID, List<Minion>> byOwner = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, LivingEntity> commanded = new java.util.concurrent.ConcurrentHashMap<>();
 
     public MinionService(Plugin plugin) {
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 10L, 10L);
+        // each minion keeps itself (an entity task per minion, on whatever region it walks into: Folia)
     }
 
     /** Raises minions of a kind around the owner. */
@@ -105,7 +107,12 @@ public final class MinionService implements Listener {
         commanded.put(owner, target);
         List<Minion> minions = byOwner.get(owner);
         if (minions != null) {
-            minions.forEach(m -> m.entity().setTarget(target));
+            // each minion takes the order on its own thread, if the target is where it can reach it
+            minions.forEach(m -> Tasks.on(m.entity(), () -> {
+                if (Tasks.owns(target) && target.isValid()) {
+                    m.entity().setTarget(target);
+                }
+            }));
         }
         return true;
     }
@@ -120,12 +127,24 @@ public final class MinionService implements Listener {
         commanded.remove(owner);
         List<Minion> minions = byOwner.remove(owner);
         if (minions != null) {
-            minions.forEach(m -> dismiss(m.entity()));
+            minions.forEach(m -> {
+                if (Tasks.owns(m.entity())) {
+                    dismiss(m.entity());
+                } else {
+                    Tasks.on(m.entity(), () -> dismiss(m.entity()));
+                }
+            });
         }
     }
 
     public void shutdown() {
-        new ArrayList<>(byOwner.keySet()).forEach(this::dismissAll);
+        for (UUID owner : new ArrayList<>(byOwner.keySet())) {
+            try {
+                dismissAll(owner);
+            } catch (RuntimeException e) {
+                // Folia, shutting down: minions aren't saved, so they go anyway
+            }
+        }
     }
 
     private List<Mob> raise(UUID owner, String ownerName, Location around, Kind kind, int count, int seconds, @Nullable Location anchor) {
@@ -158,7 +177,13 @@ public final class MinionService implements Listener {
             for (EquipmentSlot slot : new EquipmentSlot[] { EquipmentSlot.HAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST }) {
                 minion.getEquipment().setDropChance(slot, 0F);
             }
-            byOwner.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Minion(minion, owner, expires, anchor));
+            Minion record = new Minion(minion, owner, expires, anchor);
+            byOwner.computeIfAbsent(owner, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(record);
+            Tasks.onTimer(minion, handle -> {
+                if (!upkeep(record)) {
+                    handle.cancel();
+                }
+            }, 10L, 10L);
             raised.add(minion);
             at.getWorld().spawnParticle(Particle.SOUL, at.clone().add(0, 1, 0), 20, 0.3, 0.6, 0.3, 0.02);
         }
@@ -176,46 +201,56 @@ public final class MinionService implements Listener {
 
     // ------------------------------------------------------------------ upkeep
 
-    private void tick() {
-        long now = System.currentTimeMillis();
-        byOwner.entrySet().removeIf(entry -> {
-            UUID ownerId = entry.getKey();
-            Player owner = Bukkit.getPlayer(ownerId);
-            LivingEntity target = commanded.get(ownerId);
-            if (target != null && (!target.isValid() || target.isDead())) {
-                commanded.remove(ownerId);
-                target = null;
-            }
-            LivingEntity order = target;
-            entry.getValue().removeIf(minion -> {
-                Mob mob = minion.entity();
-                boolean ownerGone = minion.anchor() == null && (owner == null || owner.isDead() || owner.getWorld() != mob.getWorld());
-                if (!mob.isValid() || mob.isDead() || now >= minion.expires() || ownerGone) {
-                    dismiss(mob);
-                    return true;
-                }
-                if (order != null && order.getWorld() == mob.getWorld() && order.getLocation().distanceSquared(mob.getLocation()) < COMMAND_RANGE * COMMAND_RANGE) {
-                    if (mob.getTarget() != order) {
-                        mob.setTarget(order);
-                    }
-                } else if (owner != null) {
-                    follow(mob, owner);
-                }
-                return false;
-            });
-            if (entry.getValue().isEmpty()) {
-                commanded.remove(ownerId);
-                return true;
-            }
+    /** Every half second, on the minion's own thread: expire, follow its owner or take its owner's order. */
+    private boolean upkeep(Minion minion) {
+        Mob mob = minion.entity();
+        UUID ownerId = minion.owner();
+        Player owner = Bukkit.getPlayer(ownerId);
+        boolean ownerGone = minion.anchor() == null && (owner == null || owner.isDead() || owner.getWorld() != mob.getWorld());
+        if (!mob.isValid() || mob.isDead() || System.currentTimeMillis() >= minion.expires() || ownerGone) {
+            dismiss(mob);
+            forget(minion);
             return false;
-        });
+        }
+        LivingEntity order = commanded.get(ownerId);
+        if (order != null && (!order.isValid() || order.isDead())) {
+            commanded.remove(ownerId, order);
+            order = null;
+        }
+        if (order != null && Tasks.owns(order) && order.getWorld() == mob.getWorld()
+            && order.getLocation().distanceSquared(mob.getLocation()) < COMMAND_RANGE * COMMAND_RANGE) {
+            if (mob.getTarget() != order) {
+                mob.setTarget(order);
+            }
+        } else if (owner != null && minion.anchor() == null) {
+            if (Tasks.owns(owner)) {
+                follow(mob, owner);
+            } else {
+                // the owner is on another region (far off): catch up there, from the owner's own thread
+                Tasks.on(owner, () -> {
+                    Location behind = owner.getLocation().add(owner.getLocation().getDirection().setY(0).normalize().multiply(-4));
+                    Tasks.on(mob, () -> Tasks.teleport(mob, behind));
+                });
+            }
+        }
+        return true;
+    }
+
+    private void forget(Minion minion) {
+        List<Minion> minions = byOwner.get(minion.owner());
+        if (minions != null) {
+            minions.remove(minion);
+            if (minions.isEmpty() && byOwner.remove(minion.owner(), minions)) {
+                commanded.remove(minion.owner());
+            }
+        }
     }
 
     /** Followers keep a loose escort: they close in once more than 9 blocks away, stopping about 5 blocks short. */
     private static void follow(Mob minion, Player owner) {
         double distance = minion.getLocation().distanceSquared(owner.getLocation());
         if (distance > 28 * 28) {
-            minion.teleport(owner.getLocation().add(owner.getLocation().getDirection().setY(0).normalize().multiply(-4)));
+            Tasks.teleport(minion, owner.getLocation().add(owner.getLocation().getDirection().setY(0).normalize().multiply(-4)));
         } else if (distance > 9 * 9 && minion.getTarget() == null) {
             org.bukkit.util.Vector back = minion.getLocation().toVector().subtract(owner.getLocation().toVector()).setY(0);
             Location spot = owner.getLocation().add(back.lengthSquared() > 0.01 ? back.normalize().multiply(5) : new org.bukkit.util.Vector());

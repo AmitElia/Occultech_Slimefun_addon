@@ -6,21 +6,20 @@ import java.util.List;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockUseHandler;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockUseHandler;
 
 /**
  * A floor tile with an effect when walked on (see {@link CosmeticListener}). Tiles are meant to be laid in numbers, so
  * they have no ticker: nothing runs until someone steps on one. With more than one look, right-click cycles it.
  */
-public class StepTile extends SlimefunItem {
+public class StepTile extends OcItem {
 
     private final List<Material> looks;
 
-    public StepTile(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, List<Material> looks) {
+    public StepTile(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, List<Material> looks) {
         super(group, item, type, recipe, output);
         this.looks = looks;
 

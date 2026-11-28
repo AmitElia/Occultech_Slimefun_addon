@@ -34,8 +34,17 @@ public final class RaidCommand {
     private RaidCommand() {}
 
     /** {@code args[0]} is "event". */
+    /** Sub-commands that read or change the arena: they run on its region (Folia). */
+    private static final java.util.Set<String> AT_ARENA = java.util.Set.of("start", "stop", "skip", "hp", "status", "stage", "demo");
+
     public static void run(@Nonnull RaidService raids, @Nonnull CommandSender sender, @Nonnull String[] args) {
         String sub = args.length > 1 ? args[1].toLowerCase(java.util.Locale.ROOT) : "status";
+        boolean showArena = sub.equals("arena") && (args.length < 3 || !args[2].equalsIgnoreCase("set"));
+        RaidArena at = raids.workingArena();
+        if ((AT_ARENA.contains(sub) || showArena) && at != null && at.bukkitWorld() != null && !RaidService.onArena(at)) {
+            io.github.amitelia.occultech.core.Tasks.at(at.center(), () -> run(raids, sender, args));
+            return;
+        }
         try {
             switch (sub) {
                 case "arena" -> arena(raids, sender, args);

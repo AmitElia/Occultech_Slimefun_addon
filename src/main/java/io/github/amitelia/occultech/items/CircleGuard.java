@@ -2,7 +2,6 @@ package io.github.amitelia.occultech.items;
 
 import io.github.amitelia.occultech.content.ItemKeys;
 import io.github.amitelia.occultech.ritual.Circles;
-import io.github.thebusybiscuit.slimefun4.api.events.ExplosiveToolBreakBlocksEvent;
 import java.util.List;
 import java.util.OptionalInt;
 import org.bukkit.Location;
@@ -17,7 +16,7 @@ import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
+import io.github.amitelia.occultech.platform.OcBlocks;
 
 /**
  * While a ritual runs or a boss walks a circle, the circle is bound (Session P4): its altar, bowls, glyphs and candles -
@@ -30,6 +29,7 @@ public final class CircleGuard implements Listener {
     private final RitualService rituals;
 
     public CircleGuard(RitualService rituals) {
+        io.github.amitelia.occultech.platform.BlockGuards.add(this::isBound);
         this.rituals = rituals;
     }
 
@@ -45,7 +45,7 @@ public final class CircleGuard implements Listener {
             if (dx == 0 && dz == 0 && block.getY() == altar.getY()) {
                 return true;
             }
-            OptionalInt tier = Circles.tierOfAltar(String.valueOf(BlockStorage.checkID(altar)));
+            OptionalInt tier = Circles.tierOfAltar(String.valueOf(OcBlocks.checkID(altar)));
             int radius = tier.isPresent() ? Circles.forTier(tier.getAsInt()).radius() : 0;
             if (Math.abs(dx) > radius || Math.abs(dz) > radius) {
                 continue;
@@ -61,7 +61,7 @@ public final class CircleGuard implements Listener {
     }
 
     private static boolean ours(Block block) {
-        String id = BlockStorage.checkID(block);
+        String id = OcBlocks.checkID(block);
         return id != null && id.startsWith(ItemKeys.slimefunId(""));
     }
 
@@ -70,13 +70,6 @@ public final class CircleGuard implements Listener {
         if (isBound(e.getBlock())) {
             e.setCancelled(true);
             e.getPlayer().sendActionBar(MenuUtils.color("&5The circle is bound while its ritual or summons lasts."));
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onExplosiveTool(ExplosiveToolBreakBlocksEvent e) {
-        if (isBound(e.getPrimaryBlock()) || e.getAdditionalBlocks().stream().anyMatch(this::isBound)) {
-            e.setCancelled(true);
         }
     }
 

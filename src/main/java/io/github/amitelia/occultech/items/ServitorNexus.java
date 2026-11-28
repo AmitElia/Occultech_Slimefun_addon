@@ -12,18 +12,17 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
-import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ChestMenu;
-import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
-import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockBreakHandler;
+import io.github.amitelia.occultech.platform.BlockData;
+import io.github.amitelia.occultech.platform.ChestGui;
+import io.github.amitelia.occultech.platform.handlers.BlockTicker;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
+import io.github.amitelia.occultech.platform.OcMenuPreset;
+import io.github.amitelia.occultech.platform.ItemTransportFlow;
 
 /**
  * Servitor Nexus (tier 3): links up to {@value ServitorService#NEXUS_LINKS} Servitor Shrines within
@@ -36,18 +35,18 @@ import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
  * (and swap its contract) from here.</li>
  * </ul>
  */
-public class ServitorNexus extends SlimefunItem {
+public class ServitorNexus extends OcItem {
 
     public static final int[] STORE = range(9, 54);
     private static final int OVERVIEW_SLOT = 2;
     private static final int INFO_SLOT = 4;
     private static final int EMPOWER_SLOT = 6;
 
-    public ServitorNexus(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
+    public ServitorNexus(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
         ServitorService servitors) {
         super(group, item, type, recipe, output);
 
-        new BlockMenuPreset(getId(), MenuUtils.color("&3Servitor Nexus")) {
+        new OcMenuPreset(getId(), MenuUtils.color("&3Servitor Nexus")) {
 
             @Override
             public void init() {
@@ -80,7 +79,7 @@ public class ServitorNexus extends SlimefunItem {
             }
 
             @Override
-            public void newInstance(BlockMenu menu, Block block) {
+            public void newInstance(OcMenu menu, Block block) {
                 menu.addMenuClickHandler(OVERVIEW_SLOT, (p, slot, stack, action) -> {
                     openOverview(p, block, servitors);
                     return false;
@@ -108,7 +107,7 @@ public class ServitorNexus extends SlimefunItem {
             }
 
             @Override
-            public void tick(Block block, SlimefunItem sfItem, Config data) {
+            public void tick(Block block, OcItem sfItem, BlockData data) {
                 servitors.registerNexus(block.getLocation());
                 int linked = servitors.linkedTo(block.getLocation()).size();
                 rituals.holograms().show(block, null, "&3Servitor Nexus &8| &7" + linked + "/" + ServitorService.NEXUS_LINKS + " shrines linked");
@@ -120,7 +119,7 @@ public class ServitorNexus extends SlimefunItem {
             public void onPlayerBreak(BlockBreakEvent e, ItemStack tool, List<ItemStack> drops) {
                 rituals.holograms().clear(e.getBlock());
                 servitors.removeNexus(e.getBlock().getLocation());
-                BlockMenu menu = BlockStorage.getInventory(e.getBlock());
+                OcMenu menu = OcBlocks.getInventory(e.getBlock());
                 if (menu != null) {
                     menu.dropItems(e.getBlock().getLocation(), STORE);
                 }
@@ -130,7 +129,7 @@ public class ServitorNexus extends SlimefunItem {
 
     /** Every linked shrine at a glance; clicking one opens it (contracts can be swapped there). */
     private static void openOverview(Player player, Block nexus, ServitorService servitors) {
-        ChestMenu menu = new ChestMenu(MenuUtils.color("&3Linked shrines"));
+        ChestGui menu = new ChestGui(MenuUtils.color("&3Linked shrines"));
         menu.setEmptySlotsClickable(false);
         menu.setPlayerInventoryClickable(true);
         for (int slot = 0; slot < 18; slot++) {
@@ -151,7 +150,7 @@ public class ServitorNexus extends SlimefunItem {
                 empowered > 0 ? "&dEmpowered: " + (empowered / 60000 + 1) + " min" : "&8Not empowered",
                 "", "&eClick to open this shrine");
             menu.addItem(i, icon, (p, s, item, action) -> {
-                BlockMenu shrine = BlockStorage.getInventory(at.getBlock());
+                OcMenu shrine = OcBlocks.getInventory(at.getBlock());
                 if (shrine != null && MenuUtils.canOpen(at.getBlock(), p)) {
                     shrine.open(p);
                 } else {

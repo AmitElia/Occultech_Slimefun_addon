@@ -111,7 +111,13 @@ public final class MythicBody implements BossBody {
 
     @Override
     public void stop(LivingEntity entity) {
-        MythicBukkit.inst().getMobManager().getActiveMob(entity.getUniqueId()).ifPresent(ActiveMob::remove);
+        // removed and unregistered at once: on Folia Mythic's own clean-up comes late, and the old carrier of a resumed
+        // fight stayed in its active-mob list
+        MythicBukkit.inst().getMobManager().getActiveMob(entity.getUniqueId()).ifPresent(active -> {
+            active.setDespawned();
+            active.remove();
+            MythicBukkit.inst().getMobManager().unregisterActiveMob(active);
+        });
     }
 
     @Override

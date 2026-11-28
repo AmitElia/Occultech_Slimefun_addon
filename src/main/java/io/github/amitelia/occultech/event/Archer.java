@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -240,7 +242,8 @@ final class Archer extends CouncilMember {
         Location at = prey.getLocation();
         seatEntity = fight.spawnExtra(ArmorStand.class, at, stand -> {
             stand.setInvisible(true);
-            stand.setGravity(false);
+            // Folia re-sends an entity with a passenger to every client on each teleport: there the seat flies instead
+            stand.setGravity(io.github.amitelia.occultech.core.Tasks.folia());
             stand.setSmall(true);
             stand.setInvulnerable(true);
             stand.getPersistentDataContainer().set(SEAT, PersistentDataType.BYTE, (byte) 1);
@@ -255,7 +258,7 @@ final class Archer extends CouncilMember {
         kidnapTicks = 0;
         carriedFrom = at.getY();
         takenDuringCarry = 0;
-        body.teleport(at.clone().add(0, 1.8, 0));
+        Tasks.teleport(body, at.clone().add(0, 1.8, 0));
         at.getWorld().playSound(at, Sound.ENTITY_PHANTOM_BITE, 2F, 0.8F);
         prey.sendActionBar(Component.text("Taken!", NamedTextColor.RED));
     }
@@ -273,7 +276,12 @@ final class Archer extends CouncilMember {
         } else {
             body.setVelocity(new Vector());
         }
-        seatEntity.teleport(body.getLocation().subtract(0, 1.8, 0), TeleportFlag.EntityState.RETAIN_PASSENGERS);
+        Location seatAt = body.getLocation().subtract(0, 1.8, 0);
+        if (Tasks.folia()) {
+            seatEntity.setVelocity(seatAt.toVector().subtract(seatEntity.getLocation().toVector()));
+        } else {
+            Tasks.teleport(seatEntity, seatAt, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+        }
         if (kidnapTicks == 12 || kidnapTicks == 24 || kidnapTicks == 36) {
             body.swingMainHand();
             council.hit(prey, TALON, body);

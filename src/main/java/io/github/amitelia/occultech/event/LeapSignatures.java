@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import javax.annotation.Nullable;
 
 import org.bukkit.Color;
@@ -87,7 +89,7 @@ final class LeapSignatures {
             at.setYaw(kit.body.getLocation().getYaw());
             at.setPitch(0F);
             if (kit.alive()) {
-                kit.body.teleport(at);
+                Tasks.teleport(kit.body, at);
                 kit.body.setVelocity(new Vector());
             }
             if (t >= ticks) {

@@ -1,9 +1,9 @@
 package io.github.amitelia.occultech.items;
 
 import io.github.amitelia.occultech.pack.ResourcePackService;
-import io.github.thebusybiscuit.slimefun4.api.events.SlimefunBlockPlaceEvent;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
+import io.github.amitelia.occultech.platform.OcBlockPlaceEvent;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcBlocks;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -132,7 +132,7 @@ public final class CustomBlockService implements Listener {
             return;
         }
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::faceHeld, 4L, 4L);
+        io.github.amitelia.occultech.core.PlayerLoops.every(plugin, "held block facing", 4L, (player, ticks) -> faceHeld(player));
         plugin.getLogger().info("Custom blocks: " + looks.size() + " blocks, " + states.size() + " states.");
         warnAboutBlockUpdates();
     }
@@ -143,7 +143,7 @@ public final class CustomBlockService implements Listener {
     }
 
     /** A block's own vanilla block (its recipes.yml material), even when its item is made of a note block or string. */
-    public static Material vanillaMaterial(@Nonnull SlimefunItem item) {
+    public static Material vanillaMaterial(@Nonnull OcItem item) {
         return VANILLA.getOrDefault(item.getId(), item.getItem().getType());
     }
 
@@ -177,7 +177,7 @@ public final class CustomBlockService implements Listener {
 
     /** Puts the predicted state on a custom block's item (see {@link #placedState}); false if nothing changed. */
     public boolean carryState(@Nullable ItemStack item, @Nullable BlockFace facing) {
-        SlimefunItem sf = item == null || item.getType().isAir() ? null : SlimefunItem.getByItem(item);
+        OcItem sf = item == null || item.getType().isAir() ? null : OcItem.getByItem(item);
         return sf != null && carryState(item, sf.getId(), facing);
     }
 
@@ -202,7 +202,7 @@ public final class CustomBlockService implements Listener {
      */
     @Nullable
     public ItemStack upgrade(@Nullable ItemStack item) {
-        SlimefunItem sf = item == null || item.getType().isAir() ? null : SlimefunItem.getByItem(item);
+        OcItem sf = item == null || item.getType().isAir() ? null : OcItem.getByItem(item);
         if (sf == null || !isCustom(sf.getId()) || item.getType() == sf.getItem().getType()) {
             return null;
         }
@@ -238,17 +238,16 @@ public final class CustomBlockService implements Listener {
     }
 
     /** A held block with a front carries the facing its holder looks along, so it's predicted facing the right way. */
-    private void faceHeld() {
+    /** One player, on their own thread (core/PlayerLoops). */
+    private void faceHeld(org.bukkit.entity.Player player) {
         if (directional.isEmpty()) {
             return;
         }
-        for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
-            BlockFace facing = player.getFacing().getOppositeFace();
-            for (ItemStack held : new ItemStack[] { player.getInventory().getItemInMainHand(), player.getInventory().getItemInOffHand() }) {
-                SlimefunItem sf = held.getType().isAir() ? null : SlimefunItem.getByItem(held);
-                if (sf != null && directional.contains(BlockSkinService.stripPrefix(sf.getId()))) {
-                    carryState(held, facing);   // the held stack itself: the change reaches the client with the next sync
-                }
+        BlockFace facing = player.getFacing().getOppositeFace();
+        for (ItemStack held : new ItemStack[] { player.getInventory().getItemInMainHand(), player.getInventory().getItemInOffHand() }) {
+            OcItem sf = held.getType().isAir() ? null : OcItem.getByItem(held);
+            if (sf != null && directional.contains(BlockSkinService.stripPrefix(sf.getId()))) {
+                carryState(held, facing);   // the held stack itself: the change reaches the client with the next sync
             }
         }
     }
@@ -309,7 +308,7 @@ public final class CustomBlockService implements Listener {
         }
         int look = 0;
         int count = looks.get(item);
-        if (SlimefunItem.getById(slimefunId) instanceof StepTile tile) {
+        if (OcItem.getById(slimefunId) instanceof StepTile tile) {
             look = Math.max(0, tile.lookVariant(block.getType()));
         } else if (count > 1) {
             look = positionLook(block, count);
@@ -331,7 +330,7 @@ public final class CustomBlockService implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
-        SlimefunItem item = SlimefunItem.getByItem(event.getItemInHand());
+        OcItem item = OcItem.getByItem(event.getItemInHand());
         if (item != null && isCustom(item.getId())) {
             String id = BlockSkinService.stripPrefix(item.getId());
             Block block = event.getBlockPlaced();
@@ -350,7 +349,7 @@ public final class CustomBlockService implements Listener {
 
     /** Slimefun placed one (a block placer, or after a player's placement): same, idempotent. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSlimefunPlace(SlimefunBlockPlaceEvent event) {
+    public void onSlimefunPlace(OcBlockPlaceEvent event) {
         ensure(event.getBlockPlaced(), event.getSlimefunItem().getId());
     }
 
@@ -370,10 +369,10 @@ public final class CustomBlockService implements Listener {
             boolean placing = event.getPlayer().isSneaking() && event.getItem() != null && !event.getItem().getType().isAir();
             if (isCustomState(block) && !placing) {
                 event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
-            } else if (BlockStorage.checkID(block) == null) {
+            } else if (OcBlocks.checkID(block) == null) {
                 // a plain note block that a tune could carry into one of our states
-                Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (isCustomState(block) && BlockStorage.checkID(block) == null) {
+                io.github.amitelia.occultech.core.Tasks.at(block.getLocation(), () -> {
+                    if (isCustomState(block) && OcBlocks.checkID(block) == null) {
                         unpower(block);
                     }
                 });

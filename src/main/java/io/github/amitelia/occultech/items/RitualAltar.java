@@ -10,32 +10,31 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.amitelia.occultech.Occultech;
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
-import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
-import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockBreakHandler;
+import io.github.amitelia.occultech.platform.BlockData;
+import io.github.amitelia.occultech.platform.handlers.BlockTicker;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
+import io.github.amitelia.occultech.platform.OcMenuPreset;
+import io.github.amitelia.occultech.platform.ItemTransportFlow;
 
 /**
  * Center of a summoning circle. Its menu holds the ritual's center item and has a "Begin Ritual" button;
  * the circle check, matching and the ritual itself are handled by {@link RitualService}.
  */
-public class RitualAltar extends SlimefunItem {
+public class RitualAltar extends OcItem {
 
     public static final int CENTER_SLOT = 13;
     private static final int INFO_SLOT = 4;
     private static final int BUTTON_SLOT = 22;
 
-    public RitualAltar(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals) {
+    public RitualAltar(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals) {
         super(group, item, type, recipe, output);
 
-        new BlockMenuPreset(getId(), getItemName()) {
+        new OcMenuPreset(getId(), getItemName()) {
 
             @Override
             public void init() {
@@ -62,7 +61,7 @@ public class RitualAltar extends SlimefunItem {
             }
 
             @Override
-            public void newInstance(BlockMenu menu, Block block) {
+            public void newInstance(OcMenu menu, Block block) {
                 menu.addMenuClickHandler(BUTTON_SLOT, (p, slot, stack, action) -> {
                     p.closeInventory();
                     rituals.begin(p, block);
@@ -71,7 +70,7 @@ public class RitualAltar extends SlimefunItem {
                 menu.addMenuClickHandler(CENTER_SLOT, (p, slot, stack, action) -> !rituals.isLocked(block.getLocation()));
                 menu.addPlayerInventoryClickHandler((p, slot, stack, action) -> !rituals.isLocked(block.getLocation()));
                 // a fight interrupted by a crash leaves a marker on the altar: return its catalyst
-                Bukkit.getScheduler().runTask(Occultech.instance(), () -> rituals.recoverAltar(block));
+                io.github.amitelia.occultech.core.Tasks.at(block.getLocation(), () -> rituals.recoverAltar(block));
             }
         };
 
@@ -82,8 +81,8 @@ public class RitualAltar extends SlimefunItem {
             }
 
             @Override
-            public void tick(Block block, SlimefunItem sfItem, Config data) {
-                BlockMenu menu = BlockStorage.getInventory(block);
+            public void tick(Block block, OcItem sfItem, BlockData data) {
+                OcMenu menu = OcBlocks.getInventory(block);
                 ItemStack center = menu == null ? null : menu.getItemInSlot(CENTER_SLOT);
                 String status = rituals.altarStatus(block);
                 if (status == null) {
@@ -97,7 +96,7 @@ public class RitualAltar extends SlimefunItem {
             @Override
             public void onPlayerBreak(BlockBreakEvent e, ItemStack tool, List<ItemStack> drops) {
                 rituals.holograms().clear(e.getBlock());
-                BlockMenu menu = BlockStorage.getInventory(e.getBlock());
+                OcMenu menu = OcBlocks.getInventory(e.getBlock());
                 if (menu != null) {
                     menu.dropItems(e.getBlock().getLocation(), CENTER_SLOT);
                 }

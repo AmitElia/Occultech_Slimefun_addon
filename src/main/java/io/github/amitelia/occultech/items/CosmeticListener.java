@@ -24,8 +24,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 
 import io.github.amitelia.occultech.content.ItemKeys;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcBlocks;
 
 /**
  * World behavior of the cosmetic blocks:
@@ -53,7 +53,7 @@ public final class CosmeticListener implements Listener {
     private static final float[] PENTATONIC = { 0.749F, 0.841F, 1.0F, 1.122F, 1.26F, 1.498F, 1.682F };
 
     private final DecorationService decorations;
-    private final Map<UUID, Long> lastStep = new HashMap<>();
+    private final Map<UUID, Long> lastStep = new java.util.concurrent.ConcurrentHashMap<>();
 
     public CosmeticListener(DecorationService decorations) {
         this.decorations = decorations;
@@ -81,7 +81,7 @@ public final class CosmeticListener implements Listener {
         if (now - lastStep.getOrDefault(player.getUniqueId(), 0L) < STEP_COOLDOWN_MS) {
             return;
         }
-        String id = BlockStorage.checkID(under);
+        String id = OcBlocks.checkID(under);
         if (CHIMING.equals(id)) {
             lastStep.put(player.getUniqueId(), now);
             chime(under);
@@ -120,7 +120,7 @@ public final class CosmeticListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onDry(BlockFadeEvent e) {
         Material type = e.getBlock().getType();
-        if ((Tag.CORALS.isTagged(type) || CORAL_BLOCKS.contains(type)) && NEVER_DRY.contains(BlockStorage.checkID(e.getBlock()))) {
+        if ((Tag.CORALS.isTagged(type) || CORAL_BLOCKS.contains(type)) && NEVER_DRY.contains(OcBlocks.checkID(e.getBlock()))) {
             e.setCancelled(true);
         }
     }
@@ -129,13 +129,13 @@ public final class CosmeticListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSupportBroken(BlockBreakEvent e) {
         Block above = e.getBlock().getRelative(BlockFace.UP);
-        String id = BlockStorage.checkID(above);
+        String id = OcBlocks.checkID(above);
         if (id == null || !FLOWERS.contains(id)) {
             return;
         }
-        SlimefunItem item = SlimefunItem.getById(id);
+        OcItem item = OcItem.getById(id);
         decorations.remove(above);
-        BlockStorage.clearBlockInfo(above);
+        OcBlocks.clearBlockInfo(above);
         above.setType(Material.AIR, false);
         if (item != null) {
             ItemStack drop = item.getItem().clone();
@@ -147,7 +147,7 @@ public final class CosmeticListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onIgnite(org.bukkit.event.block.BlockIgniteEvent e) {
         Block below = e.getBlock().getRelative(BlockFace.DOWN);
-        if (!PRISMATIC.equals(BlockStorage.checkID(below)) || !decorations.coloredFire()) {
+        if (!PRISMATIC.equals(OcBlocks.checkID(below)) || !decorations.coloredFire()) {
             return;
         }
         e.setCancelled(true);
@@ -160,7 +160,7 @@ public final class CosmeticListener implements Listener {
     public void onPunchFire(org.bukkit.event.player.PlayerInteractEvent e) {
         Block block = e.getClickedBlock();
         if (e.getAction() != org.bukkit.event.block.Action.LEFT_CLICK_BLOCK || block == null || e.getBlockFace() != BlockFace.UP
-            || !DecorationService.prismaticLit(block) || !PRISMATIC.equals(BlockStorage.checkID(block))) {
+            || !DecorationService.prismaticLit(block) || !PRISMATIC.equals(OcBlocks.checkID(block))) {
             return;
         }
         e.setCancelled(true);

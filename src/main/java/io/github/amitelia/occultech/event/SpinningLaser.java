@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -142,7 +144,7 @@ final class SpinningLaser implements RaidHazard {
                         curtains.add(curtain);
                     } else {
                         org.bukkit.entity.ItemDisplay curtain = curtains.get(i);
-                        curtain.teleport(middle);
+                        Tasks.teleport(curtain, middle);
                         curtain.setInterpolationDelay(0);
                         curtain.setInterpolationDuration(age == warnTicks + 1 ? 6 : 1);   // rises as it starts to turn
                         curtain.setTransformation(shape);

@@ -25,9 +25,8 @@ import io.github.amitelia.occultech.items.RitualService;
 import io.github.amitelia.occultech.items.ServitorService;
 import io.github.amitelia.occultech.items.WeaponListener;
 import io.github.amitelia.occultech.setup.ContentRegistrar;
-import io.github.thebusybiscuit.slimefun4.api.SlimefunAddon;
 
-public final class Occultech extends JavaPlugin implements SlimefunAddon {
+public final class Occultech extends JavaPlugin {
 
     private static Occultech instance;
 
@@ -44,6 +43,7 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
     private io.github.amitelia.occultech.decor.FogMachines fogMachines;
     private io.github.amitelia.occultech.items.TalismanService talismans;
     private ContentRegistrar registrar;
+    private io.github.amitelia.occultech.platform.BlockRuntime blockRuntime;
     private io.github.amitelia.occultech.pack.ResourcePackService resourcePack;
     private io.github.amitelia.occultech.items.BlockSkinService skins;
     private io.github.amitelia.occultech.items.CustomBlockService customBlocks;
@@ -51,6 +51,8 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
     @Override
     public void onEnable() {
         instance = this;
+        io.github.amitelia.occultech.core.Tasks.init(this);
+        io.github.amitelia.occultech.core.ChunkHolds.init(this);
         saveDefaultConfig();
         // add settings introduced by newer versions to an existing config.yml
         getConfig().options().copyDefaults(true);
@@ -88,7 +90,7 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
                     bosses.setBody(new io.github.amitelia.occultech.integration.mythic.MythicBody(this, bodyMode));
                 }
                 if (packChanged) {
-                    getServer().getScheduler().runTask(this, () ->
+                    io.github.amitelia.occultech.core.Tasks.global(() ->
                         getServer().dispatchCommand(getServer().getConsoleSender(), "mythicmobs reload"));
                 }
             } catch (IOException | LinkageError e) {
@@ -101,7 +103,7 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
             try {
                 if (io.github.amitelia.occultech.integration.mythic.MythicPackInstaller.installModels(this)) {
                     // BetterModel normally loads its models after every plugin is enabled; reload only if it already had
-                    getServer().getScheduler().runTask(this, () -> {
+                    io.github.amitelia.occultech.core.Tasks.global(() -> {
                         if (!io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.available("occultech_volley")) {
                             getServer().dispatchCommand(getServer().getConsoleSender(), "bettermodel reload");
                         }
@@ -127,9 +129,15 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
         // custom blocks before the items: a custom block's item is made of the block state it places (no blink)
         customBlocks = new io.github.amitelia.occultech.items.CustomBlockService(this, resourcePack);
         customBlocks.start();
+        // Slimefun is SlimeFunCore (the ANO server's Folia rewrite); placed blocks are Occultech's own (BlockRuntime)
+        io.github.amitelia.occultech.platform.Platform.set(new io.github.amitelia.occultech.platform.sfcore.SfcBridge(this));
         registrar = new ContentRegistrar(this, catalog, rituals);
         registrar.registerAll();
         registrar.problems().forEach(problem -> getLogger().warning("Content problem: " + problem));
+        io.github.amitelia.occultech.platform.Platform.slimefun().register(io.github.amitelia.occultech.platform.OcItem.all(),
+            registrar.researches());
+        blockRuntime = new io.github.amitelia.occultech.platform.BlockRuntime();
+        blockRuntime.start(this);
 
         bosses.start();
         raids = new io.github.amitelia.occultech.event.RaidService(this, bosses);
@@ -219,6 +227,9 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
         if (registrar != null && registrar.arcaneAltar() != null) {
             registrar.arcaneAltar().shutdown();
         }
+        if (blockRuntime != null) {
+            blockRuntime.shutdown();   // last: everything above may still put items back into block menus
+        }
         instance = null;
     }
 
@@ -302,15 +313,4 @@ public final class Occultech extends JavaPlugin implements SlimefunAddon {
         return registrar;
     }
 
-    @Nonnull
-    @Override
-    public JavaPlugin getJavaPlugin() {
-        return this;
-    }
-
-    @Nullable
-    @Override
-    public String getBugTrackerURL() {
-        return null;
-    }
 }

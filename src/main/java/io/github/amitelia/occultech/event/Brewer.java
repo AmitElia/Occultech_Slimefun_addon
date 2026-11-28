@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -141,7 +143,7 @@ final class Brewer extends CouncilMember {
                 Location at = hand.clone().add(spot.toVector().subtract(hand.toVector()).multiply(progress)).add(0, Math.sin(Math.PI * progress) * 4, 0);
                 council.later(t, () -> {
                     if (bottle.isValid()) {
-                        bottle.teleport(at);
+                        Tasks.teleport(bottle, at);
                     }
                 });
             }

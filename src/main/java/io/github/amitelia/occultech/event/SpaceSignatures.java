@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -105,7 +107,7 @@ final class SpaceSignatures {
                             return;
                         }
                         meteor.setTeleportDuration(FALL);
-                        meteor.teleport(end);
+                        Tasks.teleport(meteor, end);
                         meteor.setInterpolationDelay(0);
                         meteor.setInterpolationDuration(FALL);
                         // tumbling about its middle: the shift keeps the turned cube centred
@@ -189,7 +191,7 @@ final class SpaceSignatures {
             for (int i = 0; i < moons.size(); i++) {
                 double a = angle + Math.PI * 2 * i / moons.size();
                 Location at = center.clone().add(Math.cos(a) * ORBIT, 0, Math.sin(a) * ORBIT);
-                moons.get(i).teleport(at);
+                Tasks.teleport(moons.get(i), at);
                 for (Player player : kit.playersNear(at, TOUCH)) {
                     Integer last = touched.get(player.getUniqueId());
                     if (last == null || age - last >= 20) {
@@ -374,7 +376,7 @@ final class SpaceSignatures {
                     floor.setY(edge.getLocation().getY());
                     floor.setYaw(0F);
                     floor.setPitch(0F);
-                    edge.teleport(floor);
+                    Tasks.teleport(edge, floor);
                 }
             }
             if (age++ % 5 != 0 || !kit.alive()) {

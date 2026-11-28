@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.decor;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -435,7 +437,7 @@ public final class FogMachines implements Listener {
                     int span = SEGMENTS[k + 1] - SEGMENTS[k];
                     double u = SEGMENTS[k + 1] / (double) PATH;
                     s.display.setTeleportDuration(span);
-                    s.display.teleport(place(nozzle, dir, u, s.side, s.reach));
+                    Tasks.teleport(s.display, place(nozzle, dir, u, s.side, s.reach));
                     s.display.setInterpolationDelay(0);
                     s.display.setInterpolationDuration(span);
                     s.display.setTransformation(transform(scale(u), s.roll + (float) (u * 0.6)));

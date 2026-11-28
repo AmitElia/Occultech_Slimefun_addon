@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.debug;
 
+import org.bukkit.inventory.ItemStack;
+
 import java.util.List;
 
 import org.bukkit.Bukkit;
@@ -11,8 +13,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 
 import io.github.amitelia.occultech.Occultech;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
 
 /**
  * {@code /occultech} admin command:
@@ -43,6 +45,70 @@ public final class OccultechCommand implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        // Folia: commands come in on the global thread, which can't touch the world; run them on the region that owns
+        // the player (or, from the console, spawn), where the self-test, showcase and block tools work
+        if (io.github.amitelia.occultech.core.Tasks.folia()) {
+            Runnable work = () -> handle(sender, command, label, args);
+            org.bukkit.entity.Player target = targetPlayer(args);
+            if (target != null) {
+                io.github.amitelia.occultech.core.Tasks.on(target, work);   // gives and unlocks touch that player
+                return true;
+            }
+            org.bukkit.Location at = targetLocation(sender, args);
+            if (at == null) {
+                at = sender instanceof org.bukkit.entity.Entity entity ? entity.getLocation()
+                    : sender instanceof BlockCommandSender block ? block.getBlock().getLocation()
+                    : org.bukkit.Bukkit.getWorlds().get(0).getSpawnLocation();
+            }
+            io.github.amitelia.occultech.core.Tasks.at(at, work);
+            return true;
+        }
+        return handle(sender, command, label, args);
+    }
+
+    /** Folia: the player a command acts on (gives, halo unlocks, the fog test on someone), or null. */
+    @javax.annotation.Nullable
+    private static org.bukkit.entity.Player targetPlayer(String[] args) {
+        String sub = args.length > 0 ? args[0].toLowerCase(java.util.Locale.ROOT) : "";
+        String name = null;
+        if ((sub.equals("lamp") || sub.equals("strobe") || sub.equals("fog")) && args.length >= 3 && args[1].equalsIgnoreCase("give")) {
+            name = args[2];
+        } else if (sub.equals("unlockhalos") && args.length == 2) {
+            name = args[1];
+        } else if (sub.equals("fogtest") && args.length >= 4 && !args[3].equalsIgnoreCase("at")) {
+            name = args[3];
+        }
+        return name == null ? null : Bukkit.getPlayerExact(name);
+    }
+
+    /** Folia: the place a command works at (coordinates it names, a fight it ends), or null for where the sender is. */
+    @javax.annotation.Nullable
+    private org.bukkit.Location targetLocation(CommandSender sender, String[] args) {
+        String sub = args.length > 0 ? args[0].toLowerCase(java.util.Locale.ROOT) : "";
+        World world = sender instanceof BlockCommandSender block ? block.getBlock().getWorld()
+            : sender instanceof org.bukkit.entity.Entity entity ? entity.getWorld() : Bukkit.getWorlds().get(0);
+        if (sub.equals("showcase") || sub.equals("selftest")) {
+            return Bukkit.getWorlds().get(0).getSpawnLocation();   // both work next to spawn
+        }
+        try {
+            if ((sub.equals("begin") && args.length == 4) || (sub.equals("restock") && args.length == 5)
+                || (sub.equals("inspect") && args.length == 4) || (sub.equals("setslot") && args.length >= 6)) {
+                return new org.bukkit.Location(world, Integer.parseInt(args[1]), Integer.parseInt(args[2]), Integer.parseInt(args[3]));
+            }
+            if (sub.equals("fogtest") && args.length >= 8 && args[3].equalsIgnoreCase("at")) {
+                return new org.bukkit.Location(world, Integer.parseInt(args[4]), Integer.parseInt(args[5]), Integer.parseInt(args[6]));
+            }
+            if (sub.equals("fights") && args.length == 3 && args[1].equalsIgnoreCase("end")) {
+                List<io.github.amitelia.occultech.boss.BossFight> fights = List.copyOf(plugin.rituals().bosses().fights());
+                return fights.get(Integer.parseInt(args[2]) - 1).center();
+            }
+        } catch (RuntimeException e) {
+            return null;   // bad numbers: the command itself reports them
+        }
+        return null;
+    }
+
+    private boolean handle(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1 && args[0].equalsIgnoreCase("selftest")) {
             new SelfTest(plugin, sender).run();
             return true;
@@ -112,8 +178,18 @@ public final class OccultechCommand implements TabExecutor {
                 sender.sendMessage("BetterModel is not installed.");
                 return true;
             }
-            for (org.bukkit.World world : plugin.getServer().getWorlds()) {
-                for (org.bukkit.entity.LivingEntity entity : world.getLivingEntities()) {
+            // Folia: only this region's entities can be read, so it looks 96 blocks around (Paper: every world)
+            List<org.bukkit.entity.LivingEntity> seen = new java.util.ArrayList<>();
+            if (io.github.amitelia.occultech.core.Tasks.folia()) {
+                org.bukkit.Location here = sender instanceof org.bukkit.entity.Entity e ? e.getLocation()
+                    : Bukkit.getWorlds().get(0).getSpawnLocation();
+                here.getWorld().getNearbyEntities(here, 96, 96, 96, e -> e instanceof org.bukkit.entity.LivingEntity)
+                    .forEach(e -> seen.add((org.bukkit.entity.LivingEntity) e));
+            } else {
+                plugin.getServer().getWorlds().forEach(w -> seen.addAll(w.getLivingEntities()));
+            }
+            {
+                for (org.bukkit.entity.LivingEntity entity : seen) {
                     List<String> lines = io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.describe(entity);
                     if (!lines.isEmpty()) {
                         org.bukkit.util.BoundingBox box = entity.getBoundingBox();
@@ -145,27 +221,33 @@ public final class OccultechCommand implements TabExecutor {
             return true;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("inspect") && args[1].equalsIgnoreCase("shrines")) {
-            java.util.Set<Block> shrines = new java.util.LinkedHashSet<>();
-            plugin.servitors().shrineLocations().forEach(at -> shrines.add(at.getBlock()));
-            // also the showcase's shrines, which only tick while someone is near
+            // registered shrines, and every chunk the showcase built in (its shrines only tick while someone is near);
+            // each chunk is read on its own region (Folia), loaded first: Occultech's block data lives in the chunk
+            java.util.Map<Long, org.bukkit.Location> chunks = new java.util.LinkedHashMap<>();
+            java.util.function.Consumer<org.bukkit.Location> add = at -> chunks.putIfAbsent(
+                ((long) (at.getBlockX() >> 4) << 32) ^ ((at.getBlockZ() >> 4) & 0xffffffffL), at);
+            plugin.servitors().shrineLocations().forEach(add);
             java.io.File file = new java.io.File(plugin.getDataFolder(), "showcase.yml");
             if (file.exists()) {
                 var data = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
                 World world = Bukkit.getWorld(data.getString("world", Bukkit.getWorlds().get(0).getName()));
                 for (String entry : data.getStringList("blocks")) {
                     String[] parts = entry.split(";", 4);
-                    Block block = world.getBlockAt(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
-                    if ("OCCULTECH_SERVITOR_SHRINE".equals(BlockStorage.checkID(block))) {
-                        shrines.add(block);
-                    }
+                    add.accept(new org.bukkit.Location(world, Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])));
                 }
             }
-            shrines.forEach(block -> inspect(sender, block));
+            chunks.values().forEach(at -> io.github.amitelia.occultech.core.Tasks.at(at, () -> {
+                for (var placed : OcBlocks.blocksIn(at.getChunk())) {
+                    if ("OCCULTECH_SERVITOR_SHRINE".equals(placed.getValue())) {
+                        inspect(sender, placed.getKey().getBlock());
+                    }
+                }
+            }));
             return true;
         }
         if (args.length >= 6 && args[0].equalsIgnoreCase("setslot")) {
             Block block = blockAt(sender, args);
-            BlockMenu menu = block == null ? null : BlockStorage.getInventory(block);
+            OcMenu menu = block == null ? null : OcBlocks.getInventory(block);
             if (menu != null) {
                 int amount = args.length > 6 ? Integer.parseInt(args[6]) : 1;
                 menu.replaceExistingItem(Integer.parseInt(args[4]), args[5].equalsIgnoreCase("none") ? null : DebugWorld.item(args[5], amount));
@@ -174,7 +256,7 @@ public final class OccultechCommand implements TabExecutor {
             return true;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("iteminfo")) {
-            io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem item = io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem.getById(args[1].toUpperCase());
+            io.github.amitelia.occultech.platform.OcItem item = io.github.amitelia.occultech.platform.OcItem.getById(args[1].toUpperCase());
             if (item == null) {
                 sender.sendMessage("No Slimefun item " + args[1]);
                 return true;
@@ -290,8 +372,8 @@ public final class OccultechCommand implements TabExecutor {
 
     private static void inspect(CommandSender sender, Block block) {
         sender.sendMessage("Block " + block.getType() + " at " + block.getX() + " " + block.getY() + " " + block.getZ()
-            + ": Slimefun id " + BlockStorage.checkID(block));
-        BlockMenu menu = BlockStorage.getInventory(block);
+            + ": Slimefun id " + OcBlocks.checkID(block));
+        OcMenu menu = OcBlocks.getInventory(block);
         if (menu == null) {
             sender.sendMessage("  no menu");
             return;
@@ -299,7 +381,7 @@ public final class OccultechCommand implements TabExecutor {
         for (int slot = 0; slot < menu.toInventory().getSize(); slot++) {
             org.bukkit.inventory.ItemStack item = menu.getItemInSlot(slot);
             if (item != null && !item.getType().isAir() && !menu.getPreset().getPresetSlots().contains(slot)) {
-                io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem sf = io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem.getByItem(item);
+                io.github.amitelia.occultech.platform.OcItem sf = io.github.amitelia.occultech.platform.OcItem.getByItem(item);
                 sender.sendMessage("  slot " + slot + ": " + (sf != null ? sf.getId() : item.getType()) + " x" + item.getAmount());
             }
         }

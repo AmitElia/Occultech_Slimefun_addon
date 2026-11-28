@@ -33,7 +33,7 @@ import org.bukkit.potion.PotionEffectType;
 
 import io.github.amitelia.occultech.content.ItemKeys;
 import io.github.amitelia.occultech.core.Keys;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
+import io.github.amitelia.occultech.platform.OcItem;
 
 /**
  * Tier-3 gear behavior.
@@ -65,48 +65,46 @@ public final class HollowGearListener implements Listener {
     private static final Particle.DustOptions WISP = new Particle.DustOptions(Color.fromRGB(90, 220, 230), 0.6F);
     private static final Particle.DustOptions ABYSSAL = new Particle.DustOptions(Color.fromRGB(60, 200, 190), 0.7F);
 
-    private final Map<UUID, double[]> lifesteal = new HashMap<>();
-    private int ticks;
+    private final Map<UUID, double[]> lifesteal = new java.util.concurrent.ConcurrentHashMap<>();
 
     public HollowGearListener(Plugin plugin) {
-        Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 10L, 10L);
+        io.github.amitelia.occultech.core.PlayerLoops.every(plugin, "hollow gear", 10L, this::tick);
     }
 
-    private void tick() {
-        ticks += 10;
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (ticks % 20 == 0 && WeaponListener.wearsAbyssalSet(player)) {
-                // Abyssal set: bubbles rising around you and a slow teal swirl at your feet
-                ThreadLocalRandom random = ThreadLocalRandom.current();
-                player.getWorld().spawnParticle(Particle.BUBBLE_POP, player.getLocation().add(random.nextDouble(-0.4, 0.4), random.nextDouble(0.2, 1.8),
-                    random.nextDouble(-0.4, 0.4)), 2, 0.05, 0.1, 0.05, 0.02);
-                double a = ticks * 0.05;
-                for (int i = 0; i < 3; i++) {
-                    double angle = a + Math.PI * 2 * i / 3;
-                    player.getWorld().spawnParticle(Particle.DUST, player.getLocation().add(Math.cos(angle) * 0.6, 0.1, Math.sin(angle) * 0.6), 1, 0, 0, 0, 0,
-                        ABYSSAL);
-                }
-                if (random.nextInt(4) == 0) {
-                    player.getWorld().spawnParticle(Particle.NAUTILUS, player.getLocation().add(0, 1.2, 0), 3, 0.3, 0.4, 0.3, 0.2);
-                }
+    /** One player, on their own thread (core/PlayerLoops); {@code ticks} is their own tick count. */
+    private void tick(Player player, long ticks) {
+
+        if (ticks % 20 == 0 && WeaponListener.wearsAbyssalSet(player)) {
+            // Abyssal set: bubbles rising around you and a slow teal swirl at your feet
+            ThreadLocalRandom random = ThreadLocalRandom.current();
+            player.getWorld().spawnParticle(Particle.BUBBLE_POP, player.getLocation().add(random.nextDouble(-0.4, 0.4), random.nextDouble(0.2, 1.8),
+                random.nextDouble(-0.4, 0.4)), 2, 0.05, 0.1, 0.05, 0.02);
+            double a = ticks * 0.05;
+            for (int i = 0; i < 3; i++) {
+                double angle = a + Math.PI * 2 * i / 3;
+                player.getWorld().spawnParticle(Particle.DUST, player.getLocation().add(Math.cos(angle) * 0.6, 0.1, Math.sin(angle) * 0.6), 1, 0, 0, 0, 0,
+                    ABYSSAL);
             }
-            if (wearsHollowSet(player) && ticks % 20 == 0) {
-                player.getWorld().spawnParticle(Particle.DUST, player.getLocation().add(0, 1, 0), 2, 0.3, 0.5, 0.3, 0, WISP);
-                player.getWorld().spawnParticle(Particle.SOUL, player.getLocation().add(0, 0.2, 0), 1, 0.2, 0.1, 0.2, 0.005);
+            if (random.nextInt(4) == 0) {
+                player.getWorld().spawnParticle(Particle.NAUTILUS, player.getLocation().add(0, 1.2, 0), 3, 0.3, 0.4, 0.3, 0.2);
             }
-            boolean aegisHeld = is(player.getInventory().getItemInMainHand(), AEGIS) || is(player.getInventory().getItemInOffHand(), AEGIS);
-            if (!aegisHeld) {
-                continue;
-            }
-            if (player.isBlocking()) {
-                double max = player.getAttribute(Attribute.MAX_HEALTH).getValue();
-                player.setHealth(Math.min(max, player.getHealth() + 1));
-                player.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, player.getLocation().add(0, 1.2, 0), 2, 0.3, 0.3, 0.3, 0);
-            }
-            if (ticks % 40 == 0) {
-                for (Player ally : player.getWorld().getNearbyPlayers(player.getLocation(), 6)) {
-                    ally.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 60, 0, true, true, true));
-                }
+        }
+        if (wearsHollowSet(player) && ticks % 20 == 0) {
+            player.getWorld().spawnParticle(Particle.DUST, player.getLocation().add(0, 1, 0), 2, 0.3, 0.5, 0.3, 0, WISP);
+            player.getWorld().spawnParticle(Particle.SOUL, player.getLocation().add(0, 0.2, 0), 1, 0.2, 0.1, 0.2, 0.005);
+        }
+        boolean aegisHeld = is(player.getInventory().getItemInMainHand(), AEGIS) || is(player.getInventory().getItemInOffHand(), AEGIS);
+        if (!aegisHeld) {
+            return;
+        }
+        if (player.isBlocking()) {
+            double max = player.getAttribute(Attribute.MAX_HEALTH).getValue();
+            player.setHealth(Math.min(max, player.getHealth() + 1));
+            player.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, player.getLocation().add(0, 1.2, 0), 2, 0.3, 0.3, 0.3, 0);
+        }
+        if (ticks % 40 == 0) {
+            for (Player ally : player.getWorld().getNearbyPlayers(player.getLocation(), 6)) {
+                ally.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 60, 0, true, true, true));
             }
         }
     }
@@ -203,7 +201,7 @@ public final class HollowGearListener implements Listener {
             return;
         }
         arrow.getPersistentDataContainer().remove(STORM_ARROW);
-        Bukkit.getScheduler().runTask(Bukkit.getPluginManager().getPlugin("Occultech"), () -> {
+        io.github.amitelia.occultech.core.Tasks.on(hit, () -> {
             if (!hit.isValid()) {
                 return;
             }
@@ -254,7 +252,7 @@ public final class HollowGearListener implements Listener {
         if (item == null || item.getType().isAir()) {
             return false;
         }
-        SlimefunItem sfItem = SlimefunItem.getByItem(item);
+        OcItem sfItem = OcItem.getByItem(item);
         return sfItem != null && sfItem.getId().equals(id);
     }
 }

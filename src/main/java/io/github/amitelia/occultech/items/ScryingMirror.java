@@ -20,34 +20,33 @@ import org.bukkit.persistence.PersistentDataType;
 import io.github.amitelia.occultech.boss.BossFight;
 import io.github.amitelia.occultech.core.Keys;
 import io.github.amitelia.occultech.ritual.Circles;
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockPlaceHandler;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockUseHandler;
-import io.github.thebusybiscuit.slimefun4.core.handlers.ItemUseHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
-import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockBreakHandler;
+import io.github.amitelia.occultech.platform.handlers.BlockPlaceHandler;
+import io.github.amitelia.occultech.platform.handlers.BlockUseHandler;
+import io.github.amitelia.occultech.platform.handlers.ItemUseHandler;
+import io.github.amitelia.occultech.platform.BlockData;
+import io.github.amitelia.occultech.platform.handlers.BlockTicker;
+import io.github.amitelia.occultech.platform.OcBlocks;
 
 /**
  * Scrying Mirror: a rare drop from the Masquerade. Right-click an altar while holding it to link it; placed, its
  * hologram shows that circle's state from afar (circle complete?, ritual running, boss and its health).
  */
-public class ScryingMirror extends SlimefunItem {
+public class ScryingMirror extends OcItem {
 
     static final String LINK_KEY = "occultech_link";
     private static final org.bukkit.NamespacedKey ITEM_LINK = new org.bukkit.NamespacedKey("occultech", "mirror_link");
 
-    public ScryingMirror(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals) {
+    public ScryingMirror(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals) {
         super(group, item, type, recipe, output);
 
         // link: right-click an altar with the mirror in hand
         addItemHandler((ItemUseHandler) e -> {
             Optional<Block> clicked = e.getClickedBlock();
-            String id = clicked.map(BlockStorage::checkID).orElse(null);
+            String id = clicked.map(OcBlocks::checkID).orElse(null);
             if (id == null || Circles.tierOfAltar(id).isEmpty()) {
                 return;
             }
@@ -68,7 +67,7 @@ public class ScryingMirror extends SlimefunItem {
             public void onPlayerPlace(BlockPlaceEvent e) {
                 String link = e.getItemInHand().getItemMeta().getPersistentDataContainer().get(ITEM_LINK, PersistentDataType.STRING);
                 if (link != null) {
-                    BlockStorage.addBlockInfo(e.getBlock(), LINK_KEY, link);
+                    OcBlocks.addBlockInfo(e.getBlock(), LINK_KEY, link);
                 }
             }
         });
@@ -85,7 +84,7 @@ public class ScryingMirror extends SlimefunItem {
             }
 
             @Override
-            public void tick(Block block, SlimefunItem sfItem, Config data) {
+            public void tick(Block block, OcItem sfItem, BlockData data) {
                 rituals.holograms().show(block, null, "&dScrying Mirror\n&f" + status(rituals, block));
             }
         });
@@ -122,7 +121,7 @@ public class ScryingMirror extends SlimefunItem {
 
     @Nullable
     private static Block linked(Block mirror) {
-        String link = BlockStorage.getLocationInfo(mirror.getLocation(), LINK_KEY);
+        String link = OcBlocks.getLocationInfo(mirror.getLocation(), LINK_KEY);
         if (link == null) {
             return null;
         }

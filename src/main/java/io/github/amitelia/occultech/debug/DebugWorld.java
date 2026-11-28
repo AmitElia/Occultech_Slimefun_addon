@@ -12,9 +12,9 @@ import io.github.amitelia.occultech.items.OfferingBowl;
 import io.github.amitelia.occultech.items.RitualAltar;
 import io.github.amitelia.occultech.ritual.CirclePattern;
 import io.github.amitelia.occultech.ritual.Circles;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
 
 /**
  * Shared helpers for the self-test and the showcase: placing Slimefun blocks and filling circle menus.
@@ -29,7 +29,7 @@ final class DebugWorld {
 
     /** Places a registered Slimefun block (type + block storage). Returns false if the id isn't registered. */
     static boolean placeSlimefun(Block block, String id, Recorder recorder) {
-        SlimefunItem item = SlimefunItem.getById(id);
+        OcItem item = OcItem.getById(id);
         if (item == null) {
             return false;
         }
@@ -46,7 +46,7 @@ final class DebugWorld {
             skull.setPlayerProfile(meta.getPlayerProfile());
             skull.update(true, false);
         }
-        BlockStorage.store(block, id);
+        OcBlocks.store(block, id);
         if (io.github.amitelia.occultech.Occultech.instance().skins() != null) {
             io.github.amitelia.occultech.Occultech.instance().skins().ensure(block);
         }
@@ -78,25 +78,26 @@ final class DebugWorld {
             }
             stack = new ItemStack(material);
         } else {
-            SlimefunItem item = SlimefunItem.getById(key);
-            if (item == null) {
+            OcItem item = OcItem.getById(key);
+            // another addon's Slimefun item (Slimefun builds it)
+            stack = item != null ? item.getItem().clone() : io.github.amitelia.occultech.platform.Platform.slimefun().create(key);
+            if (stack == null) {
                 return null;
             }
-            stack = item.getItem().clone();
         }
         stack.setAmount(amount);
         return stack;
     }
 
     static void setAltarCenter(Block altar, @Nullable ItemStack item) {
-        BlockMenu menu = BlockStorage.getInventory(altar);
+        OcMenu menu = OcBlocks.getInventory(altar);
         if (menu != null) {
             menu.replaceExistingItem(RitualAltar.CENTER_SLOT, item);
         }
     }
 
     static void setBowl(Block bowl, @Nullable ItemStack item) {
-        BlockMenu menu = BlockStorage.getInventory(bowl);
+        OcMenu menu = OcBlocks.getInventory(bowl);
         if (menu != null) {
             menu.replaceExistingItem(OfferingBowl.SLOT, item);
         }
@@ -105,7 +106,7 @@ final class DebugWorld {
     /** Empties the menu of a circle block before it is removed, so nothing drops. */
     static void emptyMenu(Block block) {
         Occultech.instance().rituals().holograms().clear(block);
-        String id = BlockStorage.checkID(block);
+        String id = OcBlocks.checkID(block);
         if (Circles.OFFERING_BOWL.equals(id)) {
             setBowl(block, null);
         } else if (Circles.INITIATE_ALTAR.equals(id)) {

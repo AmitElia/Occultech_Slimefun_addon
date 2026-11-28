@@ -23,24 +23,22 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitRunnable;
+import io.github.amitelia.occultech.core.Tasks;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
 import io.github.amitelia.occultech.core.Keys;
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
-import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
-import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
-import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
-import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockBreakHandler;
+import io.github.amitelia.occultech.platform.BlockData;
+import io.github.amitelia.occultech.platform.handlers.BlockTicker;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
+import io.github.amitelia.occultech.platform.OcMenuPreset;
+import io.github.amitelia.occultech.platform.ItemTransportFlow;
 
 /**
  * Arcane Altar (tier 0): Occultech's take on Slimefun's Ancient Altar, and it crafts the Ancient Altar's recipes too.
@@ -52,7 +50,7 @@ import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
  * result appears. Recipes are shapeless with amounts; any extra item type in the altar blocks the recipe.</li>
  * </ul>
  */
-public class ArcaneAltar extends SlimefunItem {
+public class ArcaneAltar extends OcItem {
 
     public static final int[] INPUTS = { 10, 11, 12, 19, 20, 21, 28, 29, 30 };
     public static final int OUTPUT = 24;
@@ -69,20 +67,20 @@ public class ArcaneAltar extends SlimefunItem {
     public record ArcaneRecipe(Map<String, Integer> needs, ItemStack output, String source) {}
 
     private final List<ArcaneRecipe> recipes = new ArrayList<>();
-    private final Map<Location, ItemDisplay[]> shown = new HashMap<>();
-    private final Map<Location, BukkitRunnable> infusing = new HashMap<>();
+    private final Map<Location, ItemDisplay[]> shown = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Location, Tasks.Task> infusing = new java.util.concurrent.ConcurrentHashMap<>();
     /** The pentagram glowing on the ground under a running infusion (O2's crisp pentagram, a floor hologram). */
-    private final Map<Location, RitualSigil> pentagrams = new HashMap<>();
+    private final Map<Location, RitualSigil> pentagrams = new java.util.concurrent.ConcurrentHashMap<>();
     /** What each running infusion will produce (handed out early if the altar is broken or the server stops). */
-    private final Map<Location, ItemStack> pending = new HashMap<>();
+    private final Map<Location, ItemStack> pending = new java.util.concurrent.ConcurrentHashMap<>();
     private final Plugin plugin;
 
-    public ArcaneAltar(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, Plugin plugin,
+    public ArcaneAltar(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, Plugin plugin,
         RitualService rituals) {
         super(group, item, type, recipe, output);
         this.plugin = plugin;
 
-        new BlockMenuPreset(getId(), MenuUtils.color("&5Arcane Altar")) {
+        new OcMenuPreset(getId(), MenuUtils.color("&5Arcane Altar")) {
             @Override
             public void init() {
                 setSize(45);
@@ -108,13 +106,13 @@ public class ArcaneAltar extends SlimefunItem {
             }
 
             @Override
-            public void newInstance(BlockMenu menu, Block block) {
+            public void newInstance(OcMenu menu, Block block) {
                 menu.addMenuClickHandler(BUTTON, (p, slot, stack, action) -> {
                     infuse(p, block, menu);
                     return false;
                 });
                 // an infusion a crash cut short: its ingredients go back into the altar
-                Bukkit.getScheduler().runTask(plugin, () -> recoverCrashed(block));
+                Tasks.at(block.getLocation(), () -> recoverCrashed(block));
             }
         };
 
@@ -125,9 +123,9 @@ public class ArcaneAltar extends SlimefunItem {
             }
 
             @Override
-            public void tick(Block block, SlimefunItem sfItem, Config data) {
+            public void tick(Block block, OcItem sfItem, BlockData data) {
                 if (!infusing.containsKey(block.getLocation())) {
-                    BlockMenu menu = BlockStorage.getInventory(block);
+                    OcMenu menu = OcBlocks.getInventory(block);
                     if (menu != null) {
                         showOnPedestals(block, menu);
                     }
@@ -141,7 +139,7 @@ public class ArcaneAltar extends SlimefunItem {
             public void onPlayerBreak(BlockBreakEvent e, ItemStack tool, List<ItemStack> drops) {
                 Location at = e.getBlock().getLocation();
                 rituals.holograms().clear(e.getBlock());
-                BukkitRunnable running = infusing.remove(at);
+                Tasks.Task running = infusing.remove(at);
                 if (running != null) {
                     running.cancel();
                 }
@@ -151,7 +149,7 @@ public class ArcaneAltar extends SlimefunItem {
                     at.getWorld().dropItemNaturally(at.clone().add(0.5, 1, 0.5), result);
                 }
                 clearDisplays(at);
-                BlockMenu menu = BlockStorage.getInventory(e.getBlock());
+                OcMenu menu = OcBlocks.getInventory(e.getBlock());
                 if (menu != null) {
                     menu.dropItems(at, INPUTS);
                     menu.dropItems(at, OUTPUT);
@@ -181,9 +179,22 @@ public class ArcaneAltar extends SlimefunItem {
     /** Adds every Slimefun Ancient Altar recipe (call once all addons have registered their items). */
     public int importAncientAltarRecipes() {
         int added = 0;
-        for (SlimefunItem item : Slimefun.getRegistry().getEnabledSlimefunItems()) {
-            if (RecipeType.ANCIENT_ALTAR.equals(item.getRecipeType()) && item.getRecipe() != null) {
-                addRecipe(item.getRecipe(), item.getRecipeOutput(), item.getAddon().getName());
+        var slimefun = io.github.amitelia.occultech.platform.Platform.slimefun();
+        for (var recipe : slimefun.ancientAltarRecipes()) {
+            ItemStack[] grid = new ItemStack[9];
+            boolean complete = true;
+            for (int i = 0; i < Math.min(9, recipe.ingredients().size()); i++) {
+                String id = recipe.ingredients().get(i);
+                if (id == null || id.equals("AIR")) {
+                    continue;
+                }
+                grid[i] = slimefun.ingredient(id);
+                complete &= grid[i] != null;
+            }
+            ItemStack output = slimefun.create(recipe.output());
+            if (complete && output != null) {
+                output.setAmount(recipe.amount());
+                addRecipe(grid, output, "Slimefun");
                 added++;
             }
         }
@@ -191,7 +202,7 @@ public class ArcaneAltar extends SlimefunItem {
     }
 
     @Nullable
-    private ArcaneRecipe match(BlockMenu menu) {
+    private ArcaneRecipe match(OcMenu menu) {
         Map<String, Integer> have = new HashMap<>();
         for (int slot : INPUTS) {
             ItemStack item = menu.getItemInSlot(slot);
@@ -213,7 +224,7 @@ public class ArcaneAltar extends SlimefunItem {
 
     // ------------------------------------------------------------------ infusion
 
-    private void infuse(Player player, Block altar, BlockMenu menu) {
+    private void infuse(Player player, Block altar, OcMenu menu) {
         String problem = tryInfuse(altar, menu);
         if (problem != null) {
             player.sendMessage(ChatColor.GRAY + problem);
@@ -223,7 +234,7 @@ public class ArcaneAltar extends SlimefunItem {
 
     /** Starts an infusion. Returns why it can't start, or null when it started. */
     @Nullable
-    public String tryInfuse(Block altar, BlockMenu menu) {
+    public String tryInfuse(Block altar, OcMenu menu) {
         if (infusing.containsKey(altar.getLocation())) {
             return "The altar is already infusing.";
         }
@@ -266,7 +277,7 @@ public class ArcaneAltar extends SlimefunItem {
         List<Block> missing = new ArrayList<>();
         for (int[] offset : RING) {
             Block pedestal = altar.getRelative(offset[0], 0, offset[1]);
-            if (!PEDESTAL.equals(BlockStorage.checkID(pedestal))) {
+            if (!PEDESTAL.equals(OcBlocks.checkID(pedestal))) {
                 missing.add(pedestal);
             }
         }
@@ -274,7 +285,7 @@ public class ArcaneAltar extends SlimefunItem {
     }
 
     /** About 3 seconds: the shown items rise and circle, motes stream in over a turning sigil, then the result appears. */
-    private void animate(Block altar, BlockMenu menu, ItemStack result) {
+    private void animate(Block altar, OcMenu menu, ItemStack result) {
         Location center = altar.getLocation().add(0.5, 1.2, 0.5);
         ItemDisplay[] displays = shown.getOrDefault(altar.getLocation(), new ItemDisplay[RING.length]);
         altar.getWorld().playSound(center, Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1F, 0.8F);
@@ -284,7 +295,7 @@ public class ArcaneAltar extends SlimefunItem {
         if (pentagram != null) {
             pentagrams.put(altar.getLocation(), pentagram);
         }
-        BukkitRunnable task = new BukkitRunnable() {
+        Tasks.Task task = new Tasks.Task() {
             private int tick;
 
             @Override
@@ -306,7 +317,7 @@ public class ArcaneAltar extends SlimefunItem {
                         double angle = Math.atan2(RING[i][1], RING[i][0]) + progress * Math.PI * 2;
                         double radius = 2.0 * (1 - progress * 0.85);
                         Location spot = altar.getLocation().add(0.5 + Math.cos(angle) * radius, 1.3 + progress * 1.2, 0.5 + Math.sin(angle) * radius);
-                        display.teleport(spot);
+                        Tasks.teleport(display, spot);
                         if (tick % 6 == 0) {
                             altar.getWorld().spawnParticle(Particle.TRAIL, spot, 1, 0, 0, 0, 0,
                                 new Particle.Trail(center.clone().add(0, 0.8, 0), ARCANE, 20));
@@ -327,7 +338,7 @@ public class ArcaneAltar extends SlimefunItem {
         };
         infusing.put(altar.getLocation(), task);
         pending.put(altar.getLocation(), result.clone());
-        task.runTaskTimer(plugin, 2L, 2L);
+        task.timerAt(altar.getLocation(), 2L, 2L);
     }
 
     private void closePentagram(Location at) {
@@ -337,7 +348,7 @@ public class ArcaneAltar extends SlimefunItem {
         }
     }
 
-    private void finish(Block altar, BlockMenu menu, ItemStack result) {
+    private void finish(Block altar, OcMenu menu, ItemStack result) {
         CrashLedger.clear(altar, LEDGER_KEY);
         infusing.remove(altar.getLocation());
         closePentagram(altar.getLocation());
@@ -382,7 +393,7 @@ public class ArcaneAltar extends SlimefunItem {
 
     // ------------------------------------------------------------------ the pedestals show what's inside
 
-    private void showOnPedestals(Block altar, BlockMenu menu) {
+    private void showOnPedestals(Block altar, OcMenu menu) {
         List<ItemStack> distinct = new ArrayList<>();
         for (int slot : INPUTS) {
             ItemStack item = menu.getItemInSlot(slot);
@@ -395,7 +406,7 @@ public class ArcaneAltar extends SlimefunItem {
         ItemDisplay[] displays = shown.computeIfAbsent(altar.getLocation(), l -> new ItemDisplay[RING.length]);
         for (int i = 0; i < RING.length; i++) {
             Block pedestal = altar.getRelative(RING[i][0], 0, RING[i][1]);
-            ItemStack want = i < distinct.size() && PEDESTAL.equals(BlockStorage.checkID(pedestal)) ? distinct.get(i) : null;
+            ItemStack want = i < distinct.size() && PEDESTAL.equals(OcBlocks.checkID(pedestal)) ? distinct.get(i) : null;
             ItemDisplay display = displays[i];
             if (want == null) {
                 if (display != null) {
@@ -447,7 +458,7 @@ public class ArcaneAltar extends SlimefunItem {
     /** Self-test only: stops an infusion as a crash would (no result, the ledger left in place). */
     public void crashForTest(Block altar) {
         Location at = altar.getLocation();
-        BukkitRunnable running = infusing.remove(at);
+        Tasks.Task running = infusing.remove(at);
         if (running != null) {
             running.cancel();
         }
@@ -459,13 +470,13 @@ public class ArcaneAltar extends SlimefunItem {
     /** Plugin disable: no displays left behind. */
     public void shutdown() {
         new ArrayList<>(shown.keySet()).forEach(this::clearDisplays);
-        infusing.values().forEach(BukkitRunnable::cancel);
+        infusing.values().forEach(Tasks.Task::cancel);
         infusing.clear();
         new ArrayList<>(pentagrams.keySet()).forEach(this::closePentagram);
         // the server is stopping: hand out the results now rather than lose them
         pending.forEach((at, result) -> {
             CrashLedger.clear(at.getBlock(), LEDGER_KEY);
-            BlockMenu menu = BlockStorage.getInventory(at.getBlock());
+            OcMenu menu = OcBlocks.getInventory(at.getBlock());
             if (menu != null && MenuUtils.isEmpty(menu.getItemInSlot(OUTPUT))) {
                 menu.replaceExistingItem(OUTPUT, result);
             } else {
@@ -486,7 +497,7 @@ public class ArcaneAltar extends SlimefunItem {
 
     /** Runs once all addons have loaded (Slimefun recipes from other addons exist by then). */
     public void importLater() {
-        Bukkit.getScheduler().runTask(plugin, () -> plugin.getLogger().info("Arcane Altar: imported " + importAncientAltarRecipes()
+        Tasks.global(() -> plugin.getLogger().info("Arcane Altar: imported " + importAncientAltarRecipes()
             + " Slimefun Ancient Altar recipes"));
     }
 }

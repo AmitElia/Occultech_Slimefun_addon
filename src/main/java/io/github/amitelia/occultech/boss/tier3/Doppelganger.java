@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier3;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.boss.FloorDecals;
 
 import java.util.ArrayDeque;
@@ -163,7 +165,7 @@ public final class Doppelganger extends BossBehavior {
         } else {
             // the vanilla body floats down itself (no gravity, set down a little each tick)
             body.setGravity(false);
-            body.teleport(body.getLocation().add(0, DROP, 0));
+            Tasks.teleport(body, body.getLocation().add(0, DROP, 0));
         }
         body.getWorld().playSound(body.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.6F, 0.6F);
     }
@@ -248,13 +250,13 @@ public final class Doppelganger extends BossBehavior {
             return;
         }
         // the death clip (3.6 s): the porcelain comes back from the feet up, then the strings drop and haul it away
-        org.bukkit.plugin.Plugin plugin = org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Doppelganger.class);
+        Location at = boss.getLocation();
         for (int i = SHELLS.length - 1; i >= 0; i--) {
             String shell = "blank_" + SHELLS[i];
             long delay = 11 + (SHELL_OFF[SHELL_OFF.length - 1] - SHELL_OFF[i]);
-            org.bukkit.Bukkit.getScheduler().runTaskLater(plugin, () -> corpse.showPart(shell), delay);
+            io.github.amitelia.occultech.core.Tasks.at(at, () -> corpse.showPart(shell), delay);
         }
-        org.bukkit.Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        io.github.amitelia.occultech.core.Tasks.at(at, () -> {
             for (String s : STRANDS) {
                 corpse.showPart("strand_" + s);
             }
@@ -273,7 +275,7 @@ public final class Doppelganger extends BossBehavior {
         if (now < born + READY) {
             if (model == null && body.isValid() && now <= born + LAND) {
                 // the vanilla descent: an even drift down to the floor by touchdown
-                body.teleport(body.getLocation().subtract(0, DROP / LAND, 0));
+                Tasks.teleport(body, body.getLocation().subtract(0, DROP / LAND, 0));
                 if (now == born + LAND) {
                     body.setGravity(true);
                 }
@@ -487,7 +489,10 @@ public final class Doppelganger extends BossBehavior {
             m.setInvulnerable(true);
             Keys.setUnhittable(m, true);
             m.setGlowing(true);
-            shadeTeam().addEntity(m);
+            org.bukkit.scoreboard.Team team = shadeTeam();
+            if (team != null) {
+                team.addEntity(m);
+            }
         });
         shadeModel = fight.wearModel(ECHO_MODEL, shade, null);
         if (shadeModel != null) {
@@ -555,7 +560,7 @@ public final class Doppelganger extends BossBehavior {
             shadeStepTicks = 0;
         } else if (++shadeStepTicks > ECHO_POINT_TICKS) {
             // stuck on the way (a wall, a ledge): on to the point, so the run always finishes
-            shade.teleport(next);
+            Tasks.teleport(shade, next);
             echoIndex++;
             shadeStepTicks = 0;
         } else {
@@ -617,8 +622,15 @@ public final class Doppelganger extends BossBehavior {
         return item;
     }
 
-    /** A scoreboard team only for the outline colour of the dark copy. */
+    /**
+     * A scoreboard team only for the outline colour of the dark copy (violet). Folia has no scoreboard API: there the
+     * outline stays the default white (null).
+     */
+    @javax.annotation.Nullable
     private static org.bukkit.scoreboard.Team shadeTeam() {
+        if (io.github.amitelia.occultech.core.Tasks.folia()) {
+            return null;
+        }
         org.bukkit.scoreboard.Scoreboard board = org.bukkit.Bukkit.getScoreboardManager().getMainScoreboard();
         org.bukkit.scoreboard.Team team = board.getTeam("occultech_shade");
         if (team == null) {

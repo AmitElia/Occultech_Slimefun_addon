@@ -24,10 +24,9 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
 import io.github.amitelia.occultech.core.Keys;
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.ItemUseHandler;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.ItemUseHandler;
 
 /**
  * Gallus Egg: right-click to hatch a big rideable chicken for yourself. Movement keys steer it (it faces where you
@@ -43,14 +42,14 @@ public class GallusEgg extends OccultItem implements Listener {
     private static final double FLAP = 0.55;
     private static final double GLIDE = -0.12;
 
-    private final Map<UUID, Chicken> mounts = new HashMap<>();
-    private final Map<UUID, Long> cooldowns = new HashMap<>();
-    private final Map<UUID, Long> lastFlap = new HashMap<>();
+    private final Map<UUID, Chicken> mounts = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Long> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastFlap = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public GallusEgg(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, Plugin plugin) {
+    public GallusEgg(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, Plugin plugin) {
         super(group, item, type, recipe, output);
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::steer, 1L, 1L);
+        // each mount steers itself (an entity task per mount; its rider rides it, so both are on one region: Folia)
 
         addItemHandler((ItemUseHandler) e -> {
             e.cancel();
@@ -85,21 +84,25 @@ public class GallusEgg extends OccultItem implements Listener {
         });
         mount.addPassenger(player);
         mounts.put(player.getUniqueId(), mount);
+        UUID riderId = player.getUniqueId();
+        io.github.amitelia.occultech.core.Tasks.onTimer(mount, handle -> {
+            if (!steer(riderId, mount)) {
+                handle.cancel();
+            }
+        }, 1L, 1L);
         at.getWorld().spawnParticle(Particle.ITEM, at.clone().add(0, 0.5, 0), 20, 0.4, 0.3, 0.4, 0.05, new ItemStack(org.bukkit.Material.EGG));
         at.getWorld().playSound(at, Sound.ENTITY_CHICKEN_EGG, 1F, 0.6F);
     }
 
-    /** Every tick: steer each mount from its rider's keys; remove mounts whose rider left. */
-    private void steer() {
+    /** Every tick, on the mount's thread: steer it from its rider's keys. False once its rider left (it's gone). */
+    private boolean steer(UUID riderId, Chicken mount) {
         long now = System.currentTimeMillis();
-        for (Iterator<Map.Entry<UUID, Chicken>> it = mounts.entrySet().iterator(); it.hasNext();) {
-            Map.Entry<UUID, Chicken> entry = it.next();
-            Chicken mount = entry.getValue();
-            Player rider = Bukkit.getPlayer(entry.getKey());
+        {
+            Player rider = Bukkit.getPlayer(riderId);
             if (rider == null || !mount.isValid() || !mount.getPassengers().contains(rider)) {
                 dismiss(mount);
-                it.remove();
-                continue;
+                mounts.remove(riderId, mount);
+                return false;
             }
             Input input = rider.getCurrentInput();
             double forward = (input.isForward() ? 1 : 0) - (input.isBackward() ? 1 : 0);
@@ -112,8 +115,8 @@ public class GallusEgg extends OccultItem implements Listener {
                 move.normalize().multiply(input.isSprint() ? SPRINT_SPEED : SPEED);
             }
             double y = mount.getVelocity().getY();
-            if (input.isJump() && now - lastFlap.getOrDefault(entry.getKey(), 0L) > 350) {
-                lastFlap.put(entry.getKey(), now);
+            if (input.isJump() && now - lastFlap.getOrDefault(riderId, 0L) > 350) {
+                lastFlap.put(riderId, now);
                 y = FLAP;
                 mount.getWorld().playSound(mount.getLocation(), Sound.ENTITY_PARROT_FLY, 0.8F, 0.8F);
                 mount.getWorld().spawnParticle(Particle.CLOUD, mount.getLocation(), 4, 0.4, 0.1, 0.4, 0.02);
@@ -124,6 +127,7 @@ public class GallusEgg extends OccultItem implements Listener {
             mount.setRotation(yaw, 0);
             mount.setBodyYaw(yaw);
         }
+        return true;
     }
 
     private static void dismiss(Chicken mount) {
@@ -143,7 +147,13 @@ public class GallusEgg extends OccultItem implements Listener {
 
     /** Plugin disable: no mounts left behind. */
     public void shutdown() {
-        mounts.values().forEach(GallusEgg::dismiss);
+        for (Chicken mount : mounts.values()) {
+            try {
+                dismiss(mount);
+            } catch (RuntimeException e) {
+                // Folia, shutting down: another region's mount; mounts aren't saved, so it goes anyway
+            }
+        }
         mounts.clear();
     }
 }

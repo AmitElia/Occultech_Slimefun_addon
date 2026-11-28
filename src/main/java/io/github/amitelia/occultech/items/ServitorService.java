@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.items;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -45,10 +47,8 @@ import io.github.amitelia.occultech.content.ItemKeys;
 import io.github.amitelia.occultech.core.Keys;
 import io.github.amitelia.occultech.ritual.Circles;
 import io.github.amitelia.occultech.ritual.RitualRecipe;
-import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
-import io.github.thebusybiscuit.slimefun4.libraries.dough.protection.Interaction;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
 
 /**
  * Runs the work of every loaded Servitor Shrine: the contract's job, the floating spirit, speed-ups, the Ward
@@ -126,22 +126,22 @@ public final class ServitorService implements Listener {
         boolean tethered;
         ItemDisplay spirit;
         /** The linked Nexus's menu this tick, or null. */
-        BlockMenu nexus;
+        OcMenu nexus;
         String status = "&7Idle";
         double patrol;
         int strayCheck;
     }
 
-    private final Map<Location, Shrine> shrines = new HashMap<>();
-    private final Map<Location, Long> idols = new HashMap<>();
-    private final Map<Location, Long> nexuses = new HashMap<>();
+    private final Map<Location, Shrine> shrines = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Location, Long> idols = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Location, Long> nexuses = new java.util.concurrent.ConcurrentHashMap<>();
     /** shrine -> its Nexus, recomputed on every sweep and whenever a Nexus appears. */
-    private Map<Location, Location> links = new HashMap<>();
+    private volatile Map<Location, Location> links = new java.util.concurrent.ConcurrentHashMap<>();
     private RitualService rituals;
 
     public ServitorService(Plugin plugin) {
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::sweep, 100L, 100L);
+        io.github.amitelia.occultech.core.Tasks.globalTimer(this::sweep, 100L, 100L);
     }
 
     /** The Acolyte contract needs the ritual service (set after both exist). */
@@ -152,13 +152,15 @@ public final class ServitorService implements Listener {
     // ------------------------------------------------------------------ shrine lifecycle
 
     /** Called by the shrine's ticker. Returns a status line for its hologram. */
-    String tick(Block block, BlockMenu menu, int[] store, int contractSlot, int upgradeSlot) {
+    String tick(Block block, OcMenu menu, int[] store, int contractSlot, int upgradeSlot) {
         Shrine shrine = register(block.getLocation());
         long now = System.currentTimeMillis();
         shrine.contract = Contract.of(MenuUtils.keyOf(menu.getItemInSlot(contractSlot)));
         shrine.tethered = TETHER_ID.equals(MenuUtils.keyOf(menu.getItemInSlot(upgradeSlot)));
         Location nexusAt = links.get(block.getLocation());
-        shrine.nexus = nexusAt == null ? null : BlockStorage.getInventory(nexusAt);
+        // a Nexus links shrines within 24 blocks, which Folia keeps in one region while both are loaded; if it ever
+        // isn't ours this tick, the shrine works from its own store rather than touch another region's block
+        shrine.nexus = nexusAt == null || !Tasks.owns(nexusAt) ? null : OcBlocks.getInventory(nexusAt);
         shrine.status = status(block, menu, store, shrine, now);
         if (shrine.nexus != null && shrine.contract != null && shrine.contract != Contract.WARD) {
             shrine.status += " &3-> Nexus"; // output goes to the Nexus store, so say so
@@ -166,7 +168,7 @@ public final class ServitorService implements Listener {
         return shrine.status;
     }
 
-    private String status(Block block, BlockMenu menu, int[] store, Shrine shrine, long now) {
+    private String status(Block block, OcMenu menu, int[] store, Shrine shrine, long now) {
         ensureSpirit(block, shrine);
         sparkle(shrine);
 
@@ -235,8 +237,8 @@ public final class ServitorService implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onShrinePlace(org.bukkit.event.block.BlockPlaceEvent e) {
-        io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem item =
-            io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem.getByItem(e.getItemInHand());
+        io.github.amitelia.occultech.platform.OcItem item =
+            io.github.amitelia.occultech.platform.OcItem.getByItem(e.getItemInHand());
         if (item != null && SHRINE_ID.equals(item.getId()) && !canPlace(e.getBlock().getLocation())) {
             e.setCancelled(true);
             e.getPlayer().sendMessage(org.bukkit.ChatColor.RED + "Too many spirits bound nearby (max " + MAX_NEARBY
@@ -365,12 +367,12 @@ public final class ServitorService implements Listener {
         long now = System.currentTimeMillis();
         long until = Math.max(now, now + empoweredFor(shrine));
         until = Math.min(now + 24 * EMPOWER_MS, until + EMPOWER_MS);
-        BlockStorage.addBlockInfo(shrine, EMPOWERED_KEY, String.valueOf(until));
+        OcBlocks.addBlockInfo(shrine, EMPOWERED_KEY, String.valueOf(until));
     }
 
     /** Remaining empowered time in ms (0 if none). */
     public long empoweredFor(Block shrine) {
-        String until = BlockStorage.getLocationInfo(shrine.getLocation(), EMPOWERED_KEY);
+        String until = OcBlocks.getLocationInfo(shrine.getLocation(), EMPOWERED_KEY);
         if (until == null) {
             return 0;
         }
@@ -432,7 +434,7 @@ public final class ServitorService implements Listener {
 
     // ------------------------------------------------------------------ jobs
 
-    private void harvest(Block shrineBlock, BlockMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
+    private void harvest(Block shrineBlock, OcMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
         for (Block crop : area(shrineBlock, Contract.HARVEST.radius(shrine.tethered), 1)) {
             if (!(crop.getBlockData() instanceof Ageable ageable)) {
                 continue;
@@ -459,7 +461,7 @@ public final class ServitorService implements Listener {
         rest(shrine, shrineBlock);
     }
 
-    private void gather(Block shrineBlock, BlockMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
+    private void gather(Block shrineBlock, OcMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
         Location center = shrineBlock.getLocation().add(0.5, 0.5, 0.5);
         int radius = Contract.GATHER.radius(shrine.tethered);
         Collection<Entity> nearby = center.getWorld().getNearbyEntities(center, radius + 0.5, 2, radius + 0.5, e -> e instanceof Item);
@@ -483,7 +485,7 @@ public final class ServitorService implements Listener {
     }
 
     /** Brewer's Aid: fuel with blaze powder; add nether wart to stands holding only water bottles. From the store. */
-    private void brew(Block shrineBlock, BlockMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
+    private void brew(Block shrineBlock, OcMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
         for (Block block : area(shrineBlock, Contract.BREWER.radius(shrine.tethered), 1)) {
             if (block.getType() != Material.BREWING_STAND || !mayWork(owner, block) || !(block.getState() instanceof BrewingStand stand)) {
                 continue;
@@ -505,7 +507,7 @@ public final class ServitorService implements Listener {
         rest(shrine, shrineBlock);
     }
 
-    private void shear(Block shrineBlock, BlockMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
+    private void shear(Block shrineBlock, OcMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
         Location center = shrineBlock.getLocation().add(0.5, 0.5, 0.5);
         int radius = Contract.SHEPHERD.radius(shrine.tethered);
         for (Entity entity : center.getWorld().getNearbyEntities(center, radius + 0.5, 2, radius + 0.5, e -> e instanceof Sheep)) {
@@ -524,7 +526,7 @@ public final class ServitorService implements Listener {
     }
 
     /** Beekeeper: honeycomb from full hives and nests; no player action, so bees never get angry. */
-    private void keepBees(Block shrineBlock, BlockMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
+    private void keepBees(Block shrineBlock, OcMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
         for (Block block : area(shrineBlock, Contract.BEEKEEPER.radius(shrine.tethered), 1)) {
             if (!(block.getBlockData() instanceof Beehive hive) || hive.getHoneyLevel() < hive.getMaximumHoneyLevel() || !mayWork(owner, block)) {
                 continue;
@@ -543,13 +545,13 @@ public final class ServitorService implements Listener {
      * the shrine's store. Tops up bowls already holding the right item, else fills an empty bowl. Never starts a ritual,
      * and never touches a circle that is running a ritual or a fight.
      */
-    private void serveAltar(Block shrineBlock, BlockMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
+    private void serveAltar(Block shrineBlock, OcMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
         if (rituals == null) {
             return;
         }
         int radius = Contract.ACOLYTE.radius(shrine.tethered);
         for (Block altar : area(shrineBlock, radius, 2)) {
-            String id = BlockStorage.checkID(altar);
+            String id = OcBlocks.checkID(altar);
             if (id == null || Circles.tierOfAltar(id).isEmpty() || !mayWork(owner, altar) || rituals.isLocked(altar.getLocation())
                 || rituals.bosses().fightAt(altar).isPresent()) {
                 continue;
@@ -575,11 +577,11 @@ public final class ServitorService implements Listener {
     }
 
     /** Moves up to what one bowl still needs of {@code key} from the store into that bowl. True if anything moved. */
-    private static boolean restock(BlockMenu store, int[] storeSlots, List<Block> bowls, String key, int needed) {
-        BlockMenu target = null;
+    private static boolean restock(OcMenu store, int[] storeSlots, List<Block> bowls, String key, int needed) {
+        OcMenu target = null;
         int have = 0;
         for (Block bowl : bowls) {
-            BlockMenu menu = BlockStorage.getInventory(bowl);
+            OcMenu menu = OcBlocks.getInventory(bowl);
             ItemStack content = menu == null ? null : menu.getItemInSlot(OfferingBowl.SLOT);
             if (menu != null && !MenuUtils.isEmpty(content) && key.equals(MenuUtils.keyOf(content))) {
                 target = menu;
@@ -589,7 +591,7 @@ public final class ServitorService implements Listener {
         }
         if (target == null) {
             for (Block bowl : bowls) {
-                BlockMenu menu = BlockStorage.getInventory(bowl);
+                OcMenu menu = OcBlocks.getInventory(bowl);
                 if (menu != null && MenuUtils.isEmpty(menu.getItemInSlot(OfferingBowl.SLOT))) {
                     target = menu;
                     break;
@@ -622,12 +624,12 @@ public final class ServitorService implements Listener {
     // ------------------------------------------------------------------ helpers
 
     private boolean mayWork(@Nullable OfflinePlayer owner, Block block) {
-        return owner != null && Slimefun.getProtectionManager().hasPermission(owner, block, Interaction.BREAK_BLOCK);
+        return owner != null && io.github.amitelia.occultech.platform.Platform.slimefun().hasPermission(owner, block, io.github.amitelia.occultech.platform.SlimefunBridge.Action.BREAK_BLOCK);
     }
 
     @Nullable
     private static OfflinePlayer owner(Block block) {
-        String owner = BlockStorage.getLocationInfo(block.getLocation(), OWNER_KEY);
+        String owner = OcBlocks.getLocationInfo(block.getLocation(), OWNER_KEY);
         try {
             return owner == null ? null : Bukkit.getOfflinePlayer(UUID.fromString(owner));
         } catch (IllegalArgumentException e) {
@@ -651,20 +653,20 @@ public final class ServitorService implements Listener {
     }
 
     /** Supplies come from the shrine's own store first, then from its Nexus. */
-    private static boolean takeFromStore(Shrine shrine, BlockMenu menu, int[] store, Material type) {
+    private static boolean takeFromStore(Shrine shrine, OcMenu menu, int[] store, Material type) {
         return takeFromStore(menu, store, type) || (shrine.nexus != null && takeFromStore(shrine.nexus, ServitorNexus.STORE, type));
     }
 
     /** Output goes to the Nexus first (when linked), then the shrine's own store. Returns what didn't fit. */
-    private static ItemStack push(Shrine shrine, BlockMenu menu, int[] store, ItemStack item) {
+    private static ItemStack push(Shrine shrine, OcMenu menu, int[] store, ItemStack item) {
         ItemStack rest = shrine.nexus != null ? shrine.nexus.pushItem(item, ServitorNexus.STORE) : item;
         return rest == null ? null : menu.pushItem(rest, store);
     }
 
-    private static boolean takeFromStore(BlockMenu menu, int[] store, Material type) {
+    private static boolean takeFromStore(OcMenu menu, int[] store, Material type) {
         for (int slot : store) {
             ItemStack item = menu.getItemInSlot(slot);
-            if (!MenuUtils.isEmpty(item) && item.getType() == type && io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem.getByItem(item) == null) {
+            if (!MenuUtils.isEmpty(item) && item.getType() == type && io.github.amitelia.occultech.platform.ItemIds.of(item) == null) {
                 menu.consumeItem(slot, 1);
                 return true;
             }
@@ -672,7 +674,7 @@ public final class ServitorService implements Listener {
         return false;
     }
 
-    private static void storeAll(Shrine shrine, BlockMenu menu, int[] store, List<ItemStack> items, Location near) {
+    private static void storeAll(Shrine shrine, OcMenu menu, int[] store, List<ItemStack> items, Location near) {
         for (ItemStack drop : items) {
             ItemStack rest = push(shrine, menu, store, drop);
             if (rest != null) {
@@ -681,7 +683,7 @@ public final class ServitorService implements Listener {
         }
     }
 
-    private static boolean hasRoom(BlockMenu menu, int[] store) {
+    private static boolean hasRoom(OcMenu menu, int[] store) {
         for (int slot : store) {
             ItemStack item = menu.getItemInSlot(slot);
             if (MenuUtils.isEmpty(item) || item.getAmount() < item.getMaxStackSize()) {
@@ -793,23 +795,43 @@ public final class ServitorService implements Listener {
     /** Spirits only go where entities tick: in a chunk that stopped ticking a spirit is stranded (see ensureSpirit). */
     private static void moveSpirit(Shrine shrine, Location to) {
         if (shrine.spirit != null && shrine.spirit.isValid() && entitiesTick(to)) {
-            shrine.spirit.teleport(to.clone().add(0.5, 1.6, 0.5));
+            Tasks.teleport(shrine.spirit, to.clone().add(0.5, 1.6, 0.5));
         }
     }
 
+    /** Forgets shrines and nexuses whose block went or stopped ticking; each block checked on its own region. */
     private void sweep() {
         long now = System.currentTimeMillis();
-        shrines.entrySet().removeIf(entry -> {
-            boolean gone = now - entry.getValue().lastSeen > SEEN_TIMEOUT_MS * 3
-                || !entry.getKey().isChunkLoaded() || BlockStorage.checkID(entry.getKey()) == null;
-            if (gone && entry.getValue().spirit != null) {
-                entry.getValue().spirit.remove();
+        for (Map.Entry<Location, Shrine> entry : shrines.entrySet()) {
+            Location at = entry.getKey();
+            Shrine shrine = entry.getValue();
+            if (now - shrine.lastSeen > SEEN_TIMEOUT_MS * 3) {
+                // its chunk unloaded or the block stopped ticking: its spirit display (never saved) goes on its region
+                shrines.remove(at, shrine);
+                if (shrine.spirit != null) {
+                    ItemDisplay spirit = shrine.spirit;
+                    Tasks.on(spirit, spirit::remove);
+                }
+                continue;
             }
-            return gone;
-        });
+            Tasks.at(at, () -> {
+                if (OcBlocks.checkID(at) == null) {
+                    shrines.remove(at, shrine);
+                    if (shrine.spirit != null) {
+                        shrine.spirit.remove();
+                    }
+                }
+            });
+        }
         idols.entrySet().removeIf(entry -> now - entry.getValue() > SEEN_TIMEOUT_MS * 3);
-        nexuses.entrySet().removeIf(entry -> now - entry.getValue() > SEEN_TIMEOUT_MS * 3 || !entry.getKey().isChunkLoaded()
-            || BlockStorage.checkID(entry.getKey()) == null);
+        nexuses.entrySet().removeIf(entry -> now - entry.getValue() > SEEN_TIMEOUT_MS * 3);
+        for (Location nexus : nexuses.keySet()) {
+            Tasks.at(nexus, () -> {
+                if (OcBlocks.checkID(nexus) == null) {
+                    nexuses.remove(nexus);
+                }
+            });
+        }
         relink();
     }
 
@@ -834,7 +856,11 @@ public final class ServitorService implements Listener {
     public void shutdown() {
         for (Shrine shrine : shrines.values()) {
             if (shrine.spirit != null) {
-                shrine.spirit.remove();
+                try {
+                    shrine.spirit.remove();
+                } catch (RuntimeException e) {
+                    // Folia, shutting down: another region's display; spirits are never saved, so it goes anyway
+                }
             }
         }
         shrines.clear();

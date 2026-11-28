@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import javax.annotation.Nullable;
 
 import net.kyori.adventure.text.Component;
@@ -63,7 +65,7 @@ final class SamuraiSignatures {
             Location to = safeSpot(from, 8, 16);
             from.getWorld().spawnParticle(Particle.PORTAL, from.clone().add(0, 1, 0), 40, 0.4, 0.8, 0.4, 0.4);
             if (to != null) {
-                kit.body.teleport(to);
+                Tasks.teleport(kit.body, to);
                 to.getWorld().spawnParticle(Particle.PORTAL, to.clone().add(0, 1, 0), 40, 0.4, 0.8, 0.4, 0.4);
                 to.getWorld().playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 1F);
             }
@@ -116,8 +118,8 @@ final class SamuraiSignatures {
             playerTo.setPitch(theirs.getPitch());
             Location bodyTo = theirs.clone();
             bodyTo.setDirection(own.toVector().subtract(theirs.toVector()));
-            player.teleport(playerTo);
-            kit.body.teleport(bodyTo);
+            Tasks.teleport(player, playerTo);
+            Tasks.teleport(kit.body, bodyTo);
             for (Location at : new Location[] { own, theirs }) {
                 at.getWorld().spawnParticle(Particle.REVERSE_PORTAL, at.clone().add(0, 1, 0), 25, 0.3, 0.7, 0.3, 0.05);
             }
@@ -192,7 +194,7 @@ final class SamuraiSignatures {
                 if (feet.isPassable() && feet.getRelative(0, 1, 0).isPassable()) {
                     Location end = to.clone();
                     end.setDirection(to.toVector().subtract(from.toVector()));
-                    kit.body.teleport(end);
+                    Tasks.teleport(kit.body, end);
                 }
                 kit.body.swingMainHand();
                 from.getWorld().playSound(to, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1.5F, 0.7F);

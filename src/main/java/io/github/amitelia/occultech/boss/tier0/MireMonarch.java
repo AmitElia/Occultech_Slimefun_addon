@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier0;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.boss.FloorDecals;
 
 import java.util.ArrayList;
@@ -777,7 +779,7 @@ public final class MireMonarch extends BossBehavior {
                 .add(new Vector(0, 4 * rock.height() * t * (1 - t), 0));
             Location at = p.toLocation(rock.to().getWorld());
             if (rock.block().isValid()) {
-                rock.block().teleport(at);
+                Tasks.teleport(rock.block(), at);
                 if ((ticks - rock.start()) % 2 == 0) {
                     float angle = (ticks - rock.start()) * 0.35F;
                     rock.block().setInterpolationDelay(0);

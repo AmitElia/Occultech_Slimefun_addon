@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss.tier2;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.github.amitelia.occultech.boss.FloorDecals;
 
 import java.util.ArrayList;
@@ -323,7 +325,7 @@ public final class BlazeChoir extends BossBehavior {
             : blaze.getEyeLocation();
         Vector aim = target.getEyeLocation().toVector().subtract(mouth.toVector()).normalize();
         SmallFireball fireball = blaze.launchProjectile(SmallFireball.class, aim.clone().multiply(0.9));
-        fireball.teleport(mouth.setDirection(aim));
+        Tasks.teleport(fireball, mouth.setDirection(aim));
         fireball.setVelocity(aim.multiply(0.9));
         fireball.setIsIncendiary(false);
         fireball.getPersistentDataContainer().set(Keys.DAMAGE, PersistentDataType.DOUBLE, FIREBALL_DAMAGE.damage());

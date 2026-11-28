@@ -181,7 +181,7 @@ public final class BetterModelVisuals {
         registry.trackers().forEach(tracker -> tracker.update(TrackerUpdateAction.togglePart(false)));
         corpse.animate("death");
         long[] age = {0};
-        org.bukkit.Bukkit.getScheduler().runTaskTimer(plugin, task -> {
+        io.github.amitelia.occultech.core.Tasks.atTimer(at, task -> {
             age[0] += 10;
             if (age[0] >= CORPSE_TICKS) {
                 corpse.remove();

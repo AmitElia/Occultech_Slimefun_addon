@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -186,7 +188,7 @@ final class DevSignatures {
             kit.face(angle);
             Location base = kit.body.getLocation().add(0, 1.1, 0);
             for (int i = 0; i < sweep.size(); i++) {
-                sweep.get(i).teleport(point(base, angle, 1.8 * (i + 1)));
+                Tasks.teleport(sweep.get(i), point(base, angle, 1.8 * (i + 1)));
             }
             for (Player player : kit.playersAlong(base, point(base, angle, SWEEP_LENGTH), 1.1)) {
                 if (sweepHit.add(player.getUniqueId())) {

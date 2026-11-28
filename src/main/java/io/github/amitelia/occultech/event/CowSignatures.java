@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.event;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -327,7 +329,7 @@ final class CowSignatures {
                             new AxisAngle4f()));
                     });
                     bale.setTeleportDuration(FALL);
-                    bale.teleport(spot.clone());
+                    Tasks.teleport(bale, spot.clone());
                     kit.later(FALL, () -> {
                         bale.remove();
                         spot.getWorld().spawnParticle(Particle.BLOCK, spot.clone().add(0, 0.5, 0), 30, 0.6, 0.3, 0.6,

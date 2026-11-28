@@ -18,8 +18,8 @@ import io.github.amitelia.occultech.content.ItemKeys;
 import io.github.amitelia.occultech.ritual.CirclePattern;
 import io.github.amitelia.occultech.ritual.Circles;
 import io.github.amitelia.occultech.ritual.RitualRecipe;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ChestMenu;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.ChestGui;
 
 /**
  * The Occult Codex's pages, as Slimefun-style chest menus: circle layout (with live check when opened from an altar),
@@ -41,7 +41,7 @@ final class CodexMenu {
     }
 
     void openHome(Player player) {
-        ChestMenu menu = menu("&5Occult Codex", 27);
+        ChestGui menu = menu("&5Occult Codex", 27);
         button(menu, 11, MenuUtils.icon(Material.LODESTONE, "&5Summoning Circles", "&7How to lay out each circle.", "", "&eClick to open"),
             () -> openCircleList(player));
         button(menu, 13, MenuUtils.icon(Material.ENCHANTED_BOOK, "&dCrafting Rituals", "&7Items made on the altar.", "", "&eClick to open"),
@@ -55,7 +55,7 @@ final class CodexMenu {
     }
 
     private void openCircleList(Player player) {
-        ChestMenu menu = menu("&5Summoning Circles", 27);
+        ChestGui menu = menu("&5Summoning Circles", 27);
         back(menu, player);
         for (int tier = 0; tier <= Circles.highestTier(); tier++) {
             int t = tier;
@@ -82,7 +82,7 @@ final class CodexMenu {
     void openCircle(Player player, int tier, @Nullable RitualService.CircleCheck check, int rowOffset, int colOffset) {
         CirclePattern pattern = Circles.forTier(tier);
         int size = pattern.radius() * 2 + 1;
-        ChestMenu menu = menu("&5" + Circles.name(tier) + " &8(" + size + "x" + size + ")", 54);
+        ChestGui menu = menu("&5" + Circles.name(tier) + " &8(" + size + "x" + size + ")", 54);
         back(menu, player);
         int maxOffset = Math.max(0, size - VIEW_ROWS);
         if (rowOffset > 0) {
@@ -145,7 +145,7 @@ final class CodexMenu {
     }
 
     private void openRitualList(Player player, boolean summons) {
-        ChestMenu menu = menu(summons ? "&cSummoning Rituals" : "&dCrafting Rituals", 54);
+        ChestGui menu = menu(summons ? "&cSummoning Rituals" : "&dCrafting Rituals", 54);
         back(menu, player);
         int index = 0;
         for (RitualRecipe recipe : rituals.recipes()) {
@@ -159,7 +159,7 @@ final class CodexMenu {
     }
 
     private void openRitual(Player player, RitualRecipe recipe) {
-        ChestMenu menu = menu(recipe.isSummon() ? "&cSummoning Ritual" : "&dCrafting Ritual", 54);
+        ChestGui menu = menu(recipe.isSummon() ? "&cSummoning Ritual" : "&dCrafting Ritual", 54);
         button(menu, 0, MenuUtils.icon(Material.ARROW, "&7Back"), () -> openRitualList(player, recipe.isSummon()));
 
         menu.addItem(CENTER, recipe.center() == null
@@ -192,7 +192,7 @@ final class CodexMenu {
         if (spec == null) {
             return new ItemStack(Material.ZOMBIE_SPAWN_EGG);
         }
-        SlimefunItem drop = SlimefunItem.getById(spec.dropId());
+        OcItem drop = OcItem.getById(spec.dropId());
         return MenuUtils.icon(eggFor(spec.id()), "&c" + spec.name(),
             "&7Tier " + spec.tier() + (spec.major() ? " gate boss" : " mini-boss"),
             "&7Drops: &f" + spec.drops() + "x " + (drop == null ? spec.dropId() : drop.getItemName()) + " &7per win",
@@ -233,16 +233,18 @@ final class CodexMenu {
             Material material = Material.matchMaterial(key.substring(ItemKeys.VANILLA.length()));
             item = new ItemStack(material == null ? Material.BARRIER : material);
         } else {
-            SlimefunItem sfItem = SlimefunItem.getById(key);
-            item = sfItem == null ? new ItemStack(Material.BARRIER) : sfItem.getItem().clone();
+            OcItem sfItem = OcItem.getById(key);
+            ItemStack other = sfItem == null ? io.github.amitelia.occultech.platform.Platform.slimefun().create(key) : null;   // another addon's item
+            item = sfItem != null ? sfItem.getItem().clone() : other != null ? other : new ItemStack(Material.BARRIER);
         }
         item.setAmount(Math.max(1, Math.min(64, amount)));
         return item;
     }
 
     private static String nameOf(String id) {
-        SlimefunItem item = SlimefunItem.getById(id);
-        return item == null ? id : item.getItemName();
+        OcItem item = OcItem.getById(id);
+        String other = item == null ? io.github.amitelia.occultech.platform.Platform.slimefun().name(id) : null;
+        return item != null ? item.getItemName() : other != null ? other : id;
     }
 
     private static ItemStack withName(ItemStack item, String name) {
@@ -275,8 +277,8 @@ final class CodexMenu {
         return new int[] { dx, dz };
     }
 
-    private ChestMenu menu(String title, int size) {
-        ChestMenu menu = new ChestMenu(MenuUtils.color(title));
+    private ChestGui menu(String title, int size) {
+        ChestGui menu = new ChestGui(MenuUtils.color(title));
         menu.setEmptySlotsClickable(false);
         menu.setPlayerInventoryClickable(true);
         for (int slot = 0; slot < size; slot++) {
@@ -285,11 +287,11 @@ final class CodexMenu {
         return menu;
     }
 
-    private void back(ChestMenu menu, Player player) {
+    private void back(ChestGui menu, Player player) {
         button(menu, 0, MenuUtils.icon(Material.ARROW, "&7Back"), () -> openHome(player));
     }
 
-    private static void button(ChestMenu menu, int slot, ItemStack icon, Runnable action) {
+    private static void button(ChestGui menu, int slot, ItemStack icon, Runnable action) {
         menu.addItem(slot, icon, (p, s, i, a) -> {
             action.run();
             return false;

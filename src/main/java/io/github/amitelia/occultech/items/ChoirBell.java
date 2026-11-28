@@ -18,10 +18,9 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import io.github.amitelia.occultech.core.Keys;
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.ItemUseHandler;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.ItemUseHandler;
 
 /**
  * Choir Bell (talisman): ring it for a burning shockwave around you (7 blocks). Summoned creatures and hostile mobs are
@@ -33,9 +32,9 @@ public class ChoirBell extends OccultItem {
     private static final double RADIUS = 7;
     private static final long COOLDOWN_MS = 20_000;
 
-    private final Map<UUID, Long> cooldowns = new HashMap<>();
+    private final Map<UUID, Long> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public ChoirBell(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output) {
+    public ChoirBell(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output) {
         super(group, item, type, recipe, output);
 
         addItemHandler((ItemUseHandler) e -> {

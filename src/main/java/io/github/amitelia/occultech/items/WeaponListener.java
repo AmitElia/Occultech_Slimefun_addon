@@ -17,7 +17,7 @@ import org.bukkit.plugin.Plugin;
 
 import io.github.amitelia.occultech.content.ItemKeys;
 import io.github.amitelia.occultech.core.Keys;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
+import io.github.amitelia.occultech.platform.OcItem;
 
 /**
  * Tier-0 weapon and charm behavior.
@@ -52,7 +52,7 @@ public final class WeaponListener implements Listener {
         if (!(e.getEntity() instanceof Player player) || e.getForce() < FULL_DRAW || !(e.getProjectile() instanceof AbstractArrow first)) {
             return;
         }
-        SlimefunItem bow = SlimefunItem.getByItem(e.getBow());
+        OcItem bow = OcItem.getByItem(e.getBow());
         if (bow == null || !bow.getId().equals(QUILLSHOT_BOW) || !bow.canUse(player, true)) {
             return;
         }
@@ -61,7 +61,7 @@ public final class WeaponListener implements Listener {
         double damage = first.getDamage();
         boolean critical = first.isCritical();
         for (int i = 1; i <= 2; i++) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            io.github.amitelia.occultech.core.Tasks.on(player, () -> {
                 if (!player.isOnline() || player.isDead()) {
                     return;
                 }
@@ -104,7 +104,7 @@ public final class WeaponListener implements Listener {
         ItemStack[] armor = { player.getInventory().getHelmet(), player.getInventory().getChestplate(), player.getInventory().getLeggings(),
             player.getInventory().getBoots() };
         for (int i = 0; i < armor.length; i++) {
-            SlimefunItem piece = armor[i] == null || armor[i].getType().isAir() ? null : SlimefunItem.getByItem(armor[i]);
+            OcItem piece = armor[i] == null || armor[i].getType().isAir() ? null : OcItem.getByItem(armor[i]);
             if (piece == null || !piece.getId().equals(ABYSSAL_SET.get(i))) {
                 return false;
             }
@@ -115,7 +115,7 @@ public final class WeaponListener implements Listener {
     private static boolean carries(Player player, String id) {
         for (ItemStack item : player.getInventory().getContents()) {
             if (item != null && !item.getType().isAir()) {
-                SlimefunItem sfItem = SlimefunItem.getByItem(item);
+                OcItem sfItem = OcItem.getByItem(item);
                 if (sfItem != null && sfItem.getId().equals(id)) {
                     return true;
                 }

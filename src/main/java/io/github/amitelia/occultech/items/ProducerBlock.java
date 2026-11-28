@@ -13,42 +13,41 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
-import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
-import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
-import io.github.thebusybiscuit.slimefun4.core.handlers.BlockBreakHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
-import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ChestMenu.AdvancedMenuClickHandler;
-import me.mrCookieSlime.CSCoreLibPlugin.general.Inventory.ClickAction;
-import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
-import me.mrCookieSlime.Slimefun.api.BlockStorage;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenu;
-import me.mrCookieSlime.Slimefun.api.inventory.BlockMenuPreset;
-import me.mrCookieSlime.Slimefun.api.item_transport.ItemTransportFlow;
+import io.github.amitelia.occultech.platform.OcGroup;
+import io.github.amitelia.occultech.platform.OcItem;
+import io.github.amitelia.occultech.platform.OcRecipeType;
+import io.github.amitelia.occultech.platform.handlers.BlockBreakHandler;
+import io.github.amitelia.occultech.platform.BlockData;
+import io.github.amitelia.occultech.platform.AdvancedClickHandler;
+import io.github.amitelia.occultech.platform.ClickAction;
+import io.github.amitelia.occultech.platform.handlers.BlockTicker;
+import io.github.amitelia.occultech.platform.OcBlocks;
+import io.github.amitelia.occultech.platform.OcMenu;
+import io.github.amitelia.occultech.platform.OcMenuPreset;
+import io.github.amitelia.occultech.platform.ItemTransportFlow;
 
 /**
  * A block that slowly produces items (cycling through its product list) into a 9-slot store (Brood Egg: string, Phantom Roost: membranes).
  * Right-click to collect; Slimefun cargo and Networks can pull from the store but not insert.
  * Production only happens while the chunk is loaded and never catches up on time spent unloaded.
  */
-public class ProducerBlock extends SlimefunItem {
+public class ProducerBlock extends OcItem {
 
     public static final int[] OUTPUT_SLOTS = { 9, 10, 11, 12, 13, 14, 15, 16, 17 };
     private static final int INFO_SLOT = 4;
 
     private static final String MADE_KEY = "occultech_made";
 
-    private final Map<Location, Long> lastMade = new HashMap<>();
+    private final Map<Location, Long> lastMade = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public ProducerBlock(ItemGroup group, SlimefunItemStack item, RecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
+    public ProducerBlock(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
         List<Material> products, String productName, int seconds, Material particleBlock) {
         super(group, item, type, recipe, output);
         Material product = products.get(0);
         long interval = Math.max(1, seconds) * 1000L;
-        String title = item.item().getItemMeta().getDisplayName();
+        String title = item.getItemMeta().getDisplayName();
 
-        new BlockMenuPreset(getId(), title) {
+        new OcMenuPreset(getId(), title) {
 
             @Override
             public void init() {
@@ -73,10 +72,10 @@ public class ProducerBlock extends SlimefunItem {
             }
 
             @Override
-            public void newInstance(BlockMenu menu, Block block) {
+            public void newInstance(OcMenu menu, Block block) {
                 // output only: players can take items out but not put items in
                 for (int slot : OUTPUT_SLOTS) {
-                    menu.addMenuClickHandler(slot, new AdvancedMenuClickHandler() {
+                    menu.addMenuClickHandler(slot, new AdvancedClickHandler() {
                         @Override
                         public boolean onClick(Player p, int s, ItemStack cursor, ClickAction action) {
                             return false;
@@ -98,9 +97,9 @@ public class ProducerBlock extends SlimefunItem {
             }
 
             @Override
-            public void tick(Block block, SlimefunItem sfItem, Config data) {
+            public void tick(Block block, OcItem sfItem, BlockData data) {
                 beforeTick(block);
-                BlockMenu menu = BlockStorage.getInventory(block);
+                OcMenu menu = OcBlocks.getInventory(block);
                 if (menu == null) {
                     return;
                 }
@@ -111,7 +110,7 @@ public class ProducerBlock extends SlimefunItem {
                     lastMade.put(block.getLocation(), now);
                     // several products cycle in order (e.g. shard, shard, crystal)
                     int made = made(block) + 1;
-                    BlockStorage.addBlockInfo(block, MADE_KEY, String.valueOf(made % products.size()));
+                    OcBlocks.addBlockInfo(block, MADE_KEY, String.valueOf(made % products.size()));
                     if (menu.pushItem(new ItemStack(products.get((made - 1) % products.size())), OUTPUT_SLOTS) == null) {
                         block.getWorld().spawnParticle(Particle.BLOCK, block.getLocation().add(0.5, 0.6, 0.5), 6, 0.2, 0.2, 0.2,
                             particleBlock.createBlockData());
@@ -137,7 +136,7 @@ public class ProducerBlock extends SlimefunItem {
             public void onPlayerBreak(BlockBreakEvent e, ItemStack tool, List<ItemStack> drops) {
                 rituals.holograms().clear(e.getBlock());
                 lastMade.remove(e.getBlock().getLocation());
-                BlockMenu menu = BlockStorage.getInventory(e.getBlock());
+                OcMenu menu = OcBlocks.getInventory(e.getBlock());
                 if (menu != null) {
                     menu.dropItems(e.getBlock().getLocation(), OUTPUT_SLOTS);
                 }
@@ -147,7 +146,7 @@ public class ProducerBlock extends SlimefunItem {
 
     private static int made(Block block) {
         try {
-            String value = BlockStorage.getLocationInfo(block.getLocation(), MADE_KEY);
+            String value = OcBlocks.getLocationInfo(block.getLocation(), MADE_KEY);
             return value == null ? 0 : Integer.parseInt(value);
         } catch (NumberFormatException e) {
             return 0;

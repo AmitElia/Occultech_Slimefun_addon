@@ -39,7 +39,7 @@ import org.bukkit.util.Vector;
 
 import io.github.amitelia.occultech.content.ItemKeys;
 import io.github.amitelia.occultech.core.Keys;
-import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
+import io.github.amitelia.occultech.platform.OcItem;
 
 /**
  * Tier-1 gear behavior.
@@ -75,68 +75,66 @@ public final class GearListener implements Listener {
     private static final long WARD_COOLDOWN_MS = 60_000;
 
     private final Plugin plugin;
-    private final Map<UUID, Integer> stacks = new HashMap<>();
-    private final Map<UUID, Long> lastHit = new HashMap<>();
-    private final Map<UUID, Long> jumpReady = new HashMap<>();
-    private final Map<UUID, Long> wardReady = new HashMap<>();
-    private final Set<UUID> grantedFlight = new HashSet<>();
-    private final Set<UUID> noFall = new HashSet<>();
-    private int ticks;
+    private final Map<UUID, Integer> stacks = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastHit = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Long> jumpReady = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Long> wardReady = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Set<UUID> grantedFlight = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Set<UUID> noFall = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public GearListener(Plugin plugin) {
         this.plugin = plugin;
-        Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 5L, 5L);
+        io.github.amitelia.occultech.core.PlayerLoops.every(plugin, "gear effects", 5L, this::tick);
     }
 
-    private void tick() {
+    /** One player, on their own thread (core/PlayerLoops); {@code ticks} is their own tick count. */
+    private void tick(Player player, long ticks) {
         long now = System.currentTimeMillis();
-        ticks += 5;
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            UUID id = player.getUniqueId();
 
-            // frenzy stacks fade
-            Long last = lastHit.get(id);
-            if (last != null && now - last > STACK_WINDOW_MS) {
-                lastHit.remove(id);
-                stacks.remove(id);
-                setFrenzy(player, 0);
-            }
+        UUID id = player.getUniqueId();
 
-            // double jump: allow "flight" while grounded with the charm, so pressing jump in mid-air fires the toggle event
-            boolean survival = player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE;
-            if (survival && player.isOnGround() && now >= jumpReady.getOrDefault(id, 0L) && carries(player, DUSKWING)) {
-                if (!player.getAllowFlight()) {
-                    player.setAllowFlight(true);
-                    grantedFlight.add(id);
-                }
-            } else if (grantedFlight.contains(id) && (!survival || !carries(player, DUSKWING))) {
-                player.setAllowFlight(false);
-                grantedFlight.remove(id);
-            }
-            if (player.isOnGround()) {
-                noFall.remove(id);
-            }
+        // frenzy stacks fade
+        Long last = lastHit.get(id);
+        if (last != null && now - last > STACK_WINDOW_MS) {
+            lastHit.remove(id);
+            stacks.remove(id);
+            setFrenzy(player, 0);
+        }
 
-            // abyssal armor
-            if (is(player.getInventory().getHelmet(), ABYSSAL_HELMET)) {
-                refresh(player, PotionEffectType.WATER_BREATHING);
+        // double jump: allow "flight" while grounded with the charm, so pressing jump in mid-air fires the toggle event
+        boolean survival = player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE;
+        if (survival && player.isOnGround() && now >= jumpReady.getOrDefault(id, 0L) && carries(player, DUSKWING)) {
+            if (!player.getAllowFlight()) {
+                player.setAllowFlight(true);
+                grantedFlight.add(id);
             }
-            if (player.isInWater() && is(player.getInventory().getLeggings(), ABYSSAL_LEGGINGS)) {
-                refresh(player, PotionEffectType.CONDUIT_POWER);
-            }
-            if (is(player.getInventory().getBoots(), ABYSSAL_BOOTS)) {
-                refresh(player, PotionEffectType.DOLPHINS_GRACE);
-            }
+        } else if (grantedFlight.contains(id) && (!survival || !carries(player, DUSKWING))) {
+            player.setAllowFlight(false);
+            grantedFlight.remove(id);
+        }
+        if (player.isOnGround()) {
+            noFall.remove(id);
+        }
 
-            // the Abyssal set (Session G9): bubbles breathed out and drifting off the fins
-            if (player.getGameMode() != GameMode.SPECTATOR && !player.isInvisible() && WeaponListener.wearsAbyssalSet(player)) {
-                abyssalBubbles(player);
-            }
+        // abyssal armor
+        if (is(player.getInventory().getHelmet(), ABYSSAL_HELMET)) {
+            refresh(player, PotionEffectType.WATER_BREATHING);
+        }
+        if (player.isInWater() && is(player.getInventory().getLeggings(), ABYSSAL_LEGGINGS)) {
+            refresh(player, PotionEffectType.CONDUIT_POWER);
+        }
+        if (is(player.getInventory().getBoots(), ABYSSAL_BOOTS)) {
+            refresh(player, PotionEffectType.DOLPHINS_GRACE);
+        }
 
-            // the Frenzied set (Session G8): the burning horn tips throw off fire and angry sparks
-            if (player.getGameMode() != GameMode.SPECTATOR && !player.isInvisible() && wearsFrenziedSet(player)) {
-                frenziedSparks(player);
-            }
+        // the Abyssal set (Session G9): bubbles breathed out and drifting off the fins
+        if (player.getGameMode() != GameMode.SPECTATOR && !player.isInvisible() && WeaponListener.wearsAbyssalSet(player)) {
+            abyssalBubbles(ticks, player);
+        }
+
+        // the Frenzied set (Session G8): the burning horn tips throw off fire and angry sparks
+        if (player.getGameMode() != GameMode.SPECTATOR && !player.isInvisible() && wearsFrenziedSet(player)) {
+            frenziedSparks(ticks, player);
         }
     }
 
@@ -156,7 +154,7 @@ public final class GearListener implements Listener {
      * Fire off the Frenzied horns (every 5 ticks, sparse): small flames licking up from each burning tip, now and then
      * an angry spark (the mad villager's storm puff) or a popping ember, and an ember drifting off a pauldron.
      */
-    private void frenziedSparks(Player player) {
+    private void frenziedSparks(long ticks, Player player) {
         java.util.concurrent.ThreadLocalRandom random = java.util.concurrent.ThreadLocalRandom.current();
         org.bukkit.Location eye = player.getEyeLocation();
         Vector look = eye.getDirection().setY(0);
@@ -192,7 +190,7 @@ public final class GearListener implements Listener {
      * Bubbles off the Abyssal helm (every 5 ticks, sparse). Underwater the wearer breathes out a little stream of rising
      * bubbles; in air (where the game's rising bubble can't live) a bubble now and then bursts at the mouth or by a fin.
      */
-    private void abyssalBubbles(Player player) {
+    private void abyssalBubbles(long ticks, Player player) {
         java.util.concurrent.ThreadLocalRandom random = java.util.concurrent.ThreadLocalRandom.current();
         org.bukkit.Location eye = player.getEyeLocation();
         Vector look = eye.getDirection().setY(0);
@@ -290,15 +288,15 @@ public final class GearListener implements Listener {
     /** Tools and weapons that look like blocks (the Gaze is an end rod, the Censer a soul torch) are never placed. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onPlace(org.bukkit.event.block.BlockPlaceEvent e) {
-        SlimefunItem item = SlimefunItem.getByItem(e.getItemInHand());
-        if (item instanceof io.github.thebusybiscuit.slimefun4.core.attributes.NotPlaceable && item.getId().startsWith(ItemKeys.PREFIX)) {
+        OcItem item = OcItem.getByItem(e.getItemInHand());
+        if (item instanceof io.github.amitelia.occultech.platform.NotPlaceable && item.getId().startsWith(ItemKeys.PREFIX)) {
             e.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onMend(PlayerItemMendEvent e) {
-        SlimefunItem item = SlimefunItem.getByItem(e.getItem());
+        OcItem item = OcItem.getByItem(e.getItem());
         if (item != null && item.getId().startsWith(ItemKeys.PREFIX)) {
             e.setCancelled(true);
         }
@@ -347,7 +345,7 @@ public final class GearListener implements Listener {
         player.sendMessage(org.bukkit.ChatColor.AQUA + "Your Mirror Ward leaves a decoy behind!");
 
         for (int i = 0; i < 10; i++) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            io.github.amitelia.occultech.core.Tasks.on(decoy, () -> {
                 if (!decoy.isValid()) {
                     return;
                 }
@@ -358,7 +356,7 @@ public final class GearListener implements Listener {
                 }
             }, i * 10L);
         }
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        io.github.amitelia.occultech.core.Tasks.on(decoy, () -> {
             decoy.getWorld().spawnParticle(Particle.BLOCK, decoy.getLocation().add(0, 1, 0), 25, 0.3, 0.6, 0.3, Material.GLASS.createBlockData());
             decoy.remove();
         }, 100L);
@@ -392,7 +390,7 @@ public final class GearListener implements Listener {
         if (item == null || item.getType().isAir()) {
             return false;
         }
-        SlimefunItem sfItem = SlimefunItem.getByItem(item);
+        OcItem sfItem = OcItem.getByItem(item);
         return sfItem != null && sfItem.getId().equals(id);
     }
 }

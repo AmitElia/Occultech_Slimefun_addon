@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.debug;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -306,7 +308,7 @@ final class FogSpike {
                     int span = SEGMENTS[k + 1] - SEGMENTS[k];
                     double u = SEGMENTS[k + 1] / (double) PATH;
                     s.display.setTeleportDuration(span);
-                    s.display.teleport(place(run.nozzle, run.dir, u, s.side, s.reach));
+                    Tasks.teleport(s.display, place(run.nozzle, run.dir, u, s.side, s.reach));
                     s.display.setInterpolationDelay(0);
                     s.display.setInterpolationDuration(span);
                     s.display.setTransformation(transform(scale(u), s.roll + (float) (u * 0.6)));
@@ -342,7 +344,7 @@ final class FogSpike {
                 return false;
             }
             double u = s.skip + (1 - s.skip) * Math.min(1.0, (s.age + STEP) / (double) LIFE);
-            s.display.teleport(place(run.nozzle, run.dir, u, s.side, s.reach));
+            Tasks.teleport(s.display, place(run.nozzle, run.dir, u, s.side, s.reach));
             s.display.setInterpolationDelay(0);
             s.display.setInterpolationDuration(STEP);
             s.display.setTransformation(transform(scale(u), s.roll + (float) (u * 0.6)));

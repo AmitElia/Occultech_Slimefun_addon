@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.boss;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.DyedItemColor;
 import org.bukkit.Bukkit;
@@ -60,7 +62,7 @@ public final class AirEffects {
             display.setTeleportDuration(BossService.STEP);
             display.setTransformation(along(to.toVector().subtract(flat(from).toVector()), 0.01F));
             Streak streak = new Streak(display, width);
-            later(2, () -> streak.aim(from, to, width, 4));     // it shoots out to its target
+            later(display, 2, () -> streak.aim(from, to, width, 4));     // it shoots out to its target
             return streak;
         }
 
@@ -72,7 +74,7 @@ public final class AirEffects {
             this.width = width;
             Location anchor = flat(from);
             if (anchor.distanceSquared(display.getLocation()) > 1e-4) {
-                display.teleport(anchor);                          // its source moved (smoothed over a step)
+                Tasks.teleport(display, anchor);                          // its source moved (smoothed over a step)
             }
             animate(display, along(to.toVector().subtract(anchor.toVector()), width), ticks);
         }
@@ -92,8 +94,8 @@ public final class AirEffects {
             aim(from, to, Math.max(width * 2.2F, 0.9F), 2);
             Location f = from.clone();
             Location t = to.clone();
-            later(4, () -> aim(f, t, 0.01F, 5));
-            later(10, display::remove);
+            later(display, 4, () -> aim(f, t, 0.01F, 5));
+            later(display, 10, display::remove);
         }
 
         /** Collapses (to nothing across) and goes - a chain whose guard died, a beam that was cancelled. */
@@ -104,7 +106,7 @@ public final class AirEffects {
             Transformation now = display.getTransformation();
             animate(display, new Transformation(now.getTranslation(), now.getLeftRotation(),
                 new Vector3f(0.01F, now.getScale().y(), 0.01F), now.getRightRotation()), 4);
-            later(6, display::remove);
+            later(display, 6, display::remove);
         }
 
         public boolean valid() {
@@ -124,10 +126,10 @@ public final class AirEffects {
         ItemDisplay display = spawn(fight, FloorDecals.floor(ground), model, tint);
         float w = 1.6F;
         display.setTransformation(vertical(w, 0.01F, BOLT_LENGTH));                // a point high above
-        later(2, () -> animate(display, vertical(w, BOLT_LENGTH, BOLT_LENGTH / 2F), 3));   // drops to the ground
-        later(6, () -> animate(display, vertical(w * 1.6F, BOLT_LENGTH, BOLT_LENGTH / 2F), 1));   // flash
-        later(8, () -> animate(display, vertical(0.01F, BOLT_LENGTH, BOLT_LENGTH / 2F), 6));     // thins away
-        later(16, display::remove);
+        later(display, 2, () -> animate(display, vertical(w, BOLT_LENGTH, BOLT_LENGTH / 2F), 3));   // drops to the ground
+        later(display, 6, () -> animate(display, vertical(w * 1.6F, BOLT_LENGTH, BOLT_LENGTH / 2F), 1));   // flash
+        later(display, 8, () -> animate(display, vertical(0.01F, BOLT_LENGTH, BOLT_LENGTH / 2F), 6));     // thins away
+        later(display, 16, display::remove);
     }
 
     /** A hit burst's look (Session O5, phase 2; the Witch Coven's bubble pop, brew droplets and glass shards). */
@@ -162,7 +164,7 @@ public final class AirEffects {
         });
         for (int frame = 1; frame < BURST_FRAMES; frame++) {
             float n = frame;
-            later((long) frame * BURST_FRAME_TICKS, () -> {
+            later(display, (long) frame * BURST_FRAME_TICKS, () -> {
                 if (display.isValid()) {
                     ItemStack next = display.getItemStack();
                     next.setData(DataComponentTypes.CUSTOM_MODEL_DATA, io.papermc.paper.datacomponent.item.CustomModelData.customModelData().addFloat(n).build());
@@ -170,7 +172,7 @@ public final class AirEffects {
                 }
             });
         }
-        later((long) BURST_FRAMES * BURST_FRAME_TICKS, display::remove);
+        later(display, (long) BURST_FRAMES * BURST_FRAME_TICKS, display::remove);
     }
 
     /**
@@ -215,7 +217,7 @@ public final class AirEffects {
                 d.setTransformation(scaledFlat(0.01F));
             });
             Aura aura = new Aura(display, host, heightFraction);
-            later(2, () -> animate(display, scaledFlat(size), 6));       // it blooms open round the boss
+            later(display, 2, () -> animate(display, scaledFlat(size), 6));       // it blooms open round the boss
             fight.trackAura(aura);
             return aura;
         }
@@ -229,7 +231,7 @@ public final class AirEffects {
                 end();
                 return false;
             }
-            display.teleport(spot(host, heightFraction));
+            Tasks.teleport(display, spot(host, heightFraction));
             return true;
         }
 
@@ -240,7 +242,7 @@ public final class AirEffects {
             }
             ended = true;
             animate(display, scaledFlat(0.01F), 5);
-            later(7, display::remove);
+            later(display, 7, display::remove);
         }
 
         public boolean on(org.bukkit.entity.LivingEntity entity) {
@@ -299,10 +301,8 @@ public final class AirEffects {
         }
     }
 
-    private static void later(long ticks, Runnable task) {
-        Plugin plugin = Bukkit.getPluginManager().getPlugin("Occultech");
-        if (plugin != null) {
-            Bukkit.getScheduler().runTaskLater(plugin, task, ticks);
-        }
+    /** Runs on the display's own thread later; dropped if the display is gone by then. */
+    private static void later(org.bukkit.entity.Entity display, long ticks, Runnable task) {
+        io.github.amitelia.occultech.core.Tasks.on(display, task, ticks);
     }
 }

@@ -1,5 +1,7 @@
 package io.github.amitelia.occultech.debug;
 
+import io.github.amitelia.occultech.core.Tasks;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,7 +17,6 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
 import io.github.amitelia.occultech.Occultech;
@@ -54,7 +55,7 @@ final class StudioCamera {
         String kind;
         int index;
         Mannequin turning;
-        BukkitTask turntable;
+        io.github.amitelia.occultech.core.Tasks.Handle turntable;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -68,7 +69,7 @@ final class StudioCamera {
             if (session != null) {
                 stopTurntable(session);
                 player.setGameMode(session.previousMode);
-                player.teleport(session.previousSpot);
+                Tasks.teleport(player, session.previousSpot);
                 SESSIONS.remove(player.getUniqueId());
             }
             player.sendActionBar(Component.text("Studio camera off", NamedTextColor.GRAY));
@@ -116,7 +117,9 @@ final class StudioCamera {
             case "armor" -> {
                 Location chest = subject.clone().add(0, 1.0, 0);
                 place(player, lookAt(chest.clone().add(0, 0.45, armorDistance), chest));
-                turntable(plugin, player, session, subject, turnSeconds);
+                // the mannequin is found on the studio's region once the player is there (Folia teleports finish later)
+                Session turning = session;
+                Tasks.at(subject, () -> turntable(plugin, player, turning, subject, turnSeconds), 2L);
             }
             case "weapons" -> place(player, rightHand(subject, handDistance));
             default -> place(player, aim(subject.clone().add(0, 0.5, 0), blockDistance, ISO_YAW, ISO_PITCH));
@@ -171,7 +174,7 @@ final class StudioCamera {
 
     /** Puts the player's eyes at a camera spot (spectators' eyes are 1.62 above their feet). */
     private static void place(Player player, Location eye) {
-        player.teleport(eye.clone().subtract(0, EYE, 0));
+        Tasks.teleport(player, eye.clone().subtract(0, EYE, 0));
     }
 
     /** Turns the studio's mannequin a full turn every {@code seconds}, every tick, until the camera moves on. */
@@ -184,7 +187,8 @@ final class StudioCamera {
         }
         double step = 360.0 / Math.max(1, seconds * 20);
         double[] yaw = { 0 };
-        session.turntable = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        Mannequin turning = session.turning;
+        session.turntable = io.github.amitelia.occultech.core.Tasks.onTimer(turning, () -> {
             if (session.turning == null || !session.turning.isValid() || !player.isOnline()) {
                 stopTurntable(session);
                 return;

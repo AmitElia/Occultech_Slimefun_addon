@@ -28,16 +28,30 @@ public final class MythicReloadWatch implements Listener {
 
     @EventHandler
     public void onReload(MythicReloadedEvent event) {
-        plugin.getServer().getScheduler().runTask(plugin, this::check);
+        // each fight on its own arena's region (Folia)
+        for (BossFight fight : bosses.fights()) {
+            io.github.amitelia.occultech.core.Tasks.at(fight.center(), () -> check(fight));
+        }
     }
 
-    /** @return how many bodies needed their model put back */
+    /** Every fight this thread owns (the self-test's); @return how many bodies needed their model put back */
     public int check() {
         int restored = 0;
-        boolean models = plugin.getServer().getPluginManager().isPluginEnabled("BetterModel");
         for (BossFight fight : bosses.fights()) {
+            if (io.github.amitelia.occultech.core.Tasks.owns(fight.center())) {
+                restored += check(fight);
+            }
+        }
+        return restored;
+    }
+
+    /** One fight, on its own region: @return how many of its bodies needed their model put back */
+    private int check(BossFight fight) {
+        int restored = 0;
+        boolean models = plugin.getServer().getPluginManager().isPluginEnabled("BetterModel");
+        {
             if (!fight.usesMythicBody()) {
-                continue;
+                return 0;
             }
             String model = "occultech_" + fight.spec().id().toLowerCase(Locale.ROOT);
             for (LivingEntity body : fight.bosses()) {
