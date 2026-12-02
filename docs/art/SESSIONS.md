@@ -1268,3 +1268,9 @@ borrowed O4/O5 models for its beams and rings. New parts, all in O4's greys and 
   popping (8 frames).
 - In game: mugs are shown 3.2x (about 2.7 blocks tall) and land upright to stand in their pool; kegs 4x (about 3 blocks
   across), rolling in Last Round and heaved in the new keg toss.
+
+## Christmas set F1: style lock (2026-11-23)
+
+`tools/art/xmas/f1_style.py` -> `docs/art/furniture/christmas/f1_style/`: a red velvet armchair, a red and gold present and a
+decorated tree at 16 texels a block, painted to STYLE.md (top-left light, hue-shifted ramps, bevelled edges), rendered in a
+vanilla-textured room. Nexo furniture only (plan: `docs/art/furniture/christmas/plan.md`). Waiting for the user's approval.
