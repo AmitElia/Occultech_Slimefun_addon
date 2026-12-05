@@ -280,12 +280,47 @@ final class SelfTest {
         then(0, () -> summonTier1("GALLUS"));
         then(60, () -> checkFightRunning("GALLUS"));
         then(0, () -> checkMovement("GALLUS"));
-        then(0, () -> setGallusHealth(0.6));
-        then(20, this::gallusUnhorsed);
-        then(0, () -> setGallusHealth(0.3));
-        then(20, this::gallusHollowed);
-        then(0, this::killCurrentFight);
-        then(30, () -> checkFightEndedCleanly("Gallus"));
+        then(0, () -> gallusForm("ANCESTOR", "Gallus starts as the Ancestor"));
+        then(60, this::gallusAncestorAttacks);
+        then(0, this::gallusTransform);
+        then(20, this::gallusBallUp);
+        then(80, () -> gallusForm("MISSING_LINK", "the feather ball bursts into the Missing Link, one boss part at a time"));
+        then(160, this::gallusEffectsCleared);   // the shed feathers drift down and lie a moment first
+        then(0, this::gallusFlies);
+        then(0, () -> { if (gallus() != null) gallus().crashForTest(); });
+        then(120, () -> gallusState("DAZED", "the Missing Link crash-lands and lies dazed (the damage window)"));
+        then(0, () -> check("the dazed Missing Link is on the floor", gallus() != null && !gallus().airborne(), "in the air"));
+        then(160, () -> gallusState("CRUISE", "the Missing Link takes off again after its daze"));
+        then(40, this::gallusFlies);
+        // its share spent in the air, the Missing Link comes down first; the ball takes it on the floor
+        then(0, this::gallusTransform);
+        then(10, () -> gallusState("DESCEND", "the Missing Link comes down when its share is spent in the air"));
+        then(240, () -> gallusForm("BROILER", "the Missing Link's feather ball bursts into the Broiler"));
+        then(0, () -> check("the Broiler lands on the floor", gallus() != null && !gallus().airborne(), "in the air"));
+        then(70, () -> { if (gallus() != null) gallus().layEggForTest(); });
+        then(65, () -> check("the Broiler lays a splat egg you can break", gallus() != null && gallus().eggsForTest() == 1,
+            gallus() == null ? "no Gallus" : gallus().eggsForTest() + " eggs"));
+        then(45, () -> check("an egg left alone bursts into a yolk puddle", gallus() != null && gallus().eggsForTest() == 0,
+            gallus() == null ? "no Gallus" : gallus().eggsForTest() + " eggs"));
+        then(0, () -> { if (gallus() != null) gallus().windForTest(); });
+        then(60, () -> gallusState("DAZED", "the Broiler sits winded, stars round its head (the damage window)"));
+        then(140, () -> gallusState("WADDLE", "the Broiler gets up and waddles on"));
+        then(0, this::gallusTransform);
+        then(80, () -> gallusForm("LAST_CLUCK", "the Broiler's feather ball pops out the Last Cluck"));
+        then(0, () -> check("Gallus's pool is down to the Last Cluck's share", currentFight != null
+            && Math.abs(currentFight.healthFraction() - 0.12) < 0.02, String.format("%.2f", currentFight == null ? 0 : currentFight.healthFraction())));
+        then(40, () -> gallusState("RUN", "the Last Cluck runs"));
+        then(0, () -> { if (gallus() != null) gallus().hatchEggForTest(); });
+        then(80, () -> check("a hatch egg left alone hatches a dino chick", gallus() != null && gallus().chicksForTest() == 1,
+            gallus() == null ? "no Gallus" : gallus().chicksForTest() + " chicks"));
+        // the last hit catches it: the golden egg, then the win (the loot follows the victory)
+        then(0, this::creditTestFighters);
+        then(0, this::gallusTransform);
+        then(5, () -> gallusState("CAUGHT", "the last hit catches the Last Cluck instead of killing it"));
+        then(0, () -> check("the caught hen's chicks run off", gallus() != null && gallus().chicksForTest() == 0,
+            gallus() == null ? "no Gallus" : gallus().chicksForTest() + " chicks"));
+        then(120, () -> check("the fight waits for the golden egg", currentFight != null && !currentFight.isOver(), "already over"));
+        then(140, () -> checkFightEndedCleanly("Gallus"));
         then(0, this::buildArcaneAltar);
         then(10, this::startArcaneInfusion);
         then(90, this::arcaneResult);
@@ -1302,17 +1337,22 @@ final class SelfTest {
     private final java.util.UUID idler = java.util.UUID.randomUUID();
 
     private void killCurrentFight() {
-        if (currentFight != null && !currentFight.isOver()) {
-            currentFight.creditForTest(bossFighter, 1000, 0);
-            currentFight.creditForTest(addFighter, 0, 150);
-            currentFight.creditForTest(scratcher, 20, 0);
-            currentFight.creditForTest(idler, 0, 0);
-        }
+        creditTestFighters();
         if (currentFight != null) {
             // copy: each death removes the boss from the fight's live list
             for (LivingEntity boss : List.copyOf(currentFight.bosses())) {
                 boss.setHealth(0);
             }
+        }
+    }
+
+    /** The test's fighters' contributions, as if they had fought (rewards are checked after the win). */
+    private void creditTestFighters() {
+        if (currentFight != null && !currentFight.isOver()) {
+            currentFight.creditForTest(bossFighter, 1000, 0);
+            currentFight.creditForTest(addFighter, 0, 150);
+            currentFight.creditForTest(scratcher, 20, 0);
+            currentFight.creditForTest(idler, 0, 0);
         }
     }
 
@@ -1708,7 +1748,8 @@ final class SelfTest {
             case "TIDEBREAKER" -> check("Tidebreaker stays on its nautilus", first.getVehicle() != null, "dismounted");
             case "DREAD_RIDERS" -> check("both Dread Riders ride their horses", currentFight.bosses().stream().allMatch(b -> b.getVehicle() != null),
                 "a rider is on foot");
-            case "GALLUS" -> check("Gallus starts with its knight in the saddle", !first.getPassengers().isEmpty(), "no rider");
+            case "GALLUS" -> check("Gallus is a puppet on the ground (driven in code)",
+                first instanceof org.bukkit.entity.Mob mob && !mob.isAware() && first.hasGravity(), "aware or floating");
             case "HEARTWOOD_HORROR" -> check("the Heartwood Horror never freezes when watched (no vanilla creaking AI)",
                 first instanceof org.bukkit.entity.Mob mob && !mob.isAware() && first.hasGravity(), "aware or floating");
             case "DOPPELGANGER" -> check("the Doppelganger is a player model", first instanceof org.bukkit.entity.Mannequin, String.valueOf(first.getType()));
@@ -2503,21 +2544,58 @@ final class SelfTest {
         check("Hollow circle has 12 offering bowls", check.isPresent() && check.get().pattern().positionsOf(Circles.OFFERING_BOWL, 0).size() == 12, "wrong");
     }
 
-    private void setGallusHealth(double fraction) {
-        if (currentFight != null && !currentFight.bosses().isEmpty()) {
-            LivingEntity gallus = currentFight.bosses().get(0);
-            gallus.setHealth(gallus.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue() * fraction);
+    private io.github.amitelia.occultech.boss.tier3.Gallus gallus() {
+        return currentFight != null && currentFight.behavior() instanceof io.github.amitelia.occultech.boss.tier3.Gallus g ? g : null;
+    }
+
+    private void gallusForm(String form, String what) {
+        var g = gallus();
+        boolean one = currentFight != null && currentFight.bosses().size() == 1;
+        check(what, g != null && form.equals(g.formName()) && one,
+            (g == null ? "no Gallus" : g.formName()) + ", " + (currentFight == null ? 0 : currentFight.bosses().size()) + " boss parts");
+    }
+
+    private void gallusState(String state, String what) {
+        var g = gallus();
+        check(what, g != null && state.equals(g.stateForTest()), g == null ? "no Gallus" : g.stateForTest());
+    }
+
+    private void gallusFlies() {
+        var g = gallus();
+        check("the Missing Link flies after its takeoff", g != null && g.airborne()
+            && !List.of("TAKEOFF", "CRASH", "DAZED", "").contains(g.stateForTest()),
+            g == null ? "no Gallus" : g.stateForTest() + ", airborne " + g.airborne());
+    }
+
+    private double gallusPool;
+
+    private void gallusAncestorAttacks() {
+        check("the Ancestor is hittable after its arrival", currentFight != null && !currentFight.bosses().isEmpty()
+            && currentFight.behavior().modifyIncomingDamage(currentFight.bosses().get(0), 20) > 0, "hits do nothing");
+        gallusPool = currentFight == null ? 1 : currentFight.healthFraction();
+    }
+
+    private void gallusTransform() {
+        var g = gallus();
+        if (g != null) {
+            g.transformForTest();
         }
     }
 
-    private void gallusUnhorsed() {
-        LivingEntity gallus = currentFight == null || currentFight.bosses().isEmpty() ? null : currentFight.bosses().get(0);
-        check("Gallus throws its rider below two thirds", gallus != null && gallus.getPassengers().isEmpty(), "still mounted");
+    private void gallusBallUp() {
+        var g = gallus();
+        check("the feather ball swallows the Ancestor (E1)", g != null && g.effectDisplays() > 50,
+            g == null ? "no Gallus" : g.effectDisplays() + " displays");
+        check("Gallus holds its pool through the change", currentFight != null && currentFight.healthFraction() > 0.6,
+            String.format("%.2f (was %.2f)", currentFight == null ? 0 : currentFight.healthFraction(), gallusPool));
     }
 
-    private void gallusHollowed() {
-        LivingEntity gallus = currentFight == null || currentFight.bosses().isEmpty() ? null : currentFight.bosses().get(0);
-        check("Gallus takes to the air in the Hollowing", gallus != null && !gallus.hasGravity(), "still grounded");
+    private void gallusEffectsCleared() {
+        var g = gallus();
+        check("the feather ball's displays all go after the burst", g != null && g.effectDisplays() < 10,
+            g == null ? "no Gallus" : g.effectDisplays() + " left");
+        check("the boss bar reads the pool after the change (about 65%)", currentFight != null
+            && Math.abs(currentFight.healthFraction() - 0.65) < 0.03, String.format("%.2f", currentFight == null ? 0 : currentFight.healthFraction()));
     }
 
     private Block arcane;

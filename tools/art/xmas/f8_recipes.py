@@ -45,6 +45,8 @@ shaped("xmas_candy_cane", ["SR", "R ", "S "], {"S": "SUGAR", "R": "RED_DYE"}, am
 shaped("xmas_icicles", ["WWW", "I I"], {"W": "SNOW", "I": "ICE"}, amount=3)
 shaped("xmas_stocking", [" W", " R", "RR"], {"W": "WHITE_WOOL", "R": "RED_WOOL"})
 shaped("xmas_sleigh", ["RGR", "RVR", "GGG"], {"R": "RED_CONCRETE", "G": "GOLD_INGOT", "V": "GREEN_WOOL"})
+for who in ("500am",):                    # custom trees (f11_tree_head): the tree with any player head on top
+    shapeless(f"xmas_tree_{who.lower()}", f"xmas_tree_{who.lower()}", [("xmas_tree", 1), ("PLAYER_HEAD", 1)])
 shapeless("xmas_snow_cubes", "xmas_snow_cubes", [("SNOWBALL", 3)])
 
 # garland: ends (a bow of red carpet: Nexo drops garland + red wool or red dye) and inside corners, left and right turn into each other; lit = plain + glowstone

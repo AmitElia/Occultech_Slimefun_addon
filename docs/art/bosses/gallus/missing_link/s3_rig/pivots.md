@@ -1,0 +1,29 @@
+| Bone | Pivot | Gap | |
+|---|---|---|---|
+| `body` | 0, 26, 10 | 0.0 | in the joint |
+| `neck` | 0, 36, -26 | 0.0 | in the joint |
+| `hi_head` | 0, 42, -50 | 0.0 | in the joint |
+| `jaw` | 0, 55.6112, -63.9995 | 0.3 | in the joint |
+| `wing_left` | -14, 34, -16 | 0.0 | in the joint |
+| `forearm_left` | -38.0209, 34, -25.9498 | 0.0 | in the joint |
+| `hand_left` | -64.0209, 34, -25.9498 | 0.0 | in the joint |
+| `wing_right` | 14, 34, -16 | 0.0 | in the joint |
+| `forearm_right` | 38.0209, 34, -25.9498 | 0.0 | in the joint |
+| `hand_right` | 64.0209, 34, -25.9498 | 0.0 | in the joint |
+| `tail0` | 0, 30, 26 | 0.0 | in the joint |
+| `tail1` | 0, 29, 56 | 0.0 | in the joint |
+| `tail2` | 0, 28, 86 | 0.0 | in the joint |
+| `tail_fan` | 0, 28, 116 | 0.0 | in the joint |
+| `thigh_left` | -9, 20, 12 | 0.0 | in the joint |
+| `shin_left` | -10, 15, 22 | 0.0 | in the joint |
+| `foot_left` | -10, 15, 32 | 0.0 | in the joint |
+| `thigh_right` | 9, 20, 12 | 0.0 | in the joint |
+| `shin_right` | 10, 15, 22 | 0.0 | in the joint |
+| `foot_right` | 10, 15, 32 | 0.0 | in the joint |
+| `rider` | 0, 45, -4 | 0.1 | in the joint |
+| `rider_scarf` | 1.2, 59.061, -10.5325 | 0.0 | in the joint |
+| `rider_head` | 0, 60.9721, -6.60472 | 0.0 | in the joint |
+| `rider_arm_left` | -9, 59.1995, -6.29216 | 0.0 | in the joint |
+| `rider_sign` | -11.0876, 53.635, -20.0646 | 0.0 | in the joint |
+| `rider_arm_right` | 9, 59.1995, -6.29216 | 0.0 | in the joint |
+| `rider_egg` | 16.5, 69.1507, -14.6422 | 0.5 | in the joint |

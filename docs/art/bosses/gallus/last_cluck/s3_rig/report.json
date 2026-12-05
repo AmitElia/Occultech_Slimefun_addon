@@ -1,0 +1,183 @@
+{
+  "cluck": {
+    "bones_with_cubes": 22,
+    "cubes": 186,
+    "displays": 22,
+    "flicker_pairs": 0,
+    "pivots_to_check": [],
+    "tags": {
+      "ob_hitbox": [
+        "ob"
+      ]
+    },
+    "unintended_tags": {},
+    "hitbox_blocks": [
+      0.75,
+      1.0,
+      1.0
+    ],
+    "displays_per_bone": {
+      "body": 1,
+      "neck": 1,
+      "ck_head": 1,
+      "jaw": 1,
+      "tail": 1,
+      "wing_left": 1,
+      "thigh_left": 1,
+      "shin_left": 1,
+      "foot_left": 1,
+      "wing_right": 1,
+      "thigh_right": 1,
+      "shin_right": 1,
+      "foot_right": 1,
+      "golden_egg": 1,
+      "last_feather": 1,
+      "rider": 1,
+      "rider_leg_left": 1,
+      "rider_leg_right": 1,
+      "rider_head": 1,
+      "crown": 1,
+      "rider_arm_left": 1,
+      "rider_arm_right": 1
+    },
+    "animations": [
+      "idle",
+      "run",
+      "flutter",
+      "double_back",
+      "peck",
+      "chicken_out",
+      "pop",
+      "caught",
+      "lay_golden"
+    ],
+    "nudges": 96,
+    "split": [],
+    "displays_session2": 26,
+    "snapped_to_free_angle": 186,
+    "rounded_to_grid": 0,
+    "worst_angle_change_deg": 7.5,
+    "position_keys": {
+      "idle": [
+        "cluck"
+      ],
+      "run": [
+        "cluck"
+      ],
+      "flutter": [
+        "cluck",
+        "rider"
+      ],
+      "double_back": [
+        "cluck"
+      ],
+      "peck": [
+        "cluck"
+      ],
+      "chicken_out": [
+        "cluck"
+      ],
+      "pop": [
+        "cluck"
+      ],
+      "caught": [
+        "cluck",
+        "last_feather",
+        "rider"
+      ],
+      "lay_golden": [
+        "cluck",
+        "rider"
+      ]
+    }
+  },
+  "chick": {
+    "bones_with_cubes": 10,
+    "cubes": 149,
+    "displays": 10,
+    "flicker_pairs": 0,
+    "pivots_to_check": [],
+    "tags": {
+      "ob_hitbox": [
+        "ob"
+      ]
+    },
+    "unintended_tags": {},
+    "hitbox_blocks": [
+      0.5,
+      1.0,
+      0.62
+    ],
+    "displays_per_bone": {
+      "hips": 1,
+      "leg_left": 1,
+      "leg_right": 1,
+      "tail": 1,
+      "body": 1,
+      "head": 1,
+      "jaw": 1,
+      "wing_left": 1,
+      "wing_right": 1,
+      "shell_hat": 1
+    },
+    "animations": [
+      "idle",
+      "hatch",
+      "run",
+      "bite"
+    ],
+    "nudges": 85,
+    "split": [],
+    "displays_session2": 14,
+    "snapped_to_free_angle": 149,
+    "rounded_to_grid": 0,
+    "worst_angle_change_deg": 2.5,
+    "position_keys": {
+      "idle": [
+        "chick"
+      ],
+      "hatch": [
+        "body",
+        "chick"
+      ],
+      "run": [
+        "chick"
+      ],
+      "bite": [
+        "chick"
+      ]
+    }
+  },
+  "egg": {
+    "bones_with_cubes": 4,
+    "cubes": 213,
+    "displays": 4,
+    "flicker_pairs": 1098,
+    "pivots_to_check": [],
+    "tags": {
+      "ob_hitbox": [
+        "ob"
+      ]
+    },
+    "unintended_tags": {},
+    "hitbox_blocks": [
+      0.5,
+      0.75,
+      0.5
+    ],
+    "displays_per_bone": {
+      "splat": 1,
+      "hatch": 1,
+      "golden": 1,
+      "yolk": 1
+    },
+    "animations": [],
+    "nudges": 133,
+    "split": [],
+    "displays_session2": 4,
+    "snapped_to_free_angle": 213,
+    "rounded_to_grid": 0,
+    "worst_angle_change_deg": 0.0,
+    "position_keys": {}
+  }
+}

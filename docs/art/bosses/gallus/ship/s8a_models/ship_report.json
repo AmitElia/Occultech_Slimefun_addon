@@ -1,0 +1,580 @@
+{
+ "ANCESTOR": {
+  "bones": 35,
+  "elements": 351,
+  "clips": [
+   "bonk",
+   "dazed",
+   "flinch",
+   "hat_crack",
+   "hat_off",
+   "idle",
+   "peck",
+   "peck_seeds",
+   "roar",
+   "run",
+   "spawn",
+   "stomp",
+   "tail_whip",
+   "throw",
+   "walk"
+  ],
+  "starts_hidden": [
+   "crest_bare",
+   "hat_cracked",
+   "rider_sign",
+   "ruffle",
+   "ruffle_neck",
+   "sign_dazed",
+   "sign_peck",
+   "sign_roar",
+   "sign_stomp",
+   "sign_whip"
+  ]
+ },
+ "MISSING_LINK": {
+  "bones": 37,
+  "elements": 221,
+  "clips": [
+   "bank_left",
+   "bank_right",
+   "bomb_run",
+   "crash",
+   "dazed",
+   "feathers_lost",
+   "flinch",
+   "fly",
+   "glide",
+   "screech",
+   "spawn",
+   "swoop",
+   "takeoff"
+  ],
+  "starts_hidden": [
+   "rider_egg",
+   "rider_sign",
+   "ruffle",
+   "ruffle_neck",
+   "sign_bomb",
+   "sign_dazed",
+   "sign_screech",
+   "sign_swoop"
+  ]
+ },
+ "BROILER": {
+  "bones": 35,
+  "elements": 480,
+  "clips": [
+   "belly_flop",
+   "charge",
+   "dazed",
+   "feathers_lost",
+   "flex",
+   "flinch",
+   "get_up",
+   "idle",
+   "lay_egg",
+   "slap",
+   "spawn",
+   "waddle",
+   "winded"
+  ],
+  "starts_hidden": [
+   "laid_egg",
+   "rider_hat_worn",
+   "rider_sign",
+   "ruffle",
+   "ruffle_neck",
+   "sign_dazed",
+   "sign_egg",
+   "sign_flop",
+   "sign_slap"
+  ]
+ },
+ "LAST_CLUCK": {
+  "bones": 28,
+  "elements": 201,
+  "clips": [
+   "caught",
+   "chicken_out",
+   "double_back",
+   "flutter",
+   "idle",
+   "lay_golden",
+   "peck",
+   "pop",
+   "ruffled",
+   "run",
+   "sulk",
+   "trot"
+  ],
+  "starts_hidden": [
+   "golden_egg",
+   "last_feather",
+   "puff",
+   "ruffle",
+   "ruffle_neck"
+  ]
+ },
+ "CHICK": {
+  "bones": 12,
+  "elements": 144,
+  "clips": [
+   "bite",
+   "hatch",
+   "idle",
+   "run"
+  ],
+  "starts_hidden": [
+   "shell_hat"
+  ]
+ },
+ "EGG": {
+  "bones": 8,
+  "elements": 216,
+  "clips": [
+   "crack_open",
+   "golden_idle",
+   "land",
+   "smash",
+   "splat",
+   "wobble"
+  ],
+  "starts_hidden": [
+   "burst",
+   "gold_burst",
+   "golden",
+   "hatch",
+   "yolk"
+  ]
+ },
+ "FOSSIL_EGG": {
+  "bones": 4,
+  "elements": 45,
+  "clips": [],
+  "starts_hidden": []
+ },
+ "rig": {
+  "ANCESTOR_STOMP": [
+   "the right foot's sole as it lands (stomp, 1.2 s)",
+   [
+    -0.188,
+    0.0,
+    1.562
+   ]
+  ],
+  "ANCESTOR_ROAR": [
+   "the beak tip at the bawk (roar, 1.27 s)",
+   [
+    4.777,
+    10.659,
+    -0.861
+   ]
+  ],
+  "ANCESTOR_PECKS": [
+   "the beak tip at each of the five pecks' contacts (peck, 0.73, 0.97, 1.21, 1.45, 1.69 s)",
+   [
+    [
+     2.897,
+     0.29,
+     -0.75
+    ],
+    [
+     3.276,
+     0.557,
+     -0.75
+    ],
+    [
+     3.871,
+     1.087,
+     -0.75
+    ],
+    [
+     3.881,
+     1.097,
+     -0.75
+    ],
+    [
+     3.435,
+     0.684,
+     -0.75
+    ]
+   ]
+  ],
+  "ANCESTOR_WHIP": [
+   "the tail fan's tip every tick of the sweep (tail_whip, 0.80-1.00 s)",
+   [
+    [
+     -9.075,
+     7.485,
+     -0.839
+    ],
+    [
+     -9.258,
+     7.245,
+     -0.782
+    ],
+    [
+     -9.247,
+     6.981,
+     -1.659
+    ],
+    [
+     -8.479,
+     6.565,
+     -4.246
+    ],
+    [
+     -5.737,
+     5.592,
+     -7.645
+    ]
+   ]
+  ],
+  "ANCESTOR_BONK": [
+   "the club head (bonk, 0.42 s)",
+   [
+    -1.433,
+    8.957,
+    1.821
+   ]
+  ],
+  "ANCESTOR_THROW": [
+   "the Rider's hand as the pebble leaves it (throw, 0.45 s)",
+   [
+    0.584,
+    11.05,
+    1.974
+   ]
+  ],
+  "ANCESTOR_HAT": [
+   "the hat as it leaves the head (hat_off, 0.08 s)",
+   [
+    3.124,
+    10.001,
+    -0.453
+   ]
+  ],
+  "ANCESTOR_HAT_LANDS": [
+   "the hat where it lands (hat_off, 1.12 s)",
+   [
+    5.984,
+    0.976,
+    -6.5
+   ]
+  ],
+  "ANCESTOR_HEAD_DAZED": [
+   "the lolling head once it's down (dazed, 2.8 s)",
+   [
+    4.726,
+    2.635,
+    -0.537
+   ]
+  ],
+  "ANCESTOR_CHEST": [
+   "the front of the chest, where hit feathers come off (idle)",
+   [
+    2.143,
+    6.093,
+    -0.0
+   ]
+  ],
+  "MISSING_LINK_EGG": [
+   "the Rider's egg at the release (bomb_run, 1.95 s)",
+   [
+    -0.161,
+    2.888,
+    2.404
+   ]
+  ],
+  "MISSING_LINK_SCREECH": [
+   "the head at the screech (screech, 1.0 s)",
+   [
+    1.291,
+    5.744,
+    -0.011
+   ]
+  ],
+  "MISSING_LINK_HIC": [
+   "the beak at the hiccup (screech, 1.68 s)",
+   [
+    3.393,
+    4.44,
+    0.0
+   ]
+  ],
+  "MISSING_LINK_WINGTIPS": [
+   "both wingtips through the dive (swoop, 1.10-1.80 s, every tick: left, right)",
+   [
+    [
+     -0.239,
+     3.13,
+     -2.862
+    ],
+    [
+     -0.239,
+     3.13,
+     2.862
+    ],
+    [
+     -0.238,
+     3.131,
+     -2.857
+    ],
+    [
+     -0.238,
+     3.131,
+     2.857
+    ],
+    [
+     -0.238,
+     3.131,
+     -2.857
+    ],
+    [
+     -0.238,
+     3.131,
+     2.857
+    ],
+    [
+     -0.288,
+     3.038,
+     -2.893
+    ],
+    [
+     -0.189,
+     3.223,
+     2.818
+    ],
+    [
+     -0.204,
+     3.194,
+     -2.83
+    ],
+    [
+     -0.272,
+     3.067,
+     2.882
+    ],
+    [
+     -0.213,
+     3.179,
+     -2.837
+    ],
+    [
+     -0.264,
+     3.083,
+     2.876
+    ],
+    [
+     -0.283,
+     3.047,
+     -2.89
+    ],
+    [
+     -0.194,
+     3.215,
+     2.821
+    ],
+    [
+     -0.239,
+     3.13,
+     -2.858
+    ],
+    [
+     -0.237,
+     3.133,
+     2.857
+    ],
+    [
+     -0.201,
+     3.2,
+     -2.828
+    ],
+    [
+     -0.275,
+     3.062,
+     2.884
+    ],
+    [
+     -0.254,
+     3.101,
+     -2.869
+    ],
+    [
+     -0.222,
+     3.161,
+     2.845
+    ],
+    [
+     -0.257,
+     3.096,
+     -2.871
+    ],
+    [
+     -0.22,
+     3.166,
+     2.843
+    ],
+    [
+     -0.216,
+     3.172,
+     -2.84
+    ],
+    [
+     -0.26,
+     3.09,
+     2.874
+    ],
+    [
+     -0.238,
+     3.131,
+     -2.857
+    ],
+    [
+     -0.238,
+     3.131,
+     2.857
+    ],
+    [
+     -0.256,
+     3.097,
+     -2.871
+    ],
+    [
+     -0.22,
+     3.165,
+     2.843
+    ],
+    [
+     -0.226,
+     3.154,
+     -2.848
+    ],
+    [
+     -0.25,
+     3.108,
+     2.867
+    ]
+   ]
+  ],
+  "MISSING_LINK_CRASH": [
+   "the body where it hits the floor (crash, 1.2 s)",
+   [
+    -0.202,
+    3.561,
+    -0.339
+   ]
+  ],
+  "MISSING_LINK_HEAD_DAZED": [
+   "the head in the dazed loop (dazed, 0 s)",
+   [
+    4.488,
+    3.086,
+    -1.071
+   ]
+  ],
+  "MISSING_LINK_CHEST": [
+   "the front of the chest in flight (fly, 0 s)",
+   [
+    1.043,
+    2.007,
+    -0.006
+   ]
+  ],
+  "BROILER_FLOP": [
+   "the belly at the splat (belly_flop, 1.5 s)",
+   [
+    -0.447,
+    1.333,
+    -0.006
+   ]
+  ],
+  "BROILER_SLAP": [
+   "the right wing through the swat (slap, 0.95-1.15 s, every tick)",
+   [
+    [
+     1.684,
+     10.22,
+     4.913
+    ],
+    [
+     -0.148,
+     9.459,
+     6.303
+    ],
+    [
+     -3.262,
+     8.493,
+     6.52
+    ],
+    [
+     -3.065,
+     9.224,
+     6.437
+    ],
+    [
+     -2.465,
+     9.691,
+     6.372
+    ]
+   ]
+  ],
+  "BROILER_EGG": [
+   "the laid egg as it lands (lay_egg, 2.0 s)",
+   [
+    -1.947,
+    1.198,
+    -0.007
+   ]
+  ],
+  "BROILER_WINDED": [
+   "the body as it drops onto its hocks (winded, 1.0 s)",
+   [
+    0.287,
+    4.537,
+    -0.016
+   ]
+  ],
+  "BROILER_HEAD_DAZED": [
+   "the head in the dazed loop (dazed, 0 s)",
+   [
+    4.352,
+    7.956,
+    0.051
+   ]
+  ],
+  "BROILER_CHEST": [
+   "the chest, where hit feathers come off (idle)",
+   [
+    0.996,
+    6.393,
+    0.006
+   ]
+  ],
+  "LAST_CLUCK_BODY": [
+   "the body, where the flutter's feathers burst (flutter, 0.1 s)",
+   [
+    0.002,
+    0.534,
+    -0.003
+   ]
+  ],
+  "LAST_CLUCK_GOLDEN_EGG": [
+   "the golden egg as it drops (lay_golden, 2.0 s)",
+   [
+    -0.592,
+    0.393,
+    -0.006
+   ]
+  ],
+  "EGG_CENTRE": [
+   "an egg's middle (land, 0.6 s)",
+   [
+    0.004,
+    0.383,
+    0.007
+   ]
+  ]
+ }
+}

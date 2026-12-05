@@ -1,0 +1,382 @@
+{
+ "cluck": {
+  "pop": {
+   "length": 1.6,
+   "loop": "once",
+   "largest_euler_step": [
+    32.3,
+    "rider_arm_left",
+    0.1333
+   ],
+   "largest_true_step": [
+    32.6,
+    "rider_arm_left",
+    0.1333
+   ],
+   "smallest_scale": 0.35,
+   "lowest": -0.0,
+   "loose_lowest": 0.21
+  },
+  "idle": {
+   "length": 2.4,
+   "loop": "loop",
+   "largest_euler_step": [
+    25.0,
+    "ck_head",
+    0.8333
+   ],
+   "largest_true_step": [
+    25.5,
+    "ck_head",
+    0.8333
+   ],
+   "smallest_scale": 0.975,
+   "lowest": -0.0,
+   "loose_lowest": 0.6
+  },
+  "trot": {
+   "length": 0.7,
+   "loop": "loop",
+   "largest_euler_step": [
+    26.9,
+    "foot_right",
+    0.2667
+   ],
+   "largest_true_step": [
+    26.9,
+    "foot_right",
+    0.2667
+   ],
+   "smallest_scale": 1.0,
+   "lowest": -0.0,
+   "loose_lowest": 0.57
+  },
+  "run": {
+   "length": 0.48,
+   "loop": "loop",
+   "largest_euler_step": [
+    43.4,
+    "foot_right",
+    0.2333
+   ],
+   "largest_true_step": [
+    43.4,
+    "foot_right",
+    0.2333
+   ],
+   "smallest_scale": 1.0,
+   "lowest": -0.01,
+   "loose_lowest": 0.6
+  },
+  "double_back": {
+   "length": 0.9,
+   "loop": "once",
+   "largest_euler_step": [
+    38.5,
+    "ck_head",
+    0.0333
+   ],
+   "largest_true_step": [
+    38.9,
+    "ck_head",
+    0.0333
+   ],
+   "smallest_scale": 1.0,
+   "lowest": -0.0,
+   "loose_lowest": 0.6
+  },
+  "flutter": {
+   "length": 1.1,
+   "loop": "once",
+   "largest_euler_step": [
+    51.5,
+    "wing_left",
+    0.1667
+   ],
+   "largest_true_step": [
+    51.8,
+    "wing_left",
+    0.1667
+   ],
+   "smallest_scale": 0.85,
+   "lowest": -0.0,
+   "loose_lowest": -0.0
+  },
+  "ruffled": {
+   "length": 1.0,
+   "loop": "once",
+   "largest_euler_step": [
+    25.0,
+    "wing_left",
+    0.0333
+   ],
+   "largest_true_step": [
+    25.0,
+    "wing_left",
+    0.0333
+   ],
+   "smallest_scale": 0.9,
+   "lowest": -0.0,
+   "loose_lowest": -0.0
+  },
+  "peck": {
+   "length": 1.2,
+   "loop": "loop",
+   "largest_euler_step": [
+    35.3,
+    "foot_right",
+    1.0333
+   ],
+   "largest_true_step": [
+    35.3,
+    "foot_right",
+    1.0333
+   ],
+   "smallest_scale": 1.0,
+   "lowest": -0.0,
+   "loose_lowest": 0.66
+  },
+  "chicken_out": {
+   "length": 1.0,
+   "loop": "once",
+   "largest_euler_step": [
+    48.0,
+    "rider_arm_right",
+    0.1
+   ],
+   "largest_true_step": [
+    48.6,
+    "rider_arm_right",
+    0.1
+   ],
+   "smallest_scale": 0.973,
+   "lowest": -0.0,
+   "loose_lowest": 0.61
+  },
+  "caught": {
+   "length": 2.8,
+   "loop": "hold",
+   "largest_euler_step": [
+    21.6,
+    "shin_left",
+    0.9333
+   ],
+   "largest_true_step": [
+    21.6,
+    "shin_left",
+    0.9333
+   ],
+   "smallest_scale": 0.948,
+   "lowest": -0.0,
+   "loose_lowest": -0.0
+  },
+  "sulk": {
+   "length": 3.0,
+   "loop": "loop",
+   "largest_euler_step": [
+    15.9,
+    "ck_head",
+    1.3667
+   ],
+   "largest_true_step": [
+    16.8,
+    "ck_head",
+    1.3667
+   ],
+   "smallest_scale": 0.975,
+   "lowest": -0.0,
+   "loose_lowest": -0.0
+  },
+  "lay_golden": {
+   "length": 2.6,
+   "loop": "hold",
+   "largest_euler_step": [
+    7.1,
+    "rider_head",
+    1.7333
+   ],
+   "largest_true_step": [
+    7.6,
+    "rider_head",
+    1.7333
+   ],
+   "smallest_scale": 0.4,
+   "lowest": -0.0,
+   "loose_lowest": -0.0
+  }
+ },
+ "chick": {
+  "hatch": {
+   "length": 2.2,
+   "loop": "once",
+   "largest_euler_step": [
+    31.1,
+    "head",
+    1.2667
+   ],
+   "largest_true_step": [
+    31.0,
+    "head",
+    1.2667
+   ],
+   "smallest_scale": 0.3,
+   "lowest": -0.0,
+   "loose_lowest": -0.0
+  },
+  "idle": {
+   "length": 2.4,
+   "loop": "loop",
+   "largest_euler_step": [
+    8.9,
+    "head",
+    0.8667
+   ],
+   "largest_true_step": [
+    8.9,
+    "head",
+    0.8667
+   ],
+   "smallest_scale": 0.98,
+   "lowest": 0.0,
+   "loose_lowest": null
+  },
+  "run": {
+   "length": 0.42,
+   "loop": "loop",
+   "largest_euler_step": [
+    12.8,
+    "leg_left",
+    0.2333
+   ],
+   "largest_true_step": [
+    12.8,
+    "leg_left",
+    0.2333
+   ],
+   "smallest_scale": 1.0,
+   "lowest": 0.0,
+   "loose_lowest": null
+  },
+  "bite": {
+   "length": 0.75,
+   "loop": "once",
+   "largest_euler_step": [
+    41.8,
+    "jaw",
+    0.3
+   ],
+   "largest_true_step": [
+    41.8,
+    "jaw",
+    0.3
+   ],
+   "smallest_scale": 1.0,
+   "lowest": -0.0,
+   "loose_lowest": null
+  }
+ },
+ "egg": {
+  "land": {
+   "length": 0.6,
+   "loop": "once",
+   "largest_euler_step": [
+    4.4,
+    "egg",
+    0.2667
+   ],
+   "largest_true_step": [
+    4.4,
+    "egg",
+    0.2667
+   ],
+   "smallest_scale": 0.884,
+   "lowest": -0.0,
+   "loose_lowest": null
+  },
+  "wobble": {
+   "length": 3.0,
+   "loop": "once",
+   "largest_euler_step": [
+    16.4,
+    "egg",
+    2.4333
+   ],
+   "largest_true_step": [
+    17.0,
+    "egg",
+    2.4333
+   ],
+   "smallest_scale": 1.0,
+   "lowest": -0.0,
+   "loose_lowest": null
+  },
+  "splat": {
+   "length": 0.7,
+   "loop": "once",
+   "largest_euler_step": [
+    15.6,
+    "burst",
+    0.1333
+   ],
+   "largest_true_step": [
+    15.5,
+    "burst",
+    0.1333
+   ],
+   "smallest_scale": 0.3,
+   "lowest": 0.0,
+   "loose_lowest": -0.0
+  },
+  "smash": {
+   "length": 0.6,
+   "loop": "once",
+   "largest_euler_step": [
+    13.7,
+    "burst",
+    0.1333
+   ],
+   "largest_true_step": [
+    13.7,
+    "burst",
+    0.1333
+   ],
+   "smallest_scale": 0.65,
+   "lowest": 0.0,
+   "loose_lowest": -0.0
+  },
+  "golden_idle": {
+   "length": 2.0,
+   "loop": "loop",
+   "largest_euler_step": [
+    0.3,
+    "egg",
+    0.1
+   ],
+   "largest_true_step": [
+    0.3,
+    "egg",
+    0.1
+   ],
+   "smallest_scale": 0.98,
+   "lowest": -0.0,
+   "loose_lowest": null
+  },
+  "crack_open": {
+   "length": 1.2,
+   "loop": "once",
+   "largest_euler_step": [
+    14.4,
+    "gold_burst",
+    0.8667
+   ],
+   "largest_true_step": [
+    14.4,
+    "gold_burst",
+    0.8667
+   ],
+   "smallest_scale": 1.0,
+   "lowest": -0.0,
+   "loose_lowest": -0.0
+  }
+ }
+}

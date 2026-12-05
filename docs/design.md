@@ -179,19 +179,39 @@ the result has its own enchantments.
   Vanguard dead: the Outrider fires faster and closer). Solo: juggle both; group: tank the Vanguard, focus the Outrider.
 
 ### Gate: Gallus, the Hollow Jockey
-A chicken the size of a ghast ridden by a baby-zombie knight in hollow armor (scripted puppets, like the Tidebreaker).
-Summoned with the Hollow Effigy (one drop of each mini-boss). Fight length 6-8 minutes, group-scaled.
-1. **The Joust (100-66%)**: charges and spear jabs; wing leap (warned landing ring, it never takes fall damage); egg
-   barrage - custom eggs (vanilla eggs would hatch chickens) leave splat zones, some crack into capped chick jockeys.
-2. **Unhorsed (66-33%)**: the rider falls - a slow, tanky chicken that keeps laying eggs and a tiny, fast, hard-hitting
-   rider. The rider tries to **remount every ~20 seconds** (a warned run back to the chicken); a successful remount heals
-   the chicken, so knock the rider away when it tries. Killing the rider here is optional but rewarding (below).
-3. **The Hollowing (33-0%)**: the chicken turns undead and flies above the arena, laying Hollow Eggs (display entities)
-   around the circle; eggs not broken in time hatch weak **echoes** of earlier gate bosses (Sovereign, Archevoker,
-   Drowned Elder) with one signature attack each. At 10% it shrinks to a normal chicken and goes frantic.
-   - **The rider in phase 3:** if it survived phase 2 it climbs back on for good and rides the flying chicken, diving
-     down every so often to strike players who are breaking eggs, then being carried up again. If it was killed in
-     phase 2, the chicken fights phase 3 alone (and can't be healed) - the reward for managing the rider well.
+Reworked 2026-11-29 as **the Ancestor**, in full cartoon style: the ritual summons the chicken jockey's prehistoric
+ancestor, and as it takes damage it evolves backwards, form by form, into a plain chicken. Big at first, flying and
+bombing eggs in the middle, tiny at the end. Summoned with the Hollow Effigy (one drop of each mini-boss). Fight length
+6-8 minutes, group-scaled; damage numbers are left to balancing (`Mechanic`s, B1). Art plan:
+docs/art/bosses/gallus/ancestor/plan.md (four models, one at a time).
+
+**The Rider, a comic sidekick.** A baby zombie who dresses for each age the bird passes through. He has no health bar
+and can't die before the chase; bonking him only interrupts his current trick (a thrown pebble, a dropped egg). Before
+each big attack he holds up a little wooden **sign** with a picture of what is coming (a foot, an egg, a dazed bird):
+the real warning is always on the floor, the sign is the joke and a second tell.
+
+**Seeds, vanilla's lure.** A fighter holding wheat seeds draws Gallus: it turns to them and charges, a team aggro tool
+that costs the lurer. Seeds dropped on the floor make it stop and peck them (a short free-damage window); it grows wise
+after each trick (a cooldown), so tricks must be spaced. In the chase the same lure is how you catch it.
+
+**Eggs.** *Splat eggs* leave a sticky yolk puddle that slows; *hatch eggs* crack into dino chicks that bite and run in
+a pack. Every egg is a custom display (vanilla eggs would hatch chickens) and breaks in one hit.
+
+1. **The Ancestor (100-65%), big.** A towering feathered dinosaur (about 8 blocks) with a pure chicken face. The arrival:
+   a fossil egg in amber rises from the circle, cracks, and it pops out wearing half the shell, which stays on as a hat
+   until the first big hit. Stomp (squash on landing, rings), the Roar (rears up, a huge breath... a tiny "bawk", but a
+   real knockback cone), the jackhammer peck down a marked lane, a tail whip over a marked arc. The stone-age Rider
+   bonks climbers with his club and throws pebbles.
+2. **The Missing Link (65-35%), flying.** A cartoon fog of feathers and out comes a lean bird with clawed wings and a
+   long feathered tail. Bombing runs over the arena: the aviator Rider drops eggs over the side, their shadows on the
+   floor. Swoops along a marked line, low enough to hit; enough damage while it is low and it crash-lands, stars
+   circling its head: the big damage window. The Rider is thrown, dusts himself off, shakes a fist and climbs back on.
+3. **The Broiler (35-12%), heavy.** A giant, plump, modern chicken, too fat to fly. It tries anyway: flaps, hops two
+   blocks and belly-flops (a shockwave ring), waddles into charges, wing slaps, keeps laying eggs from the ground.
+4. **The Last Cluck (12-0%), tiny.** A poof and a "pop": a real-size chicken jockey bolts. It flutters off after every
+   hit, runs loops and doubles back, never leaves the arena; the Rider keeps one giveaway accessory. Seeds pull it close
+   but it chickens out near the lurer, so one player baits and the others close in. Caught: the Rider sulks, the chicken
+   lays one last golden egg that holds the loot, and a single feather drifts down.
 
 ### Rewards
 - Hollow Heart (2 per win) -> pinnacle gear; Gallus Wishbone (1 per win) -> the final talismans. ~3-5 wins per capstone.

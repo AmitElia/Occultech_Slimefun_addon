@@ -203,6 +203,8 @@ public final class BossFight {
         private final int maxHits;
         @Nullable private final Prop prop;
         private int hits;
+        /** Breaks without the generic crit, soul burst and amethyst sounds: the behavior's onBreak draws its own. */
+        private boolean quiet;
 
         private FightObject(ItemDisplay display, Interaction hitbox, int hits, Runnable onBreak, @Nullable Prop prop) {
             this.display = display;
@@ -232,7 +234,24 @@ public final class BossFight {
             return display.getLocation();
         }
 
+        /** Breaks quietly: {@code onBreak} draws the break (an egg's splat, not a soul burst). */
+        public FightObject quiet() {
+            quiet = true;
+            return this;
+        }
+
         void hit() {
+            if (quiet) {
+                if (--hits > 0) {
+                    return;
+                }
+                if (prop != null) {
+                    prop.remove();
+                }
+                discard();
+                onBreak.run();
+                return;
+            }
             if (--hits > 0) {
                 display.getWorld().spawnParticle(Particle.CRIT, display.getLocation(), 8, 0.2, 0.2, 0.2, 0.1);
                 display.getWorld().playSound(display.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_HIT, 1F, 1.2F);
@@ -258,6 +277,20 @@ public final class BossFight {
         public void animate(String clip) {
             if (prop != null) {
                 prop.animate(clip);
+            }
+        }
+
+        /** Shows a bone of the object's model that starts hidden (a variant). */
+        public void showPart(String part) {
+            if (prop != null) {
+                prop.showPart(part);
+            }
+        }
+
+        /** Hides a bone of the object's model. */
+        public void hidePart(String part) {
+            if (prop != null) {
+                prop.hidePart(part);
             }
         }
 
@@ -414,6 +447,21 @@ public final class BossFight {
         bosses.add(entity);
         spawnedBosses.add(entity);
         return entity;
+    }
+
+    /**
+     * Takes a main boss out of the fight without it dying (a form that turns into the next one): it stops counting for
+     * victory, health and the saved state, and its body goes. Spawn its successor first, or the fight is won.
+     */
+    public void retireBoss(@Nonnull LivingEntity boss) {
+        bosses.remove(boss);
+        spawnedBosses.remove(boss);
+        scaledHealth.remove(boss.getUniqueId());
+        lastHealth.remove(boss.getUniqueId());
+        service.body().stop(boss);
+        if (boss.isValid()) {
+            boss.remove();
+        }
     }
 
     /** Spawns an extra mob for this fight, or returns null when the extra-mob cap is reached. */
@@ -784,8 +832,15 @@ public final class BossFight {
         return count;
     }
 
-    /** Remaining health of all main boss entities as a fraction of their combined maximum. */
+    /**
+     * Remaining health of all main boss entities as a fraction of their combined maximum, unless the behavior keeps its
+     * own ({@link BossBehavior#healthFraction()}: one pool across several forms).
+     */
     public double healthFraction() {
+        double own = behavior.healthFraction();
+        if (!Double.isNaN(own)) {
+            return Math.max(0, Math.min(1, own));
+        }
         double health = 0;
         double max = 0;
         for (LivingEntity boss : bosses) {

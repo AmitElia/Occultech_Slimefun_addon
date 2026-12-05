@@ -1,6 +1,6 @@
 # Christmas set, F8: ship
 
-**The package:** `dist/christmas-furniture-nexo.zip` (338 KB, 127 files), made by `python tools/art/xmas/f8_ship.py`
+**The package:** `dist/christmas-furniture-nexo.zip` (346 KB, 132 files), made by `python tools/art/xmas/f8_ship.py`
 after `python tools/art/xmas/f7_nexo.py`, from the repository root. `dist/` is gitignored.
 
 - **What's inside:**
@@ -141,3 +141,43 @@ limit it moves in instead. The export now stops if any pair is left: 0 remain.
 The sleigh's runner curls were also detached: they started a step ahead of the runner bar and ended in the air in front
 of the body. The curl now has one more piece at each end, flowing out of the bar and back into the body
 ([sleigh_runners_fixed](sleigh_runners_fixed.png)).
+
+## Presents as storage, garlands in the air (2026-12-03)
+
+**Presents hold things.** Every present is Nexo `storage` of type `SHULKER`: right-click opens it, and breaking it
+keeps the contents in the item (fill one and give it away). Every present has one row of 9 slots. (The user first
+asked for 1 slot, 2 for tall and stacked. Nexo can't do that: its storage size is `rows` only and it builds the screen
+as `createInventory(holder, rows * 9, title)`, so the smallest is 9. A companion plugin could, but the set stays
+Nexo-only.) The screen is drawn by `tools/art/xmas/f10_present_gui.py`: a 256 x 256 glyph texture
+(`pack/assets/christmas_furniture/textures/gui/present_1.png`, glyph `xmas_present_gui_1` in
+`Nexo/glyphs/christmas_furniture.yml`, ascent 13). It can still draw the 2- and 3-row screens if presents ever grow. The storage title shifts to the screen's edge, draws the glyph and
+shifts back for the title text. The glyph covers exactly the pixels of the vanilla chest screen of that size (the
+shape is rebuilt from the client's generic_54.png), so no grey shows. The look: red wrapping paper with snowflakes, a
+candy-cane border, snow, string lights and holly along the top, a gold ribbon and bow over a cream inventory panel,
+where the dark "Inventory" label stays readable.
+
+Tested on the Canvas + Nexo server with the 26.2 client: [present_gui_ingame_1row](present_gui_ingame_1row.png) and
+[present_gui_ingame_3rows](present_gui_ingame_3rows.png) (from before presents were all one row) line up with the
+slots. Diamonds put in a flat present
+came back in the item when it was broken (a `nexo:storage` entry), and were inside again when it was placed:
+[present_keeps_contents](present_keeps_contents.png). The design is [present_gui](present_gui.png) (its lettering
+is a stand-in font). After the change to one row, the pack was loaded on the test server again with no errors.
+
+Not covered: Nexo doesn't stop a filled present going inside another one (vanilla stops shulker boxes doing this).
+Nesting presents keeps every level's contents in one item.
+
+**Garlands and string lights in the air.** Their hitbox is now a barrier (string lights: two), not an interaction.
+Nexo lets a furniture item be placed against the side of a barrier hitbox, and it turns a wall piece to face the
+player, so a run carries on past the end of a wall. Tested: a run of six lit and plain garland pieces, three on a
+three-block wall and three in the air beyond it, with no gap ([garland_air_chain](garland_air_chain.png)). String
+lights chain the same way, to the player's right only (a set runs one block to the right of its own block).
+
+What we learned from Nexo 1.29.1 doing this:
+- On a piece that can be interacted with, right-click does the interaction and sneak + right-click rotates it, so
+  nothing can be placed against it. So **the lights on garlands and string lights no longer switch** (they're always
+  on); only the tree keeps its switch.
+- Nexo drops a light that's inside a barrier, so lit pieces light the block under them.
+- `VERY_STRICT` rotation rounds a diagonal look down to the previous quarter turn, not the nearest one. Clicking the
+  side edge from 30-40 degrees off can turn the new piece sideways. Standing in front of the gap works.
+- Clicking a piece's front face puts the next piece one block out from the wall.
+- Barriers are solid: a garland hung at head height in a walkway blocks walking, as a block would.

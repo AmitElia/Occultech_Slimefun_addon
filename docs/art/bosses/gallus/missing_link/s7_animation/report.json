@@ -1,0 +1,197 @@
+{
+ "glide": {
+  "length": 3.0,
+  "loop": "loop",
+  "largest_euler_step": [
+   16.6,
+   "hi_head",
+   1.5333
+  ],
+  "largest_true_step": [
+   16.6,
+   "hi_head",
+   1.5333
+  ],
+  "lowest": 0.5
+ },
+ "fly": {
+  "length": 0.9,
+  "loop": "loop",
+  "largest_euler_step": [
+   8.4,
+   "wing_left",
+   0.4667
+  ],
+  "largest_true_step": [
+   9.6,
+   "rider_scarf",
+   0.9
+  ],
+  "lowest": -2.32
+ },
+ "bank_left": {
+  "length": 2.0,
+  "loop": "loop",
+  "largest_euler_step": [
+   10.8,
+   "rider_scarf",
+   2.0
+  ],
+  "largest_true_step": [
+   11.3,
+   "rider_scarf",
+   2.0
+  ],
+  "lowest": -0.42
+ },
+ "bank_right": {
+  "length": 2.0,
+  "loop": "loop",
+  "largest_euler_step": [
+   10.8,
+   "rider_scarf",
+   2.0
+  ],
+  "largest_true_step": [
+   11.3,
+   "rider_scarf",
+   2.0
+  ],
+  "lowest": -1.28
+ },
+ "bomb_run": {
+  "length": 2.6,
+  "loop": "once",
+  "largest_euler_step": [
+   53.4,
+   "rider_arm_right",
+   1.7
+  ],
+  "largest_true_step": [
+   53.6,
+   "rider_arm_right",
+   1.7
+  ],
+  "lowest": 0.45
+ },
+ "swoop": {
+  "length": 2.8,
+  "loop": "once",
+  "largest_euler_step": [
+   28.3,
+   "thigh_left",
+   1.0
+  ],
+  "largest_true_step": [
+   28.3,
+   "thigh_left",
+   1.0
+  ],
+  "lowest": -3.18
+ },
+ "screech": {
+  "length": 2.4,
+  "loop": "once",
+  "largest_euler_step": [
+   46.1,
+   "rider_arm_left",
+   0.7667
+  ],
+  "largest_true_step": [
+   46.5,
+   "rider_arm_left",
+   0.7667
+  ],
+  "lowest": -0.18
+ },
+ "flinch": {
+  "length": 0.45,
+  "loop": "once",
+  "largest_euler_step": [
+   14.8,
+   "wing_left",
+   0.0333
+  ],
+  "largest_true_step": [
+   16.3,
+   "hi_head",
+   0.0333
+  ],
+  "lowest": -0.16
+ },
+ "feathers_lost": {
+  "length": 0.9,
+  "loop": "once",
+  "largest_euler_step": [
+   21.7,
+   "hand_left",
+   0.1667
+  ],
+  "largest_true_step": [
+   21.7,
+   "hand_left",
+   0.1667
+  ],
+  "lowest": -0.24
+ },
+ "crash": {
+  "length": 2.8,
+  "loop": "hold",
+  "largest_euler_step": [
+   45.1,
+   "rider_arm_right",
+   1.2
+  ],
+  "largest_true_step": [
+   45.1,
+   "rider_arm_right",
+   1.2
+  ],
+  "lowest": -0.53
+ },
+ "dazed": {
+  "length": 2.4,
+  "loop": "loop",
+  "largest_euler_step": [
+   7.8,
+   "hand_right",
+   0.9333
+  ],
+  "largest_true_step": [
+   7.8,
+   "hand_right",
+   0.9333
+  ],
+  "lowest": -1.04
+ },
+ "takeoff": {
+  "length": 1.8,
+  "loop": "once",
+  "largest_euler_step": [
+   38.4,
+   "thigh_left",
+   0.1333
+  ],
+  "largest_true_step": [
+   38.6,
+   "thigh_left",
+   0.1333
+  ],
+  "lowest": -0.31
+ },
+ "spawn": {
+  "length": 2.6,
+  "loop": "once",
+  "largest_euler_step": [
+   56.5,
+   "wing_left",
+   0.7333
+  ],
+  "largest_true_step": [
+   58.8,
+   "wing_left",
+   0.7333
+  ],
+  "lowest": -0.11
+ }
+}

@@ -34,6 +34,7 @@ Install: copy the Nexo folder over plugins/Nexo/ (it only adds files):
   plugins/Nexo/pack/assets/christmas_furniture/models/item/*.json
   plugins/Nexo/pack/assets/christmas_furniture/textures/item/*.png (+ .mcmeta for the animated ones)
   plugins/Nexo/recipes/shaped/christmas_furniture.yml and plugins/Nexo/recipes/shapeless/christmas_furniture*.yml (crafting)
+  plugins/Nexo/glyphs/christmas_furniture.yml and pack/assets/christmas_furniture/textures/gui/ (the present screens)
 then run /nexo reload all (reloads the items and recipes, rebuilds and sends the resource pack).
 
 Crafting: every piece has a crafting-table recipe from vanilla materials (velvet = wool, runners = carpet, a gold
@@ -48,12 +49,19 @@ Give:  /nexo give <item> <amount> <player>     e.g. /nexo give xmas_tree 1 Steve
 Use:
   Place: right-click a floor (or, for wall pieces, a wall). Pieces face the player who places them.
   Sit: right-click an armchair, an ottoman or the sleigh (two seats: click near the front or the back). Sneak to get up.
-  Lights: the tree, the lit garlands and the string lights light up when placed; right-click switches them off and on.
+  Lights: the tree, the lit garlands and the string lights light up when placed. Right-click switches the tree's off and
+  on; lit garlands and string lights stay on (a right-click on them has to stay free for chaining, see below).
+  Presents: right-click opens a present: 9 slots on a Christmas screen. Like a shulker box it keeps what's inside when
+  you break it: fill one and give it away.
   Turn: sneak + right-click turns a piece a quarter turn.
   Pick up: break it; you get the item back.
   The icicle snow cap goes on top of a block (a ledge, a roof edge) and hangs over its front.
   Garland tiles along a wall: straights in the middle, a left end and a right end (bows on the outside), and a left or
   right corner piece for an inside corner (named by which side the side wall is on, facing the wall). Plain or lit.
+  In the air: garlands and string lights have a solid (invisible) hitbox, so they can carry on past the end of a wall.
+  Stand in front of the gap, facing the same way as the wall, and right-click the side edge of the last piece. Clicking
+  its front puts the new piece a block out from the wall. String lights only chain to your right (each set hangs to
+  the right of the block you place it on).
 
 Items ({count}):
 {items}

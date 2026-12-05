@@ -35,7 +35,8 @@ public final class MythicPackInstaller {
         "Mobs/HollowWarlord.yml", "Skills/HollowWarlord.yml",
         "Mobs/HeartwoodHorror.yml", "Skills/HeartwoodHorror.yml",
         "Mobs/DreadRiders.yml", "Skills/DreadRiders.yml",
-        "Mobs/CorruptedColossus.yml", "Skills/CorruptedColossus.yml"
+        "Mobs/CorruptedColossus.yml", "Skills/CorruptedColossus.yml",
+        "Mobs/Gallus.yml", "Skills/Gallus.yml"
     };
     private static final String[] MODELS = {
         "occultech_volley.bbmodel", "occultech_volley_ward.bbmodel", "occultech_brood_mother.bbmodel",
@@ -55,6 +56,10 @@ public final class MythicPackInstaller {
         "occultech_dread_riders_outrider.bbmodel", "occultech_dread_riders_outrider_mount.bbmodel",
         "occultech_corrupted_colossus.bbmodel",
         "occultech_doppelganger.bbmodel", "occultech_doppelganger_echo.bbmodel", "occultech_doppelganger_echo_ghost.bbmodel",
+        // Gallus: the four forms, the dino chick and the eggs (docs/art/bosses/gallus/ship)
+        "occultech_gallus_ancestor.bbmodel", "occultech_gallus_missing_link.bbmodel", "occultech_gallus_broiler.bbmodel",
+        "occultech_gallus_last_cluck.bbmodel", "occultech_gallus_chick.bbmodel", "occultech_gallus_egg.bbmodel",
+        "occultech_gallus_fossil_egg.bbmodel",
         // decor: the lava lamps (docs/art/decor/lava_lamp), on and off, per colourway
         "occultech_lava_lamp_classic.bbmodel", "occultech_lava_lamp_classic_off.bbmodel",
         "occultech_lava_lamp_ember.bbmodel", "occultech_lava_lamp_ember_off.bbmodel",

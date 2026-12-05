@@ -63,6 +63,20 @@ public abstract class BossBehavior {
     /** Takes up {@link #saveData()} after a resumed fight's fresh spawn. */
     public void restoreData(String data) {}
 
+    /**
+     * Called with {@link #saveData()} before a resumed fight's {@link #spawn}: a boss of several forms in turn spawns the
+     * form it was in (its saved health then lines up with that form).
+     */
+    public void prepareResume(String data) {}
+
+    /**
+     * The fight's health as a fraction (the bar, the phases), or NaN to take it from the main bosses' health. A boss of
+     * several forms in turn (Gallus) spends one pool across them, which no single form's health shows.
+     */
+    public double healthFraction() {
+        return Double.NaN;
+    }
+
     /** Whether the engine may teleport the boss next to a player who can't be reached. Off for ranged bosses. */
     /**
      * The least time (ticks) between two vanilla melee hits from one of this fight's creatures; 0 = vanilla pace (about

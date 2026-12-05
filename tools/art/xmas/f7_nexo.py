@@ -41,6 +41,8 @@ import f5_sled as f5  # noqa: E402
 import f6_presents as f6  # noqa: E402
 import f8_recipes  # noqa: E402
 import f9_zfight  # noqa: E402
+import f10_present_gui  # noqa: E402
+import f11_tree_head  # noqa: E402
 import lava_lamp_s5 as l5  # noqa: E402
 
 OUT = ROOT / "docs/art/furniture/christmas/f7_nexo"
@@ -96,9 +98,17 @@ def seat(x, top, z):
 
 
 def item(id_, name, build, offset, placing=FLOOR, hitbox=("barrier: 0,0,0",), seats=(), lights=(), lit=False,
-         scale=1.0):
+         scale=1.0, storage=0):
     ITEMS.append(dict(id=id_, name=name, build=build, offset=offset, placing=placing, hitbox=list(hitbox),
-                      seats=list(seats), lights=list(lights), lit=lit, scale=scale))
+                      seats=list(seats), lights=list(lights), lit=lit, scale=scale, storage=storage))
+
+
+# Garlands and string lights get a barrier as hitbox: its side is a block face, so the next piece can be placed against
+# it in mid-air (Nexo turns a wall piece to face the player, not the face clicked). Nexo drops a light inside a barrier,
+# so a lit piece lights the block under it. Their lights don't switch: a right-click on a switchable piece toggles it and a
+# sneak + right-click turns it, which leaves no click to place the next piece against it (tested, Nexo 1.29.1).
+HANG = ["barrier: 0,0,0"]
+HANG_LIGHT = ["0,-1,0 10"]
 
 
 for v in ("red", "green"):
@@ -117,19 +127,22 @@ for lit in (False, True):
     s = "_lit" if lit else ""
     t = " (Lit)" if lit else ""
     item(f"xmas_garland{s}", f"Garland{t}", lambda m, lit=lit: f3.garland_straight(m, 0, 44, lit), (8, -32, -32),
-         placing=WALL, hitbox=["interaction: 0,0,0 1,0.5"], lights=["0,0,0 10"] if lit else [], lit=lit)
+         placing=WALL, hitbox=HANG, lights=HANG_LIGHT if lit else [], lit=lit)
     for side, hand in ((1, "right"), (-1, "left")):     # side wall on the viewer's right / left
         item(f"xmas_garland_corner_{hand}{s}", f"Garland Corner, {hand.title()}{t}",
              lambda m, lit=lit, side=side: f3.garland_corner(m, 44, lit, side), (56 + (side < 0) * 16, -32, -32),
-             placing=WALL, hitbox=["interaction: 0,0,0 1,0.5"], lights=["0,0,0 10"] if lit else [], lit=lit)
+             placing=WALL, hitbox=HANG, lights=HANG_LIGHT if lit else [], lit=lit)
     for side, hand in ((1, "left"), (-1, "right")):     # the bow at the viewer's left / right: a run's left / right end
         item(f"xmas_garland_end_{hand}{s}", f"Garland End, {hand.title()}{t}",
              lambda m, lit=lit, side=side: f3.garland_end(m, 0, 44, lit, side), (8, -32, -32),
-             placing=WALL, hitbox=["interaction: 0,0,0 1,0.5"], lights=["0,0,0 10"] if lit else [], lit=lit)
+             placing=WALL, hitbox=HANG, lights=HANG_LIGHT if lit else [], lit=lit)
 item("xmas_wreath", "Wreath", lambda m: f3.wreath(m, 0, 36), (8, -27, -32), placing=WALL,
      hitbox=["interaction: 0,0,0 1,1"])
 item("xmas_string_lights", "String Lights", lambda m: f3.string_lights(m, 0, 24), (0, -10, -32), placing=WALL,
-     hitbox=["interaction: 0.5,0,0 2,0.5"], lights=["0,0,0 10", "1,0,0 10"], lit=True)
+     hitbox=["barriers:", "  - 0,0,0", "  - 1,0,0"], lights=["0,-1,0 10", "1,-1,0 10"], lit=True)
+for who in f11_tree_head.HEADS:                    # custom trees: a player's head instead of the star
+    item(f"xmas_tree_{who.lower()}", f"{who}'s Christmas Tree", f11_tree_head.tree(who), (8, 0, 8),
+         hitbox=["barriers:", "  - 0,0,0", "  - 0,1,0"], lights=["0,2,0 12"], lit=True, scale=0.5)
 item("xmas_snowman", "Snowman", lambda m: f4.snowman(m, (0, 0)), (8, 0, 8), hitbox=["barriers:", "  - 0,0,0", "  - 0,1,0"])
 item("xmas_snow_cubes", "Snow Cubes", lambda m: f4.snowballs(m, (0, 0)), (8, 0, 8))
 item("xmas_candy_cane", "Candy Cane", lambda m: f4.candy_cane(m, (0, 0)), (8, 0, 8),
@@ -143,7 +156,8 @@ item("xmas_sleigh", "Sleigh", tagged(f5.sled, "green"), (8, 0, 8),
 for shape in ("cube", "flat", "long", "tall", "stacked"):
     for scheme in f6.SCHEMES:
         item(f"xmas_present_{shape}_{scheme}", f"{scheme.title()} Present ({shape.title()})",
-             lambda m, shape=shape, scheme=scheme: f6.present(m, shape, scheme, 0, 0), (8, 0, 8))
+             lambda m, shape=shape, scheme=scheme: f6.present(m, shape, scheme, 0, 0), (8, 0, 8),
+             storage=f10_present_gui.ROWS[shape])
 
 
 # ==== geometry: vanilla-legal elements ======================================================================================
@@ -204,6 +218,9 @@ def faces_of(cubes, scale):
             w, h = (d[0], d[1]) if f in ("north", "south") else ((d[2], d[1]) if f in ("east", "west") else (d[0], d[2]))
             if w < 1e-6 or h < 1e-6 or b4.hidden(c, f):
                 continue
+            if f11_tree_head.is_skin(c):                         # skin faces: their own texture sizes (f11)
+                keys[(i, f)] = (i, f) + f11_tree_head.texels(c, w / scale, h / scale)
+                continue
             keys[(i, f)] = (i, f, max(1, round(w / scale)), max(1, round(h / scale)))
     return keys
 
@@ -227,10 +244,13 @@ def paint_texture(cubes, keys, positions, size):
         x, y, w, h = positions[key]
         cube = cubes[ci]
         point, n = l5.face_frame(cube, f)
-        patch = np.zeros((h, w, 4), np.uint8)
-        for ty in range(h):
-            for tx in range(w):
-                patch[ty, tx] = f1.paint(cube, f, point((tx + 0.5) / w, (ty + 0.5) / h), n)
+        if f11_tree_head.is_skin(cube):
+            patch = f11_tree_head.patch(cube, f, w, h)
+        else:
+            patch = np.zeros((h, w, 4), np.uint8)
+            for ty in range(h):
+                for tx in range(w):
+                    patch[ty, tx] = f1.paint(cube, f, point((tx + 0.5) / w, (ty + 0.5) / h), n)
         y0, y1, x0, x1 = max(0, y - 1), min(size, y + h + 1), max(0, x - 1), min(size, x + w + 1)
         padded = np.pad(patch, ((1, 1), (1, 1), (0, 0)), mode="edge")
         img[y0:y1, x0:x1] = padded[y0 - (y - 1):y1 - (y - 1), x0 - (x - 1):x1 - (x - 1)]
@@ -405,9 +425,14 @@ def yaml_item(spec):
         lines += [f"        - \"{s}\"" for s in spec["seats"]]
     if spec["lights"]:                                        # Nexo: lights.toggleable + lights.lights ("x,y,z level")
         lines.append("      lights:")
-        lines.append("        toggleable: true")
+        chain = spec["id"].startswith(("xmas_garland", "xmas_string_lights"))
+        lines.append(f"        toggleable: {str(not chain).lower()}")   # see HANG: a switch would block chaining
         lines.append("        lights:")
         lines += [f"          - \"{s}\"" for s in spec["lights"]]
+    if spec["storage"]:                                       # presents: SHULKER keeps the contents in the item
+        lines += ["      storage:", "        type: SHULKER", f"        rows: {spec['storage']}",
+                  f"        title: \"{f10_present_gui.title(spec['storage'])}\"",
+                  "        open_sound: minecraft:item.bundle.drop_contents", "        close_sound: minecraft:item.bundle.insert"]
     return "\n".join(lines)
 
 
@@ -438,6 +463,9 @@ def main():
     for rel, text in f8_recipes.files().items():                 # crafting recipes (f8_recipes.py)
         (NEXO / rel).parent.mkdir(parents=True, exist_ok=True)
         (NEXO / rel).write_text(text, encoding="utf-8")
+    for rel, data in f10_present_gui.files().items():           # present storage screens (f10_present_gui.py)
+        (NEXO / rel).parent.mkdir(parents=True, exist_ok=True)
+        (NEXO / rel).write_bytes(data)
     uncraftable = {s["id"] for s in ITEMS} - f8_recipes.craftable()
     if uncraftable:
         raise SystemExit(f"no recipe for {sorted(uncraftable)}")

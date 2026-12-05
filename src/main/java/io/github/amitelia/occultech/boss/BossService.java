@@ -289,6 +289,7 @@ public final class BossService implements Listener {
         fight.setPlayersAtStart(state.playersAtStart());
         fights.put(fight.id(), fight);
         hooks.markActive(altar, refund);
+        fight.behavior().prepareResume(state.data());
         fight.start();
         run(fight);
         fight.restore(state);

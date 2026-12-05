@@ -247,7 +247,8 @@ def dress(atlas):
                             ("tall_red", 10.4, SLEIGH_SEAT, 2), ("long_white", 11.6, 8.5 / 16, 2),
                             ("tall_purple", 9, 0, 4)]:
         item(atlas, p + name, (x, top, z), yaw=90 if 10 < x < 12 and z == 2 else 0)
-    missing = {q.stem for q in (ASSETS / "models/item").glob("*.json") if "present" not in q.stem} - USED
+    missing = {q.stem for q in (ASSETS / "models/item").glob("*.json")
+               if "present" not in q.stem and not q.stem.startswith("xmas_tree_")} - USED   # custom trees: f11
     if missing:
         raise SystemExit(f"not in the showcase: {sorted(missing)}")
 

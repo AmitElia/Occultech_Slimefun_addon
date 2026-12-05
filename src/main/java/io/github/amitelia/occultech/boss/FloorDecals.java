@@ -100,7 +100,7 @@ public final class FloorDecals {
     /** A wedge from {@code origin} along {@code direction}, {@code range} long and 90 degrees wide (a cleave). */
     public static void wedge(@Nonnull BossFight fight, @Nonnull Location origin, @Nonnull Vector direction, double range, int ticks,
         @Nonnull Color color) {
-        aimed(fight, origin, direction, range, range, ticks, color, "floor_warning_wedge");
+        aimed(fight, origin, direction, range, range, ticks, color, "floor_warning_wedge", 0);
     }
 
     /** The sector warnings the pack has (degrees): a fan uses the smallest that covers it. */
@@ -113,6 +113,12 @@ public final class FloorDecals {
      */
     public static void sector(@Nonnull BossFight fight, @Nonnull Location origin, @Nonnull Vector direction, double reach, double arc,
         int ticks, @Nonnull Color color) {
+        sector(fight, origin, direction, reach, arc, ticks, color, 0);
+    }
+
+    /** As {@link #sector}, then staying full for {@code hold} more ticks (a sweep that takes a moment to cross it). */
+    public static void sector(@Nonnull BossFight fight, @Nonnull Location origin, @Nonnull Vector direction, double reach, double arc,
+        int ticks, @Nonnull Color color, int hold) {
         if (!enabled()) {
             return;
         }
@@ -140,7 +146,7 @@ public final class FloorDecals {
             animate(outline, turned(yaw, across), UNFOLD);
             animate(fill, turned(yaw, across), Math.max(1, ticks - 2));
         });
-        later(outline, ticks + 2, () -> remove(outline, fill));
+        later(outline, ticks + 2L + Math.max(0, hold), () -> remove(outline, fill));
     }
 
     private static Transformation turned(float yaw, float size) {
@@ -150,7 +156,13 @@ public final class FloorDecals {
     /** A lane from {@code origin} along {@code direction}, {@code length} long and {@code width} wide (a charge). */
     public static void lane(@Nonnull BossFight fight, @Nonnull Location origin, @Nonnull Vector direction, double length, double width,
         int ticks, @Nonnull Color color) {
-        aimed(fight, origin, direction, length, width, ticks, color, "floor_warning_lane");
+        lane(fight, origin, direction, length, width, ticks, color, 0);
+    }
+
+    /** As {@link #lane}, then staying full for {@code hold} more ticks (a run of pecks, a charge under way). */
+    public static void lane(@Nonnull BossFight fight, @Nonnull Location origin, @Nonnull Vector direction, double length, double width,
+        int ticks, @Nonnull Color color, int hold) {
+        aimed(fight, origin, direction, length, width, ticks, color, "floor_warning_lane", hold);
     }
 
     /**
@@ -158,7 +170,7 @@ public final class FloorDecals {
      * to point along {@code direction}. The models point north from the middle of their south edge.
      */
     private static void aimed(BossFight fight, Location origin, Vector direction, double length, double width, int ticks, Color color,
-        String model) {
+        String model, int hold) {
         if (!enabled()) {
             return;
         }
@@ -178,7 +190,7 @@ public final class FloorDecals {
             animate(outline, aim(dir, yaw, (float) width, (float) length), UNFOLD);
             animate(fill, aim(dir, yaw, (float) width, (float) length), Math.max(1, ticks - 2));
         });
-        later(outline, ticks + 2, () -> remove(outline, fill));
+        later(outline, ticks + 2L + Math.max(0, hold), () -> remove(outline, fill));
     }
 
     /** Turned to {@code yaw}, {@code width} across and {@code length} long, its south edge's middle at the entity. */

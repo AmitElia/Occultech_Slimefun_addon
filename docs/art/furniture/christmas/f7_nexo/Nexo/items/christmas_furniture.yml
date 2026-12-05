@@ -267,8 +267,8 @@ xmas_garland:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0,0,0 1,0.5"
+        barriers:
+          - "0,0,0"
 
 xmas_garland_corner_right:
   itemname: "<white>Garland Corner, Right"
@@ -288,8 +288,8 @@ xmas_garland_corner_right:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0,0,0 1,0.5"
+        barriers:
+          - "0,0,0"
 
 xmas_garland_corner_left:
   itemname: "<white>Garland Corner, Left"
@@ -309,8 +309,8 @@ xmas_garland_corner_left:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0,0,0 1,0.5"
+        barriers:
+          - "0,0,0"
 
 xmas_garland_end_left:
   itemname: "<white>Garland End, Left"
@@ -330,8 +330,8 @@ xmas_garland_end_left:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0,0,0 1,0.5"
+        barriers:
+          - "0,0,0"
 
 xmas_garland_end_right:
   itemname: "<white>Garland End, Right"
@@ -351,8 +351,8 @@ xmas_garland_end_right:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0,0,0 1,0.5"
+        barriers:
+          - "0,0,0"
 
 xmas_garland_lit:
   itemname: "<white>Garland (Lit)"
@@ -372,12 +372,12 @@ xmas_garland_lit:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0,0,0 1,0.5"
+        barriers:
+          - "0,0,0"
       lights:
-        toggleable: true
+        toggleable: false
         lights:
-          - "0,0,0 10"
+          - "0,-1,0 10"
 
 xmas_garland_corner_right_lit:
   itemname: "<white>Garland Corner, Right (Lit)"
@@ -397,12 +397,12 @@ xmas_garland_corner_right_lit:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0,0,0 1,0.5"
+        barriers:
+          - "0,0,0"
       lights:
-        toggleable: true
+        toggleable: false
         lights:
-          - "0,0,0 10"
+          - "0,-1,0 10"
 
 xmas_garland_corner_left_lit:
   itemname: "<white>Garland Corner, Left (Lit)"
@@ -422,12 +422,12 @@ xmas_garland_corner_left_lit:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0,0,0 1,0.5"
+        barriers:
+          - "0,0,0"
       lights:
-        toggleable: true
+        toggleable: false
         lights:
-          - "0,0,0 10"
+          - "0,-1,0 10"
 
 xmas_garland_end_left_lit:
   itemname: "<white>Garland End, Left (Lit)"
@@ -447,12 +447,12 @@ xmas_garland_end_left_lit:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0,0,0 1,0.5"
+        barriers:
+          - "0,0,0"
       lights:
-        toggleable: true
+        toggleable: false
         lights:
-          - "0,0,0 10"
+          - "0,-1,0 10"
 
 xmas_garland_end_right_lit:
   itemname: "<white>Garland End, Right (Lit)"
@@ -472,12 +472,12 @@ xmas_garland_end_right_lit:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0,0,0 1,0.5"
+        barriers:
+          - "0,0,0"
       lights:
-        toggleable: true
+        toggleable: false
         lights:
-          - "0,0,0 10"
+          - "0,-1,0 10"
 
 xmas_wreath:
   itemname: "<white>Wreath"
@@ -518,13 +518,41 @@ xmas_string_lights:
         wall: true
         roof: false
       hitbox:
-        interactions:
-          - "0.5,0,0 2,0.5"
+        barriers:
+          - "0,0,0"
+          - "1,0,0"
+      lights:
+        toggleable: false
+        lights:
+          - "0,-1,0 10"
+          - "1,-1,0 10"
+
+xmas_tree_500am:
+  itemname: "<white>500am's Christmas Tree"
+  material: PAPER
+  Pack:
+    model: christmas_furniture:item/xmas_tree_500am
+  Mechanics:
+    furniture:
+      properties:
+        display_transform: NONE
+        scale: 2.0,2.0,2.0
+      rotatable:
+        rotatable: true
+        on_sneak: true
+      restricted_rotation: VERY_STRICT
+      limited_placing:
+        floor: true
+        wall: false
+        roof: false
+      hitbox:
+        barriers:
+          - "0,0,0"
+          - "0,1,0"
       lights:
         toggleable: true
         lights:
-          - "0,0,0 10"
-          - "1,0,0 10"
+          - "0,2,0 12"
 
 xmas_snowman:
   itemname: "<white>Snowman"
@@ -678,6 +706,12 @@ xmas_present_cube_red:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_cube_green:
   itemname: "<white>Green Present (Cube)"
@@ -699,6 +733,12 @@ xmas_present_cube_green:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_cube_blue:
   itemname: "<white>Blue Present (Cube)"
@@ -720,6 +760,12 @@ xmas_present_cube_blue:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_cube_white:
   itemname: "<white>White Present (Cube)"
@@ -741,6 +787,12 @@ xmas_present_cube_white:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_cube_gold:
   itemname: "<white>Gold Present (Cube)"
@@ -762,6 +814,12 @@ xmas_present_cube_gold:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_cube_purple:
   itemname: "<white>Purple Present (Cube)"
@@ -783,6 +841,12 @@ xmas_present_cube_purple:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_flat_red:
   itemname: "<white>Red Present (Flat)"
@@ -804,6 +868,12 @@ xmas_present_flat_red:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_flat_green:
   itemname: "<white>Green Present (Flat)"
@@ -825,6 +895,12 @@ xmas_present_flat_green:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_flat_blue:
   itemname: "<white>Blue Present (Flat)"
@@ -846,6 +922,12 @@ xmas_present_flat_blue:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_flat_white:
   itemname: "<white>White Present (Flat)"
@@ -867,6 +949,12 @@ xmas_present_flat_white:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_flat_gold:
   itemname: "<white>Gold Present (Flat)"
@@ -888,6 +976,12 @@ xmas_present_flat_gold:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_flat_purple:
   itemname: "<white>Purple Present (Flat)"
@@ -909,6 +1003,12 @@ xmas_present_flat_purple:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_long_red:
   itemname: "<white>Red Present (Long)"
@@ -930,6 +1030,12 @@ xmas_present_long_red:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_long_green:
   itemname: "<white>Green Present (Long)"
@@ -951,6 +1057,12 @@ xmas_present_long_green:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_long_blue:
   itemname: "<white>Blue Present (Long)"
@@ -972,6 +1084,12 @@ xmas_present_long_blue:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_long_white:
   itemname: "<white>White Present (Long)"
@@ -993,6 +1111,12 @@ xmas_present_long_white:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_long_gold:
   itemname: "<white>Gold Present (Long)"
@@ -1014,6 +1138,12 @@ xmas_present_long_gold:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_long_purple:
   itemname: "<white>Purple Present (Long)"
@@ -1035,6 +1165,12 @@ xmas_present_long_purple:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_tall_red:
   itemname: "<white>Red Present (Tall)"
@@ -1056,6 +1192,12 @@ xmas_present_tall_red:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_tall_green:
   itemname: "<white>Green Present (Tall)"
@@ -1077,6 +1219,12 @@ xmas_present_tall_green:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_tall_blue:
   itemname: "<white>Blue Present (Tall)"
@@ -1098,6 +1246,12 @@ xmas_present_tall_blue:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_tall_white:
   itemname: "<white>White Present (Tall)"
@@ -1119,6 +1273,12 @@ xmas_present_tall_white:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_tall_gold:
   itemname: "<white>Gold Present (Tall)"
@@ -1140,6 +1300,12 @@ xmas_present_tall_gold:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_tall_purple:
   itemname: "<white>Purple Present (Tall)"
@@ -1161,6 +1327,12 @@ xmas_present_tall_purple:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_stacked_red:
   itemname: "<white>Red Present (Stacked)"
@@ -1182,6 +1354,12 @@ xmas_present_stacked_red:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_stacked_green:
   itemname: "<white>Green Present (Stacked)"
@@ -1203,6 +1381,12 @@ xmas_present_stacked_green:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_stacked_blue:
   itemname: "<white>Blue Present (Stacked)"
@@ -1224,6 +1408,12 @@ xmas_present_stacked_blue:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_stacked_white:
   itemname: "<white>White Present (Stacked)"
@@ -1245,6 +1435,12 @@ xmas_present_stacked_white:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_stacked_gold:
   itemname: "<white>Gold Present (Stacked)"
@@ -1266,6 +1462,12 @@ xmas_present_stacked_gold:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert
 
 xmas_present_stacked_purple:
   itemname: "<white>Purple Present (Stacked)"
@@ -1287,3 +1489,9 @@ xmas_present_stacked_purple:
       hitbox:
         barriers:
           - "0,0,0"
+      storage:
+        type: SHULKER
+        rows: 1
+        title: "<shift:-8><white><glyph:xmas_present_gui_1></white><shift:-169><#fff1d0>Present"
+        open_sound: minecraft:item.bundle.drop_contents
+        close_sound: minecraft:item.bundle.insert

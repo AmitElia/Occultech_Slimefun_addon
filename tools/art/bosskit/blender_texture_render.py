@@ -208,6 +208,9 @@ scene.world = world
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (.10, .09, .13, 1)
 world.node_tree.nodes["Background"].inputs["Strength"].default_value = .7
+if job.get("transparent"):          # no floor, a clear background (composited onto a sky later)
+    scene.render.film_transparent = True
+    ground.hide_render = True
 
 
 def area_light(name, location, power, size):
@@ -224,7 +227,78 @@ def area_light(name, location, power, size):
 area_light("warm front key", (-5, 6, 8), 1050, 7)
 area_light("cool rim", (5, -5, 7), 650, 6)
 area_light("front fill", (4, 8, 4), 480, 7)
+
+if job.get("look") == "studio":
+    # the review studio's dim set, lit for a showcase: the three lights are placed round the shot's own camera and
+    # scaled to the subject (the fixed lights above sit inside a big boss). A warm key high on the camera's left, a
+    # soft fill beside the camera, a cool rim from behind; the key's pool on the dark floor frames the bird
+    for light in [o for o in scene.collection.objects if o.type == "LIGHT"]:
+        bpy.data.objects.remove(light)
+    v0 = job["views"][0]
+    target = Vector(v0["target"])
+    toward = Vector(v0["location"]) - target
+    toward.z = 0
+    toward.normalize()
+    side = Vector((-toward.y, toward.x, 0))          # the camera's left
+    k = job.get("light_scale", 1.0)
+
+    def studio_light(name, offset, power, size, color):
+        data = bpy.data.lights.new(name, "AREA")
+        light = bpy.data.objects.new(name, data)
+        scene.collection.objects.link(light)
+        light.location = target + offset * k
+        data.energy = power * k * k
+        data.shape = "DISK"
+        data.size = size * k
+        data.color = color
+        light.rotation_euler = (target - light.location).to_track_quat("-Z", "Y").to_euler()
+
+    studio_light("warm key", toward * 7 + side * 6 + Vector((0, 0, 9)), job.get("key", 2600), 6, (1.0, .92, .80))
+    studio_light("fill", toward * 9 - side * 3 + Vector((0, 0, 2)), job.get("fill", 700), 9, (.92, .94, 1.0))
+    studio_light("cool rim", -toward * 7 - side * 3 + Vector((0, 0, 8)), job.get("rim", 2200), 5, (.70, .82, 1.0))
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = job.get("ambient", 0.65)
+
+if job.get("look") == "showcase":
+    # the showcase look: a bright afternoon instead of the dim review studio. A warm sun from the front left throws
+    # soft shadows, the sky fills the shadow side, a cool rim picks out the silhouette from behind; a pale floor
+    # bounces light back up under the bodies
+    for light in [o for o in scene.collection.objects if o.type == "LIGHT"]:
+        bpy.data.objects.remove(light)
+    # the camera sees a blue sky; everything else is lit by a soft, nearly neutral one (a blue fill turns white
+    # feathers blue)
+    nodes, links = world.node_tree.nodes, world.node_tree.links
+    fill = nodes["Background"]
+    fill.inputs["Color"].default_value = tuple(job.get("fill", (.80, .84, .92))) + (1,)
+    fill.inputs["Strength"].default_value = job.get("fill_strength", 0.55)
+    sky = nodes.new("ShaderNodeBackground")
+    sky.inputs["Color"].default_value = tuple(job.get("sky", (.22, .42, .80))) + (1,)
+    sky.inputs["Strength"].default_value = 1.0
+    path = nodes.new("ShaderNodeLightPath")
+    mix = nodes.new("ShaderNodeMixShader")
+    links.new(path.outputs["Is Camera Ray"], mix.inputs["Fac"])
+    links.new(fill.outputs["Background"], mix.inputs[1])
+    links.new(sky.outputs["Background"], mix.inputs[2])
+    links.new(mix.outputs["Shader"], nodes["World Output"].inputs["Surface"])
+    ground.scale = (40, 40, 1)
+    floor_bsdf = ground_mat.node_tree.nodes.get("Principled BSDF")
+    floor_bsdf.inputs["Base Color"].default_value = tuple(job.get("floor", (.10, .21, .055))) + (1,)
+    sun_data = bpy.data.lights.new("sun", "SUN")
+    sun_data.energy = job.get("sun", 3.6)
+    sun_data.color = (1.0, .93, .82)
+    sun_data.angle = math.radians(7)
+    sun_data.shadow_cascade_max_distance = 80
+    sun = bpy.data.objects.new("sun", sun_data)
+    scene.collection.objects.link(sun)
+    sun.rotation_euler = Vector(job.get("sun_from", (-0.55, 0.75, 0.9))).to_track_quat("Z", "Y").to_euler()
+    area_light("cool rim", (6, -9, 9), job.get("rim", 2600), 10)
+    bpy.data.lights["cool rim"].color = (.75, .85, 1.0)
+    scene.eevee.use_soft_shadows = True
+    scene.eevee.shadow_cube_size = "2048"
+    scene.eevee.shadow_cascade_size = "4096"
+    scene.eevee.use_ssr = False
+
 camera_data = bpy.data.cameras.new("camera")
+camera_data.clip_end = 10000
 camera = bpy.data.objects.new("camera", camera_data)
 scene.collection.objects.link(camera)
 scene.camera = camera
@@ -239,6 +313,8 @@ scene.render.resolution_percentage = 100
 scene.view_settings.view_transform = "Standard"
 scene.view_settings.look = "Medium High Contrast"
 scene.view_settings.exposure = 0
+if job.get("look") == "showcase":
+    scene.view_settings.exposure = job.get("exposure", 0.0)
 scene.view_settings.gamma = 1
 scene.camera.data.type = "ORTHO"
 

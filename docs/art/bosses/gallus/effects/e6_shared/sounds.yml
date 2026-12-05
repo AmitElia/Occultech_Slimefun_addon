@@ -1,0 +1,150 @@
+# Gallus fight sounds (effects session E6). Vanilla sound events only, checked against the 26.2 client jar
+# (SoundEvents and data/minecraft/chicken_sound_variant). Read by session 8 (the plugin) as its sound spec.
+#
+# Each entry: sound, at (seconds into the clip; a list = every one of those times), volume, pitch, and optionally
+# from (the bone it plays at; the carrier otherwise) and note.
+# - Pitch is clamped by the client to 0.5-2.0. The bigger the form, the lower: each form has a base pitch, and an
+#   entry's pitch is that base times the entry's own factor (`pitch: x0.9` = base * 0.9), clamped. A plain number is
+#   absolute (the jokes, which stay high on purpose).
+# - Volume above 1 only widens the range (16 blocks per 1.0): the big forms are heard across the arena.
+# - Category: hostile for the boss, neutral for the jokes' text pops. Nothing loops; a held sound is re-played.
+
+forms:
+  ancestor:     {pitch: 0.55, volume: 3.0, chicken: entity.chicken}         # 10 blocks tall: as low as vanilla goes
+  missing_link: {pitch: 0.8,  volume: 2.5, chicken: entity.chicken_picky}   # the leaner, scratchier voice
+  broiler:      {pitch: 0.6,  volume: 3.0, chicken: entity.chicken}
+  last_cluck:   {pitch: 1.0,  volume: 1.2, chicken: entity.chicken}         # a real chicken
+  chick:        {pitch: 1.4,  volume: 0.8, chicken: entity.baby_chicken}    # the hatched chicks
+
+shared:            # every form, with its own base pitch and chicken voice
+  hit:                                              # each flinch, with the 1-3 knocked-off feathers
+    - {sound: "<chicken>.hurt", at: 0.0, pitch: x1.0}
+    - {sound: block.wool.hit, at: 0.02, volume: 0.6, pitch: x1.2, note: the feathers' soft thud}
+  low_health_shed:                                  # feathers_lost / the Ancestor's ruffle hit / the Last Cluck's shake
+    - {sound: "<chicken>.hurt", at: 0.0, pitch: x0.85}
+    - {sound: entity.parrot.fly, at: [0.1, 0.25, 0.4], volume: 0.8, pitch: x1.3, note: the shudder}
+    - {sound: block.wool.break, at: 0.15, pitch: x1.0, note: the burst of feathers}
+  idle:
+    - {sound: "<chicken>.ambient", every: [6, 12], note: seconds, random; never during an attack's wind-up}
+  step:
+    - {sound: entity.chicken.step, pitch: x1.0, note: "on every footfall the plugin finds (E4 footfalls); the picky voice has no step of its own"}
+  heavy_step:                                       # the Ancestor and the Broiler, on top of step
+    - {sound: entity.hoglin.step, volume: 1.5, pitch: x1.0}
+  dazed:
+    - {sound: "<chicken>.ambient", at: 0.0, pitch: x0.8}
+    - {sound: block.amethyst_block.chime, at: 0.3, volume: 0.6, pitch: 1.6, note: the stars popping in, one per star 0.08 s apart}
+  death_cluck:      # the Last Cluck's death only; the other forms don't die, they transform
+    - {sound: entity.chicken.death, at: 0.0, pitch: 1.0}
+
+transformations:   # E1; times from the change's start
+  swallow:
+    - {sound: entity.breeze.inhale, at: 0.0, volume: 2.5, pitch: 0.6, note: the feathers rushing in}
+    - {sound: entity.parrot.fly, at: [0.2, 0.45, 0.7, 0.95], volume: 2.0, pitch: 0.7, note: the spinning ball}
+  burst:
+    - {sound: entity.wind_charge.wind_burst, volume: 3.0, pitch: 0.6}
+    - {sound: block.wool.break, volume: 2.0, pitch: 0.7}
+    - {sound: "<new form's chicken>.ambient", at: 0.3, note: the new form's first call, at its own pitch}
+  poof:            # t3 only: the ball collapses to a chicken
+    - {sound: entity.breeze.jump, pitch: 1.4}
+    - {sound: entity.chicken.egg, at: 0.15, pitch: 1.0, note: the pop}
+
+ancestor:          # E2
+  stomp:
+    - {sound: entity.ravager.step, at: 0.9, volume: 2.0, pitch: x1.0, note: the foot going up}
+    - {sound: item.mace.smash_ground_heavy, at: 1.2, from: foot_right, pitch: x1.0}
+    - {sound: entity.generic.big_fall, at: 1.2, volume: 3.0, pitch: x1.0}
+    - {sound: block.rooted_dirt.break, at: 1.25, pitch: x1.1}
+  roar:
+    - {sound: entity.breeze.inhale, at: 0.6, pitch: x1.0, note: the breath in}
+    - {sound: entity.chicken.ambient, at: 1.27, volume: 0.9, pitch: 1.6, note: "the joke: a tiny bawk where a roar should be"}
+    - {sound: entity.breeze.wind_burst, at: 1.3, volume: 3.0, pitch: x1.0, note: the real hit, the gusts}
+  peck:
+    - {sound: entity.player.attack.strong, at: [0.73, 0.97, 1.21, 1.45, 1.69], from: jaw, pitch: x1.1}
+    - {sound: block.gravel.break, at: [0.73, 0.97, 1.21, 1.45, 1.69], from: jaw, pitch: x1.2}
+  tail_whip:
+    - {sound: entity.player.attack.sweep, at: 0.8, from: tail_fan, volume: 2.0, pitch: x1.0}
+    - {sound: entity.phantom.swoop, at: 0.82, volume: 1.5, pitch: x1.2}
+  bonk:            # the Rider's club
+    - {sound: entity.player.attack.crit, at: 0.42, volume: 1.0, pitch: 1.1}
+  throw:           # the Rider's pebble
+    - {sound: entity.egg.throw, at: 0.45, pitch: 0.9}
+    - {sound: block.gravel.hit, note: when it lands, pitch 1.0}
+  hat_crack:
+    - {sound: entity.turtle.egg_crack, at: 0.1, volume: 2.0, pitch: x1.0}
+  hat_off:
+    - {sound: entity.turtle.egg_break, at: 0.08, volume: 2.5, pitch: x1.0}
+    - {sound: block.sniffer_egg.plop, at: 1.1, volume: 2.0, pitch: 0.7, note: the hat landing}
+    - {sound: entity.zombie.destroy_egg, at: 1.9, volume: 1.5, pitch: 0.8, note: the hat crumbling}
+
+missing_link:      # E3
+  wings:
+    - {sound: entity.ender_dragon.flap, note: on each downbeat of fly (once per 0.9 s loop, at 0.35), volume 1.5, pitch x1.0}
+  bomb_run:
+    - {sound: entity.chicken.egg, at: 1.2, pitch: 1.0, note: the Rider grabs the egg}
+    - {sound: entity.egg.throw, at: 1.95, pitch: 0.8, from: rider_egg}
+    - {sound: entity.turtle.egg_break, note: when the egg lands, volume 2.0, pitch 0.8}
+    - {sound: block.honey_block.slide, note: the yolk puddle settling, 0.1 s after, pitch 0.8}
+  swoop:
+    - {sound: entity.phantom.swoop, at: 1.1, volume: 3.0, pitch: x1.0}
+    - {sound: entity.breeze.wind_burst, at: 1.45, volume: 1.5, pitch: x1.2, note: the skim}
+  screech:
+    - {sound: "entity.chicken_picky.ambient", at: 1.0, volume: 3.0, pitch: 0.5, note: the screech, as low and long as it goes}
+    - {sound: entity.breeze.wind_burst, at: 1.0, volume: 3.0, pitch: x1.0}
+    - {sound: entity.chicken_picky.hurt, at: 1.68, volume: 0.8, pitch: 1.9, note: "the joke: hic!"}
+  crash:
+    - {sound: entity.parrot.fly, at: [0.25, 0.4, 0.55, 0.7], volume: 1.5, pitch: x0.9, note: the frantic stall}
+    - {sound: entity.hostile.big_fall, at: 1.15, volume: 3.0, pitch: x1.0}
+    - {sound: item.mace.smash_ground, at: 1.15, volume: 2.0, pitch: x0.9}
+    - {sound: block.rooted_dirt.break, at: [1.25, 1.45, 1.65], pitch: x1.0, note: the skid}
+    - {sound: entity.player.small_fall, at: 1.85, pitch: 1.0, note: the Rider lands}
+  takeoff:
+    - {sound: entity.breeze.jump, at: 0.65, volume: 2.0, pitch: x1.0}
+    - {sound: entity.ender_dragon.flap, at: [0.65, 0.95, 1.25, 1.55], volume: 2.0, pitch: x1.0}
+
+broiler:           # E4
+  belly_flop:
+    - {sound: entity.breeze.jump, at: 0.9, volume: 2.0, pitch: x1.0}
+    - {sound: item.mace.smash_ground_heavy, at: 1.5, volume: 3.0, pitch: x1.0}
+    - {sound: entity.generic.big_fall, at: 1.5, volume: 3.0, pitch: x0.9}
+    - {sound: entity.slime.squish, at: 1.55, volume: 2.0, pitch: x0.9, note: the jiggle}
+    - {sound: entity.ravager.step, at: 1.8, volume: 1.5, pitch: x1.0, note: the second wave}
+  slap:
+    - {sound: entity.player.attack.sweep, at: 1.0, from: hand_right, volume: 2.0, pitch: x1.0}
+    - {sound: entity.player.attack.knockback, at: 1.05, volume: 2.0, pitch: x1.0}
+  charge:
+    - {sound: entity.chicken.ambient, at: 0.6, volume: 3.0, pitch: x0.9, note: the war cry}
+    - {sound: entity.camel.dash, at: 0.8, volume: 2.0, pitch: x1.0}
+    - {sound: entity.ravager.step, note: every footfall while it runs, volume 1.5, pitch x1.0}
+    - {sound: entity.goat.ram_impact, note: if it hits a player or the wall, volume 2.0, pitch x1.0}
+  lay_egg:
+    - {sound: entity.turtle.lay_egg, at: [1.0, 1.35, 1.7], volume: 2.0, pitch: x1.0, note: the pushes}
+    - {sound: entity.chicken.egg, at: 1.98, volume: 2.0, pitch: x1.0, note: the plop}
+  winded:
+    - {sound: entity.chicken.hurt, at: 0.2, volume: 2.0, pitch: x0.85}
+    - {sound: entity.generic.big_fall, at: 1.0, volume: 3.0, pitch: x0.9}
+    - {sound: entity.player.small_fall, at: 1.6, pitch: 1.0, note: the Rider's slide ending}
+
+last_cluck:        # E5
+  seeds:
+    - {sound: entity.egg.throw, at: 0.1, volume: 0.6, pitch: 1.5, note: the player's toss (the plugin plays it at the thrower)}
+    - {sound: block.grass.hit, at: [0.6, 0.85, 1.1], volume: 0.4, pitch: 1.6, note: each peck (the clip loops)}
+    - {sound: entity.chicken.ambient, at: 3.0, pitch: 1.3, note: chickening out}
+    - {sound: entity.parrot.fly, at: 3.05, pitch: 1.2}
+  flutter:
+    - {sound: entity.parrot.fly, at: [0.05, 0.2, 0.35], pitch: 1.2}
+    - {sound: entity.chicken.hurt, at: 0.0, pitch: 1.0}
+  hatch:           # the hatch egg rig
+    - {sound: block.sniffer_egg.crack, note: on each bout of rocking, pitch 1.4, volume 0.8}
+    - {sound: entity.turtle.egg_hatch, note: the crack (the swap to the chick), pitch 1.2}
+    - {sound: entity.baby_chicken.ambient, note: 0.2 s after the hatch, pitch x1.0 of the chick}
+  splat:
+    - {sound: entity.turtle.egg_break, note: the egg lands, pitch 1.2}
+    - {sound: block.honey_block.slide, note: the puddle, 0.1 s after, pitch 1.2, volume 0.7}
+  smash:           # a hatch egg broken by a player before it hatches
+    - {sound: entity.zombie.destroy_egg, pitch: 1.1}
+  golden:
+    - {sound: entity.chicken.egg, at: 1.55, pitch: 0.9}
+    - {sound: item.honeycomb.wax_on, note: every 1.2 s while the loot egg waits, volume 0.5, pitch 1.4}
+    - {sound: entity.turtle.egg_break, at: 5.82, pitch: 1.1}
+    - {sound: entity.experience_orb.pickup, at: [5.85, 5.95, 6.05], pitch: 0.9, note: the nuggets flung out}
+    - {sound: block.amethyst_block.chime, at: 5.85, pitch: 1.2}

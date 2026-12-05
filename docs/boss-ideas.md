@@ -81,8 +81,9 @@ The **MC** column shows the Minecraft version that added the mob. The local test
 | Corrupted Colossus | Iron Golem | The tech-meets-occult boss for the "Occultech" name. Warned shockwave slams | *Corrupted Circuit*: used in Occultech machines (a separate item, not a Basic Circuit Board substitute) | any |
 
 ## Final boss (decided): Gallus, the Hollow Jockey
-A ghast-sized chicken ridden by a baby-zombie knight; three phases (Joust, Unhorsed, Hollowing). Full design in
-design.md. Replaces the Hollow Wither.
+The chicken jockey's prehistoric ancestor, full cartoon (2026-11-29): a feathered dinosaur ridden by a
+baby zombie evolves backwards as it takes damage - the Ancestor (big), the Missing Link (flying, bombs eggs),
+the Broiler (fat, can't fly) - and ends as a real-size chicken jockey chase. Full design in design.md. Replaces the Hollow Wither.
 
 ## Player-model boss (decided: tier-3 mini-boss, not started)
 **The Doppelganger** - a Mannequin (26.2 player-model entity) wearing the skin of the player it targets, with cosmetic

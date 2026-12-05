@@ -1,0 +1,203 @@
+{
+  "occultech_gallus_hen_rig": {
+    "cubes": 63,
+    "bones_with_cubes": 15,
+    "displays": 15,
+    "flicker_pairs": 0,
+    "pivots_to_check": [
+      "glow_binding"
+    ],
+    "unintended_tags": {},
+    "longest_cube": [
+      40.0,
+      "body"
+    ],
+    "hitbox_blocks": [
+      2.0,
+      3.62,
+      3.0
+    ],
+    "nudges": 7,
+    "split": [],
+    "animations": [
+      "idle",
+      "charge",
+      "crow",
+      "guard",
+      "leap",
+      "lay",
+      "buck"
+    ],
+    "top_display_bones": {
+      "base": 1,
+      "tail": 1,
+      "h_head": 1,
+      "beak": 1,
+      "jaw": 1
+    }
+  },
+  "occultech_gallus_rider_rig": {
+    "cubes": 28,
+    "bones_with_cubes": 10,
+    "displays": 10,
+    "flicker_pairs": 0,
+    "pivots_to_check": [],
+    "unintended_tags": {},
+    "longest_cube": [
+      43.0,
+      "pole"
+    ],
+    "hitbox_blocks": [
+      0.62,
+      1.69,
+      0.62
+    ],
+    "nudges": 4,
+    "split": [],
+    "animations": [
+      "stand",
+      "run",
+      "thrust",
+      "banner",
+      "point",
+      "knocked",
+      "idle",
+      "charge",
+      "crow",
+      "guard",
+      "leap",
+      "lay",
+      "buck"
+    ],
+    "top_display_bones": {
+      "body": 1,
+      "h_head": 1,
+      "plume": 1,
+      "arm_left": 1,
+      "leg_left": 1
+    }
+  },
+  "occultech_gallus_rooster_rig": {
+    "cubes": 80,
+    "bones_with_cubes": 32,
+    "displays": 32,
+    "flicker_pairs": 0,
+    "pivots_to_check": [],
+    "unintended_tags": {},
+    "longest_cube": [
+      38.0,
+      "body"
+    ],
+    "hitbox_blocks": [
+      2.0,
+      4.38,
+      3.5
+    ],
+    "nudges": 4,
+    "split": [],
+    "animations": [
+      "idle",
+      "kick",
+      "buffet",
+      "crow",
+      "peck",
+      "lay"
+    ],
+    "top_display_bones": {
+      "base": 1,
+      "wing_left": 1,
+      "wing_right": 1,
+      "tail": 1,
+      "sickle_0_1": 1
+    }
+  },
+  "occultech_gallus_hollow_rig": {
+    "cubes": 115,
+    "bones_with_cubes": 33,
+    "displays": 33,
+    "flicker_pairs": 0,
+    "pivots_to_check": [
+      "glow_eyes"
+    ],
+    "unintended_tags": {},
+    "longest_cube": [
+      36.0,
+      "back"
+    ],
+    "hitbox_blocks": [
+      2.25,
+      3.0,
+      3.5
+    ],
+    "nudges": 4,
+    "split": [],
+    "animations": [
+      "glide",
+      "dive",
+      "crow",
+      "lay",
+      "flap"
+    ],
+    "top_display_bones": {
+      "base": 1,
+      "glow_core": 1,
+      "wing_right": 1,
+      "wing_right_tip": 1,
+      "wing_left": 1
+    }
+  },
+  "occultech_gallus_egg_rig": {
+    "cubes": 6,
+    "bones_with_cubes": 1,
+    "displays": 1,
+    "flicker_pairs": 0,
+    "pivots_to_check": [],
+    "unintended_tags": {},
+    "longest_cube": [
+      10.0,
+      "layer_2"
+    ],
+    "hitbox_blocks": [
+      0.62,
+      0.75,
+      0.62
+    ],
+    "nudges": 0,
+    "split": [],
+    "animations": [
+      "idle"
+    ],
+    "top_display_bones": {
+      "egg": 1
+    }
+  },
+  "occultech_gallus_hollow_egg_rig": {
+    "cubes": 10,
+    "bones_with_cubes": 4,
+    "displays": 4,
+    "flicker_pairs": 0,
+    "pivots_to_check": [],
+    "unintended_tags": {},
+    "longest_cube": [
+      18.0,
+      "layer_2"
+    ],
+    "hitbox_blocks": [
+      1.12,
+      1.38,
+      1.12
+    ],
+    "nudges": 0,
+    "split": [],
+    "animations": [
+      "idle",
+      "face_ash"
+    ],
+    "top_display_bones": {
+      "egg": 1,
+      "glow_face_ash": 1,
+      "glow_face_archevoker": 1,
+      "glow_face_drowned": 1
+    }
+  }
+}
