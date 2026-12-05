@@ -1101,6 +1101,7 @@ public final class BossFight {
             end(Result.VICTORY);
             return;
         }
+        bosses.forEach(BossFight::fireproof);
 
         List<Player> inArena = players();
         for (Player player : inArena) {
@@ -1377,6 +1378,7 @@ public final class BossFight {
         entity.setPersistent(!event);
         entity.setRemoveWhenFarAway(false);
         entity.setCanPickupItems(false);
+        fireproof(entity);
         EntityEquipment equipment = entity.getEquipment();
         if (equipment != null) {
             for (EquipmentSlot slot : EquipmentSlot.values()) {
@@ -1408,12 +1410,27 @@ public final class BossFight {
         body.setPersistent(!event);
         body.setRemoveWhenFarAway(false);
         body.setCanPickupItems(false);
+        fireproof(body);
         Double scaled = scaledHealth.get(body.getUniqueId());
         AttributeInstance max = body.getAttribute(Attribute.MAX_HEALTH);
         if (scaled != null && max != null && Math.abs(max.getBaseValue() - scaled) > 1e-6) {
             double fraction = body.getHealth() / Math.max(1e-6, max.getValue());
             max.setBaseValue(scaled);
             body.setHealth(Math.max(1, Math.min(max.getValue(), fraction * max.getValue())));
+        }
+    }
+
+    /**
+     * Fight creatures never burn: the fire overlay would hide the boss model. Combustion events are already cancelled
+     * (BossService.onCombust), but plugins and weapons that set fire ticks directly skip the event, so the tick loop
+     * clears them too, and the client is told never to draw the flames.
+     */
+    static void fireproof(Entity entity) {
+        if (entity.getFireTicks() > 0) {
+            entity.setFireTicks(0);
+        }
+        if (entity.getVisualFire() != net.kyori.adventure.util.TriState.FALSE) {
+            entity.setVisualFire(net.kyori.adventure.util.TriState.FALSE);
         }
     }
 
