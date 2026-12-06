@@ -1101,7 +1101,6 @@ public final class BossFight {
             end(Result.VICTORY);
             return;
         }
-        bosses.forEach(BossFight::fireproof);
 
         List<Player> inArena = players();
         for (Player player : inArena) {
@@ -1285,10 +1284,17 @@ public final class BossFight {
      * this puts back the scaled max health with the health it had, and the never-despawn rules.
      */
     private void guardCarriers() {
+        for (Entity extra : extras) {
+            if (extra instanceof LivingEntity && extra.getFireTicks() > 0) {
+                extra.setFireTicks(0);
+            }
+        }
         for (LivingEntity boss : bosses) {
             if (!boss.isValid() || boss.isDead()) {
                 continue;
             }
+            // every tick, not every step: BetterModel draws the boss's fire on its hitbox (see HitBoxFireGuard)
+            fireproof(boss);
             if (boss.getRemoveWhenFarAway() || boss.isPersistent() == event) {
                 boss.setRemoveWhenFarAway(false);
                 boss.setPersistent(!event);
@@ -1421,9 +1427,10 @@ public final class BossFight {
     }
 
     /**
-     * Fight creatures never burn: the fire overlay would hide the boss model. Combustion events are already cancelled
-     * (BossService.onCombust), but plugins and weapons that set fire ticks directly skip the event, so the tick loop
-     * clears them too, and the client is told never to draw the flames.
+     * Fight creatures never burn: the fire overlay would hide the boss model. Combustion events are cancelled
+     * (BossService.onCombust, and HitBoxFireGuard for hits on a BetterModel hitbox, which hands fire to its carrier
+     * without an event), but plugins and weapons that set fire ticks directly skip the events, so every tick clears
+     * them too, and the client is told never to draw the flames on the carrier itself.
      */
     static void fireproof(Entity entity) {
         if (entity.getFireTicks() > 0) {

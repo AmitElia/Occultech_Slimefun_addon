@@ -74,7 +74,9 @@ public class ChoirBell extends OccultItem {
                 continue;
             }
             target.damage(6, player);
-            target.setFireTicks(Math.max(target.getFireTicks(), 60));
+            if (!summoned) {   // fight creatures never burn: the flames would hide their models
+                target.setFireTicks(Math.max(target.getFireTicks(), 60));
+            }
             boolean boss = summoned && target.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue() >= 150;
             if (boss) {
                 target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 2));

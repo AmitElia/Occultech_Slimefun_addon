@@ -112,6 +112,12 @@ public final class Occultech extends JavaPlugin {
             } catch (IOException | LinkageError e) {
                 getLogger().warning("Could not install the boss models into BetterModel: " + e);
             }
+            try {
+                getServer().getPluginManager().registerEvents(
+                    new io.github.amitelia.occultech.integration.mythic.HitBoxFireGuard(), this);
+            } catch (LinkageError e) {
+                getLogger().warning("BetterModel hitbox fire guard unavailable: " + e);
+            }
         }
         Tier0Bosses.all().forEach(bosses::register);
         Tier1Bosses.all().forEach(bosses::register);

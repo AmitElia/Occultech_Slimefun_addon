@@ -207,7 +207,9 @@ public final class HeldWeapons implements Listener {
                     target.getWorld().spawnParticle(flame, hit, 14, target.getWidth() / 3, target.getHeight() / 4, target.getWidth() / 3, 0.04);
                     target.getWorld().playSound(hit, Sound.ENTITY_BLAZE_HURT, 0.5F, censer ? 0.6F : 1.1F);
                 }
-                target.setFireTicks(Math.max(target.getFireTicks(), 80));
+                if (!Keys.isSummoned(target)) {   // fight creatures never burn: the flames would hide their models
+                    target.setFireTicks(Math.max(target.getFireTicks(), 80));
+                }
             }
         }
     }
