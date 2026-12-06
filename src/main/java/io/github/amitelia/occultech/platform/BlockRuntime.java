@@ -64,11 +64,13 @@ public final class BlockRuntime implements Listener {
         for (World world : Bukkit.getWorlds()) {
             try {
                 for (Chunk chunk : world.getLoadedChunks()) {
-                    Tasks.at(new Location(world, (chunk.getX() << 4) + 8, 64, (chunk.getZ() << 4) + 8), () -> {
+                    Location center = new Location(world, (chunk.getX() << 4) + 8, 64, (chunk.getZ() << 4) + 8);
+                    Tasks.at(center, () -> {
                         if (chunk.isLoaded()) {
                             tickChunk(chunk);
                         }
                     });
+                    Tasks.at(center, () -> adopt(chunk), ADOPT_DELAY);
                 }
             } catch (RuntimeException e) {
                 // Folia: loaded chunks can't be listed from here; they start ticking on their next load
@@ -141,6 +143,35 @@ public final class BlockRuntime implements Listener {
     @EventHandler
     public void onChunkLoad(ChunkLoadEvent event) {
         tickChunk(event.getChunk());
+        Chunk chunk = event.getChunk();
+        if (!OcBlocks.blocksIn(chunk).isEmpty()) {
+            // after SlimeFunCore has loaded the chunk's own blocks (it does so off the region thread)
+            Tasks.at(new Location(chunk.getWorld(), (chunk.getX() << 4) + 8, 64, (chunk.getZ() << 4) + 8), () -> adopt(chunk), ADOPT_DELAY);
+        }
+    }
+
+    /** Ticks after a chunk loads before its blocks are handed to Slimefun (it loads its own block records first). */
+    private static final long ADOPT_DELAY = 100L;
+
+    /**
+     * Hands Slimefun any placeable Occultech block in the chunk it doesn't store yet: blocks placed before block stacks
+     * carried their block id ({@link ItemIds#BLOCK_KEY}), which Slimefun never stored, so the machines never ran and
+     * cargo and Networks couldn't reach them. Slimefun skips a block it already has, or whose chunk it hasn't loaded.
+     */
+    static void adopt(@Nonnull Chunk chunk) {
+        if (!chunk.isLoaded()) {
+            return;
+        }
+        for (Map.Entry<Location, String> entry : OcBlocks.blocksIn(chunk)) {
+            OcItem item = OcItem.getById(entry.getValue());
+            if (item == null || !item.isPlaceable() || ItemIds.blockOf(item.getItem()) == null) {
+                continue;
+            }
+            Block block = entry.getKey().getBlock();
+            if (!Platform.slimefun().isSlimefunBlock(block)) {
+                Platform.slimefun().placeAsSlimefun(block, item.getItem().clone());
+            }
+        }
     }
 
     @EventHandler
@@ -220,6 +251,27 @@ public final class BlockRuntime implements Listener {
         if (event.getBlocks().stream().anyMatch(block -> OcBlocks.checkID(block) != null)) {
             event.setCancelled(true);
         }
+    }
+
+    /**
+     * Hoppers and droppers never reach the vanilla block under an Occultech block. With display skins (the mode on a
+     * server with Nexo) the Occult Forge is a real blast furnace and the Hollow Assembler a real crafter: a hopper would
+     * fill their hidden vanilla inventory (and the blast furnace would smelt on its own) instead of the machine's menu.
+     * Items reach our blocks through Slimefun's cargo and Networks.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHopper(org.bukkit.event.inventory.InventoryMoveItemEvent event) {
+        if (isOurs(event.getDestination()) || isOurs(event.getSource())) {
+            event.setCancelled(true);
+        }
+    }
+
+    private static boolean isOurs(org.bukkit.inventory.Inventory inventory) {
+        if (inventory.getHolder(false) instanceof Gui) {
+            return false;   // one of our own menus (never a hopper's neighbour)
+        }
+        Location at = inventory.getLocation();
+        return at != null && io.github.amitelia.occultech.core.Regions.ownsLoaded(at) && OcBlocks.checkID(at) != null;
     }
 
     // ---- right-clicks and menus ----

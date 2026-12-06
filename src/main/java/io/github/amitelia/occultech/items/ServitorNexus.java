@@ -89,7 +89,12 @@ public class ServitorNexus extends OcItem {
                     if (linked.isEmpty()) {
                         p.sendMessage(ChatColor.GRAY + "No shrines are linked to this Nexus yet.");
                     } else if (ServitorShrine.takeEssence(p)) {
-                        linked.forEach(at -> servitors.empower(at.getBlock()));
+                        // each shrine's data lives in its own chunk: written on that chunk's region (Folia)
+                        linked.forEach(at -> io.github.amitelia.occultech.core.Tasks.at(at, () -> {
+                            if (io.github.amitelia.occultech.core.Regions.ownsLoaded(at)) {
+                                servitors.empower(at.getBlock());
+                            }
+                        }));
                         p.playSound(block.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1F, 1.2F);
                         p.sendMessage(ChatColor.LIGHT_PURPLE + "All " + linked.size() + " linked spirits are empowered for an hour.");
                     } else {
@@ -141,7 +146,9 @@ public class ServitorNexus extends OcItem {
             ServitorService.Contract contract = servitors.contractAt(at);
             boolean tethered = servitors.tetheredAt(at);
             int radius = contract == null ? 0 : contract.radius(tethered);
-            long empowered = servitors.empoweredFor(at.getBlock());
+            // a shrine on another region (or unloaded) is listed from what the service last saw, never read directly
+            boolean here = io.github.amitelia.occultech.core.Regions.ownsLoaded(at);
+            long empowered = here ? servitors.empoweredFor(at.getBlock()) : 0;
             ItemStack icon = MenuUtils.icon(contract == null ? Material.PURPUR_PILLAR : Material.PAPER,
                 "&5Shrine at &f" + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ(),
                 "&7Contract: &f" + (contract == null ? "none" : contract.label),
@@ -150,7 +157,7 @@ public class ServitorNexus extends OcItem {
                 empowered > 0 ? "&dEmpowered: " + (empowered / 60000 + 1) + " min" : "&8Not empowered",
                 "", "&eClick to open this shrine");
             menu.addItem(i, icon, (p, s, item, action) -> {
-                OcMenu shrine = OcBlocks.getInventory(at.getBlock());
+                OcMenu shrine = io.github.amitelia.occultech.core.Regions.ownsLoaded(at) ? OcBlocks.getInventory(at.getBlock()) : null;
                 if (shrine != null && MenuUtils.canOpen(at.getBlock(), p)) {
                     shrine.open(p);
                 } else {

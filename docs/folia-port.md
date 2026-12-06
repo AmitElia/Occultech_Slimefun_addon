@@ -208,7 +208,7 @@ Each phase ends with a green `./mvnw.cmd test` and a green self-test on its serv
   leftovers, saved state, rewards, Mythic `/mm reload` dispatch) and what follows from them (circles stay bound, so
   the upgrade rituals after a fight don't start). Not checked yet: the guide in a client.
 - Known gaps: shift-click puts items only into free menu slots (none with a handler, e.g. not an Offering Bowl);
-  SlimeFunCore cargo doesn't reach our menus; blocks set up by the self-test aren't known to SlimeFunCore (breaking
+  SlimeFunCore cargo doesn't reach our menus (fixed 2026-12-06: storage endpoints, docs/folia-readiness.md); blocks set up by the self-test aren't known to SlimeFunCore (breaking
   them by hand drops vanilla items).
 
 **Phase 3 - Occultech blocks on Folia** - DONE 2026-11-25

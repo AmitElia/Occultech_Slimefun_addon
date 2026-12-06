@@ -1,5 +1,6 @@
 package io.github.amitelia.occultech.items;
 
+import io.github.amitelia.occultech.core.Regions;
 import io.github.amitelia.occultech.core.Tasks;
 
 import java.util.ArrayList;
@@ -114,20 +115,26 @@ public final class ServitorService implements Listener {
     private static final double EMPOWER_SPEEDUP = 2;
     private static final double IDOL_RANGE = 8;
     private static final long SEEN_TIMEOUT_MS = 5000;
+    /** How far a ritual circle reaches from its altar (the largest pattern, with a block to spare). */
+    private static final int CIRCLE_REACH = 8;
 
     private static final Map<Material, Material> SEEDS = Map.of(Material.WHEAT, Material.WHEAT_SEEDS, Material.CARROTS, Material.CARROT,
         Material.POTATOES, Material.POTATO, Material.BEETROOTS, Material.BEETROOT_SEEDS, Material.NETHER_WART, Material.NETHER_WART,
         Material.COCOA, Material.COCOA_BEANS);
 
+    /**
+     * One shrine's runtime state. Written only by the shrine's own region; the fields other threads read (the Ward check
+     * on a spawn, the cap and the overview) are volatile so they see the latest values.
+     */
     private static final class Shrine {
-        long lastSeen;
+        volatile long lastSeen;
         long nextAction;
-        Contract contract;
-        boolean tethered;
-        ItemDisplay spirit;
+        volatile Contract contract;
+        volatile boolean tethered;
+        volatile ItemDisplay spirit;
         /** The linked Nexus's menu this tick, or null. */
         OcMenu nexus;
-        String status = "&7Idle";
+        volatile String status = "&7Idle";
         double patrol;
         int strayCheck;
     }
@@ -159,8 +166,9 @@ public final class ServitorService implements Listener {
         shrine.tethered = TETHER_ID.equals(MenuUtils.keyOf(menu.getItemInSlot(upgradeSlot)));
         Location nexusAt = links.get(block.getLocation());
         // a Nexus links shrines within 24 blocks, which Folia keeps in one region while both are loaded; if it ever
-        // isn't ours this tick, the shrine works from its own store rather than touch another region's block
-        shrine.nexus = nexusAt == null || !Tasks.owns(nexusAt) ? null : OcBlocks.getInventory(nexusAt);
+        // isn't ours this tick (unloaded, or a region border between them), the shrine works from its own store rather
+        // than touch another region's block: no item ever crosses regions, so nothing can be lost or duplicated
+        shrine.nexus = nexusAt == null || !Regions.ownsLoaded(nexusAt) ? null : OcBlocks.getInventory(nexusAt);
         shrine.status = status(block, menu, store, shrine, now);
         if (shrine.nexus != null && shrine.contract != null && shrine.contract != Contract.WARD) {
             shrine.status += " &3-> Nexus"; // output goes to the Nexus store, so say so
@@ -263,8 +271,20 @@ public final class ServitorService implements Listener {
 
     void removeShrine(Location at) {
         Shrine shrine = shrines.remove(at);
-        if (shrine != null && shrine.spirit != null) {
-            shrine.spirit.remove();
+        if (shrine != null) {
+            removeSpirit(shrine.spirit);
+        }
+    }
+
+    /** Removes a spirit display on its own thread (Folia: after a region split it may sit on another region). */
+    private static void removeSpirit(@Nullable ItemDisplay spirit) {
+        if (spirit == null) {
+            return;
+        }
+        if (Tasks.owns(spirit)) {
+            spirit.remove();
+        } else {
+            Tasks.on(spirit, spirit::remove);
         }
     }
 
@@ -464,7 +484,8 @@ public final class ServitorService implements Listener {
     private void gather(Block shrineBlock, OcMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
         Location center = shrineBlock.getLocation().add(0.5, 0.5, 0.5);
         int radius = Contract.GATHER.radius(shrine.tethered);
-        Collection<Entity> nearby = center.getWorld().getNearbyEntities(center, radius + 0.5, 2, radius + 0.5, e -> e instanceof Item);
+        // only the chunks this shrine's region owns (a work area may reach over a region border or into an unloaded chunk)
+        Collection<Entity> nearby = Regions.nearbyEntities(center, radius + 0.5, 2, radius + 0.5, e -> e instanceof Item);
         for (Entity entity : nearby) {
             Item item = (Item) entity;
             UUID itemOwner = item.getOwner();
@@ -510,7 +531,7 @@ public final class ServitorService implements Listener {
     private void shear(Block shrineBlock, OcMenu menu, int[] store, Shrine shrine, @Nullable OfflinePlayer owner) {
         Location center = shrineBlock.getLocation().add(0.5, 0.5, 0.5);
         int radius = Contract.SHEPHERD.radius(shrine.tethered);
-        for (Entity entity : center.getWorld().getNearbyEntities(center, radius + 0.5, 2, radius + 0.5, e -> e instanceof Sheep)) {
+        for (Entity entity : Regions.nearbyEntities(center, radius + 0.5, 2, radius + 0.5, e -> e instanceof Sheep)) {
             Sheep sheep = (Sheep) entity;
             if (sheep.isSheared() || !sheep.isAdult() || !mayWork(owner, sheep.getLocation().getBlock())) {
                 continue;
@@ -552,7 +573,8 @@ public final class ServitorService implements Listener {
         int radius = Contract.ACOLYTE.radius(shrine.tethered);
         for (Block altar : area(shrineBlock, radius, 2)) {
             String id = OcBlocks.checkID(altar);
-            if (id == null || Circles.tierOfAltar(id).isEmpty() || !mayWork(owner, altar) || rituals.isLocked(altar.getLocation())
+            if (id == null || Circles.tierOfAltar(id).isEmpty() || !Regions.ownsArea(altar.getLocation(), CIRCLE_REACH)
+                || !mayWork(owner, altar) || rituals.isLocked(altar.getLocation())
                 || rituals.bosses().fightAt(altar).isPresent()) {
                 continue;
             }
@@ -707,11 +729,23 @@ public final class ServitorService implements Listener {
         }
     }
 
+    /**
+     * The blocks around a shrine it may work: only those in loaded chunks its own region owns. A work area (up to 25x25)
+     * can reach past a chunk that isn't loaded (Paper would load it, Folia throws) or over a region border (Folia throws);
+     * such blocks are skipped until their chunk is part of the shrine's region again.
+     */
     private static List<Block> area(Block center, int radius, int height) {
         List<Block> blocks = new ArrayList<>();
-        for (int dy = -height; dy <= height; dy++) {
-            for (int dx = -radius; dx <= radius; dx++) {
-                for (int dz = -radius; dz <= radius; dz++) {
+        Map<Long, Boolean> owned = new HashMap<>();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                int x = center.getX() + dx;
+                int z = center.getZ() + dz;
+                long chunk = ((long) (x >> 4) << 32) ^ ((z >> 4) & 0xFFFFFFFFL);
+                if (!owned.computeIfAbsent(chunk, c -> Regions.ownsChunk(center.getWorld(), x >> 4, z >> 4))) {
+                    continue;
+                }
+                for (int dy = -height; dy <= height; dy++) {
                     blocks.add(center.getRelative(dx, dy, dz));
                 }
             }
@@ -730,7 +764,7 @@ public final class ServitorService implements Listener {
         shrine.patrol += 0.12;
         double reach = shrine.contract.radius(shrine.tethered) * 0.7;
         moveSpirit(shrine, shrineBlock.getLocation().add(Math.cos(shrine.patrol) * reach, 1, Math.sin(shrine.patrol) * reach));
-        if (shrine.spirit != null && shrine.spirit.isValid()) {
+        if (shrine.spirit != null && shrine.spirit.isValid() && Tasks.owns(shrine.spirit)) {
             shrine.spirit.getWorld().spawnParticle(Particle.SOUL, shrine.spirit.getLocation(), 1, 0.1, 0.1, 0.1, 0.01);
         }
     }
@@ -750,19 +784,18 @@ public final class ServitorService implements Listener {
         if (++shrine.strayCheck >= 8) {
             shrine.strayCheck = 0;
             double reach = (shrine.contract == null ? 0 : shrine.contract.radius(shrine.tethered)) + 4;
-            for (org.bukkit.entity.Entity stray : block.getWorld().getNearbyEntities(block.getLocation().add(0.5, 1, 0.5), reach, reach, reach,
+            for (org.bukkit.entity.Entity stray : Regions.nearbyEntities(block.getLocation().add(0.5, 1, 0.5), reach, reach, reach,
                 e -> e instanceof ItemDisplay && owner.equals(e.getPersistentDataContainer().get(Keys.SPIRIT_OF, PersistentDataType.STRING)))) {
                 if (stray != shrine.spirit) {
                     stray.remove();
                 }
             }
         }
-        if (shrine.spirit != null && shrine.spirit.isValid()) {
+        // a spirit on another region (Folia: the regions split while it patrolled) is replaced by one here
+        if (shrine.spirit != null && shrine.spirit.isValid() && Tasks.owns(shrine.spirit)) {
             return;
         }
-        if (shrine.spirit != null) {
-            shrine.spirit.remove();
-        }
+        removeSpirit(shrine.spirit);
         shrine.spirit = block.getWorld().spawn(block.getLocation().add(0.5, 1.6, 0.5), ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.getPersistentDataContainer().set(Keys.SPIRIT_OF, PersistentDataType.STRING, owner);
@@ -777,7 +810,7 @@ public final class ServitorService implements Listener {
 
     /** A few sparkles around the floating spirit, every shrine tick. */
     private static void sparkle(Shrine shrine) {
-        if (shrine.spirit == null || !shrine.spirit.isValid()) {
+        if (shrine.spirit == null || !shrine.spirit.isValid() || !Tasks.owns(shrine.spirit)) {
             return;
         }
         Location at = shrine.spirit.getLocation();
@@ -794,7 +827,8 @@ public final class ServitorService implements Listener {
 
     /** Spirits only go where entities tick: in a chunk that stopped ticking a spirit is stranded (see ensureSpirit). */
     private static void moveSpirit(Shrine shrine, Location to) {
-        if (shrine.spirit != null && shrine.spirit.isValid() && entitiesTick(to)) {
+        // never into a chunk another region owns: the spirit would leave the shrine's thread (Folia)
+        if (shrine.spirit != null && shrine.spirit.isValid() && Tasks.owns(shrine.spirit) && Regions.ownsLoaded(to) && entitiesTick(to)) {
             Tasks.teleport(shrine.spirit, to.clone().add(0.5, 1.6, 0.5));
         }
     }
@@ -808,18 +842,17 @@ public final class ServitorService implements Listener {
             if (now - shrine.lastSeen > SEEN_TIMEOUT_MS * 3) {
                 // its chunk unloaded or the block stopped ticking: its spirit display (never saved) goes on its region
                 shrines.remove(at, shrine);
-                if (shrine.spirit != null) {
-                    ItemDisplay spirit = shrine.spirit;
+                ItemDisplay spirit = shrine.spirit;
+                if (spirit != null) {
                     Tasks.on(spirit, spirit::remove);
                 }
                 continue;
             }
             Tasks.at(at, () -> {
-                if (OcBlocks.checkID(at) == null) {
+                // an unloaded chunk is not a broken shrine: it times out above instead
+                if (at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4) && OcBlocks.checkID(at) == null) {
                     shrines.remove(at, shrine);
-                    if (shrine.spirit != null) {
-                        shrine.spirit.remove();
-                    }
+                    removeSpirit(shrine.spirit);
                 }
             });
         }
@@ -827,7 +860,7 @@ public final class ServitorService implements Listener {
         nexuses.entrySet().removeIf(entry -> now - entry.getValue() > SEEN_TIMEOUT_MS * 3);
         for (Location nexus : nexuses.keySet()) {
             Tasks.at(nexus, () -> {
-                if (OcBlocks.checkID(nexus) == null) {
+                if (nexus.getWorld().isChunkLoaded(nexus.getBlockX() >> 4, nexus.getBlockZ() >> 4) && OcBlocks.checkID(nexus) == null) {
                     nexuses.remove(nexus);
                 }
             });
@@ -838,7 +871,7 @@ public final class ServitorService implements Listener {
     static boolean entitiesTick(Location at) {
         int cx = at.getBlockX() >> 4;
         int cz = at.getBlockZ() >> 4;
-        return at.getWorld().isChunkLoaded(cx, cz) && at.getWorld().getChunkAt(cx, cz).getLoadLevel() == org.bukkit.Chunk.LoadLevel.ENTITY_TICKING;
+        return Regions.ownsChunk(at.getWorld(), cx, cz) && at.getWorld().getChunkAt(cx, cz).getLoadLevel() == org.bukkit.Chunk.LoadLevel.ENTITY_TICKING;
     }
 
     /** A spirit loaded back with its chunk is a stray: the shrine always spawns its own (they are never saved). */

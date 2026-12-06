@@ -4,7 +4,6 @@ import io.github.amitelia.occultech.core.Tasks;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -58,7 +57,7 @@ final class StudioCamera {
         io.github.amitelia.occultech.core.Tasks.Handle turntable;
     }
 
-    private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static final Map<UUID, Session> SESSIONS = new java.util.concurrent.ConcurrentHashMap<>();   // one per player, on their own threads
 
     private StudioCamera() {}
 

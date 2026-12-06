@@ -32,6 +32,9 @@ public final class OcItemStack {
         meta.setDisplayName(color(name));
         look.accept(meta);
         ItemIds.set(meta, id);
+        if (material.isBlock()) {
+            ItemIds.setBlock(meta, id);   // what SlimeFunCore needs to store the block when it is placed
+        }
         meta.getPersistentDataContainer().set(ItemLooks.MARK, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
         stack.setItemMeta(meta);
         return stack;

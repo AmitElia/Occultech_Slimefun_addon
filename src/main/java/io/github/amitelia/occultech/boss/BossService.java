@@ -230,6 +230,18 @@ public final class BossService implements Listener {
         reserved.put(altar.getBlock().getLocation(), radius);
     }
 
+    /**
+     * {@link #canSummon} and {@link #reserve} in one step. Two altars on different regions (Folia) can start at the same
+     * moment; checked and reserved under one lock, only one of two summons too close together gets the area.
+     */
+    public synchronized boolean tryReserve(@Nonnull Location altar, double radius) {
+        if (!canSummon(altar, radius)) {
+            return false;
+        }
+        reserve(altar, radius);
+        return true;
+    }
+
     public void release(@Nonnull Location altar) {
         reserved.remove(altar.getBlock().getLocation());
     }
@@ -737,8 +749,19 @@ public final class BossService implements Listener {
     }
 
     private synchronized void savePending() {
+        // written whole to a temporary file, then moved over the old one: a crash mid-write never leaves half a file
+        // (and with it, lost rewards). Kept on this thread: a reward must be on disk before the fight lets it go.
+        java.io.File file = pendingFile();
+        java.io.File temp = new java.io.File(file.getParentFile(), file.getName() + ".tmp");
         try {
-            pending().save(pendingFile());
+            file.getParentFile().mkdirs();
+            java.nio.file.Files.writeString(temp.toPath(), pending().saveToString());
+            try {
+                java.nio.file.Files.move(temp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                java.nio.file.Files.move(temp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (java.io.IOException e) {
             plugin.getLogger().severe("Could not save pending boss rewards: " + e);
         }
@@ -806,11 +829,18 @@ public final class BossService implements Listener {
     /** A player who dies in a fight, or disconnects from one, is excused: the boss waits for them instead of recovering. */
     @EventHandler
     public void onPlayerDeath(org.bukkit.event.entity.PlayerDeathEvent e) {
+        Player player = e.getEntity();
         for (BossFight fight : fights.values()) {
-            if (fight.inArena(e.getEntity())) {
-                fight.log().died(e.getEntity().getUniqueId(), e.getEntity().getName());
-            }
-            fight.excuse(e.getEntity());
+            // read here, on the player's thread; the fight's own state changes on the fight's thread (Folia)
+            boolean here = fight.inArena(player);
+            UUID id = player.getUniqueId();
+            String name = player.getName();
+            fight.onFightThread(() -> {
+                if (here) {
+                    fight.log().died(id, name);
+                }
+                fight.excuse(id, here);
+            });
         }
     }
 
@@ -870,7 +900,9 @@ public final class BossService implements Listener {
     @EventHandler
     public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
         for (BossFight fight : fights.values()) {
-            fight.excuse(e.getPlayer());
+            boolean here = fight.inArena(e.getPlayer());
+            UUID id = e.getPlayer().getUniqueId();
+            fight.onFightThread(() -> fight.excuse(id, here));
         }
         banishRequests.remove(e.getPlayer().getUniqueId());
         lastHint.remove(e.getPlayer().getUniqueId());

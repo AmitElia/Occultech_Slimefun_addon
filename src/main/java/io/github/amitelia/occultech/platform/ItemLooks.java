@@ -37,10 +37,16 @@ public final class ItemLooks implements Listener {
         if (stack == null || stack.getType().isAir() || !stack.hasItemMeta()) {
             return false;
         }
-        if (stack.getPersistentDataContainer().has(MARK, PersistentDataType.BYTE)) {
-            return false;
-        }
         OcItem item = OcItem.getByItem(stack);
+        if (stack.getPersistentDataContainer().has(MARK, PersistentDataType.BYTE)) {
+            // made before block stacks carried their block id: add it, or SlimeFunCore won't store the placed block
+            String block = item == null ? null : ItemIds.blockOf(item.getItem());
+            if (block == null || block.equals(ItemIds.blockOf(stack)) || item.getItem().getType() != stack.getType()) {
+                return false;
+            }
+            stack.editMeta(meta -> ItemIds.setBlock(meta, block));
+            return true;
+        }
         if (item == null || item.getItem().getType() != stack.getType()) {
             return false;
         }

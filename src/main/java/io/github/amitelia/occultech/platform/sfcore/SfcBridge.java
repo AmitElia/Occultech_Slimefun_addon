@@ -79,10 +79,12 @@ public final class SfcBridge implements SlimefunBridge, SlimefunCoreAddon, Liste
     @Nullable private SlimefunItemStackService stacks;
     private int recipeTypes;
     private int machines;
+    private final SfcStorage storage;
 
     public SfcBridge(@Nonnull JavaPlugin plugin) {
         this.plugin = plugin;
         this.log = plugin.getLogger();
+        this.storage = new SfcStorage(log);
     }
 
     private static SlimeFunCoreAPI api() {
@@ -136,6 +138,8 @@ public final class SfcBridge implements SlimefunBridge, SlimefunCoreAddon, Liste
             }
         }
         api().addonRegistration().registerAddon(this);
+        // our menu blocks (shrine and Nexus stores, Arcane Altar, producers) as storage cargo and Networks can reach
+        storage.expose(items);
     }
 
     /** SlimeFunCore calls this while registration is open. */
@@ -375,6 +379,38 @@ public final class SfcBridge implements SlimefunBridge, SlimefunCoreAddon, Liste
             case INTERACT_ENTITY -> Interaction.INTERACT_ENTITY;
         };
         return api().protection().hasPermission(player, at, interaction);
+    }
+
+    @Override
+    public boolean placeAsSlimefun(@Nonnull org.bukkit.block.Block block, @Nonnull ItemStack item) {
+        return storage.place(block, item);
+    }
+
+    @Override
+    public boolean isSlimefunBlock(@Nonnull org.bukkit.block.Block block) {
+        return storage.stored(block);
+    }
+
+    @Override
+    public void removeAsSlimefun(@Nonnull org.bukkit.block.Block block) {
+        storage.remove(block);
+    }
+
+    @Override
+    @Nonnull
+    public Automation automationAt(@Nonnull org.bukkit.block.Block block, @Nonnull String id) {
+        return storage.automation(block, id);
+    }
+
+    @Override
+    public int automationInsert(@Nonnull org.bukkit.block.Block block, @Nonnull String id, @Nonnull ItemStack item) {
+        return storage.insert(block, id, item);
+    }
+
+    @Override
+    @Nullable
+    public ItemStack automationWithdraw(@Nonnull org.bukkit.block.Block block, @Nonnull String id, @Nonnull org.bukkit.Material type, int amount) {
+        return storage.withdraw(block, id, type, amount);
     }
 
     @Override

@@ -328,6 +328,8 @@ final class SelfTest {
         then(0, this::placeNexus);
         then(80, this::nexusLinked);
         then(70, this::nexusGathered);
+        then(0, this::automationLinks);
+        then(10, this::automationCleanup);
 
         // ---- the Staff Raid (Session E1): an event at its own arena, away from the circles; its steps run on the
         // arena's region (Folia), its chunks held so the arena stays one region
@@ -2718,6 +2720,103 @@ final class SelfTest {
         plugin.rituals().holograms().clear(nexus);
     }
 
+    private Block testMachine;
+
+    /**
+     * Energy and item automation (the Folia readiness pass): an Occult Forge placed through Slimefun is one of its electric
+     * machines (energy network, cargo, Networks), and the Servitor stores take items in and out through the storage path
+     * cargo nodes and the Networks addon use. Plus the region checks a shrine's work area relies on.
+     */
+    private void automationLinks() {
+        var slimefun = io.github.amitelia.occultech.platform.Platform.slimefun();
+        String forgeId = ItemKeys.slimefunId("OCCULT_FORGE");
+        testMachine = shrine.getRelative(-2, 0, -2);
+        DebugWorld.placeSlimefun(testMachine, forgeId, this::remember);
+        if (plugin.customBlocks() != null) {
+            plugin.customBlocks().ensure(testMachine, forgeId);
+        }
+        ItemStack forgeStack = OcItem.getById(forgeId).getItem().clone();
+        check("an Occultech block's item carries Slimefun's block id (or Slimefun won't store it when placed)",
+            forgeId.equals(io.github.amitelia.occultech.platform.ItemIds.blockOf(forgeStack)),
+            String.valueOf(io.github.amitelia.occultech.platform.ItemIds.blockOf(forgeStack)));
+        ItemStack plain = OcItem.getById(ItemKeys.slimefunId("WARDED_SILVER")).getItem();
+        check("an item that isn't a block carries no block id", io.github.amitelia.occultech.platform.ItemIds.blockOf(plain) == null
+            || plain.getType().isBlock(), String.valueOf(io.github.amitelia.occultech.platform.ItemIds.blockOf(plain)));
+        boolean placed = slimefun.placeAsSlimefun(testMachine, forgeStack);
+        var forge = slimefun.automationAt(testMachine, forgeId);
+        check("an Occult Forge placed through Slimefun is kept by Slimefun", placed && forge.stored(), "placed " + placed + ", " + forge);
+        check("the Occult Forge takes power from an energy network", forge.energy(), forge.toString());
+        check("cargo and Networks reach the Occult Forge", forge.cargo() && forge.networks(), forge.toString());
+        int in = slimefun.automationInsert(testMachine, forgeId, new ItemStack(Material.PRISMARINE_CRYSTALS, 8));
+        check("items go into the Occult Forge through Slimefun's storage path (cargo, Networks)", in == 8, in + " of 8 went in");
+
+        // the Nexus and shrine were set up from code: hand them to Slimefun as a player's placement (or a chunk load) does
+        String nexusId = ItemKeys.slimefunId("SERVITOR_NEXUS");
+        String shrineId = ItemKeys.slimefunId("SERVITOR_SHRINE");
+        boolean adopted = slimefun.placeAsSlimefun(nexus, OcItem.getById(nexusId).getItem().clone())
+            & slimefun.placeAsSlimefun(shrine, OcItem.getById(shrineId).getItem().clone());
+        sfcStored.add(nexus);
+        sfcStored.add(shrine);
+        check("Slimefun stores an Occultech menu block handed to it", adopted && slimefun.isSlimefunBlock(nexus) && slimefun.isSlimefunBlock(shrine),
+            "adopted " + adopted);
+        var store = slimefun.automationAt(nexus, nexusId);
+        check("cargo and Networks reach the Servitor Nexus store", store.cargo() && store.networks(), store.toString());
+        int before = nexusCount(Material.LAPIS_LAZULI);
+        int put = slimefun.automationInsert(nexus, nexusId, new ItemStack(Material.LAPIS_LAZULI, 20));
+        check("cargo puts items into the Nexus store", put == 20 && nexusCount(Material.LAPIS_LAZULI) == before + 20,
+            put + " reported, " + (nexusCount(Material.LAPIS_LAZULI) - before) + " arrived");
+        ItemStack out = slimefun.automationWithdraw(nexus, nexusId, Material.LAPIS_LAZULI, 64);
+        check("cargo takes items out of the Nexus store, never more than it holds",
+            out != null && out.getType() == Material.LAPIS_LAZULI && out.getAmount() == before + 20 && nexusCount(Material.LAPIS_LAZULI) == 0,
+            (out == null ? "nothing" : out.getAmount() + " " + out.getType()) + " out, " + nexusCount(Material.LAPIS_LAZULI) + " left");
+        int contractBefore = OcBlocks.getInventory(shrine) == null ? -1 : (OcBlocks.getInventory(shrine).getItemInSlot(
+            io.github.amitelia.occultech.items.ServitorShrine.CONTRACT_SLOT) == null ? 0 : 1);
+        int shrineIn = slimefun.automationInsert(shrine, shrineId, new ItemStack(Material.BONE_MEAL, 5));
+        ItemStack shrineOut = slimefun.automationWithdraw(shrine, shrineId, Material.BONE_MEAL, 5);
+        int contractAfter = OcBlocks.getInventory(shrine) == null ? -1 : (OcBlocks.getInventory(shrine).getItemInSlot(
+            io.github.amitelia.occultech.items.ServitorShrine.CONTRACT_SLOT) == null ? 0 : 1);
+        check("cargo uses a shrine's store and never its contract slot", shrineIn == 5 && shrineOut != null
+            && shrineOut.getType() == Material.BONE_MEAL && shrineOut.getAmount() == 5 && contractBefore == contractAfter,
+            shrineIn + " in, " + (shrineOut == null ? "nothing" : shrineOut.getAmount() + " " + shrineOut.getType()) + " out, contract "
+                + contractBefore + " -> " + contractAfter);
+
+        // a shrine's work area only reaches chunks its own region holds: an unloaded spot far away is never touched
+        org.bukkit.Location far = shrine.getLocation().add(30_000, 0, 30_000);
+        boolean farLoaded = far.getWorld().isChunkLoaded(far.getBlockX() >> 4, far.getBlockZ() >> 4);
+        check("a work area skips chunks that aren't loaded (and so never loads them)", farLoaded
+            || (!io.github.amitelia.occultech.core.Regions.ownsLoaded(far)
+                && io.github.amitelia.occultech.core.Regions.nearbyEntities(far, 8, 2, 8, e -> true).isEmpty()
+                && !far.getWorld().isChunkLoaded(far.getBlockX() >> 4, far.getBlockZ() >> 4)), "the far chunk was loaded");
+        check("the shrine's own area is on its region", io.github.amitelia.occultech.core.Regions.ownsArea(shrine.getLocation(), 2), "not owned");
+    }
+
+    private void automationCleanup() {
+        if (testMachine == null) {
+            return;
+        }
+        io.github.amitelia.occultech.platform.Platform.slimefun().removeAsSlimefun(testMachine);
+        OcBlocks.clearBlockInfo(testMachine);
+        testMachine.setType(Material.AIR, false);
+        // what the forge held drops when Slimefun forgets it: not a leftover of the test
+        testMachine.getWorld().getNearbyEntities(testMachine.getLocation().add(0.5, 0.5, 0.5), 2, 2, 2, e -> e instanceof Item).forEach(Entity::remove);
+        check("a machine removed through Slimefun is gone from Slimefun",
+            !io.github.amitelia.occultech.platform.Platform.slimefun().automationAt(testMachine, ItemKeys.slimefunId("OCCULT_FORGE")).stored(),
+            "still stored");
+        testMachine = null;
+    }
+
+    private int nexusCount(Material type) {
+        OcMenu menu = OcBlocks.getInventory(nexus);
+        int count = 0;
+        for (int slot : io.github.amitelia.occultech.items.ServitorNexus.STORE) {
+            ItemStack item = menu == null ? null : menu.getItemInSlot(slot);
+            if (item != null && item.getType() == type) {
+                count += item.getAmount();
+            }
+        }
+        return count;
+    }
+
     private void setContract(String id) {
         OcMenu menu = OcBlocks.getInventory(shrine);
         if (menu != null) {
@@ -2736,6 +2835,9 @@ final class SelfTest {
         }
         return count;
     }
+
+    /** Blocks the test handed to Slimefun's own storage (forgotten again at the end). */
+    private final List<Block> sfcStored = new java.util.ArrayList<>();
 
     private void remember(Block block) {
         previous.putIfAbsent(block, block.getBlockData());
@@ -3097,6 +3199,12 @@ final class SelfTest {
 
     private void finish() {
         holdTestArea(false);
+        // blocks the test handed to Slimefun: Slimefun forgets them (what it drops for them is not a leftover)
+        for (Block block : sfcStored) {
+            io.github.amitelia.occultech.platform.Platform.slimefun().removeAsSlimefun(block);
+            block.getWorld().getNearbyEntities(block.getLocation().add(0.5, 0.5, 0.5), 2, 2, 2, e -> e instanceof Item).forEach(Entity::remove);
+        }
+        sfcStored.clear();
         for (Block block : previous.keySet()) {
             DebugWorld.emptyMenu(block);
             OcBlocks.clearBlockInfo(block);

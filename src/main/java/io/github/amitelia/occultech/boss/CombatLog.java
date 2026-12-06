@@ -118,7 +118,9 @@ public final class CombatLog {
             f.taken.forEach((mechanic, t) -> tally(yaml, base + ".taken." + key(mechanic), t));
             f.dealt.forEach((weapon, t) -> tally(yaml, base + ".dealt." + key(weapon), t));
         }
-        String file = started.format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")) + "_" + bossId.toLowerCase() + ".yml";
+        // a short random tail: two fights of the same boss can end in the same second on a busy server
+        String file = started.format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")) + "_" + bossId.toLowerCase() + "_"
+            + Integer.toHexString(java.util.concurrent.ThreadLocalRandom.current().nextInt(0x10000, 0xFFFFF)) + ".yml";
         String text = yaml.saveToString();
         // written off the fight's thread (Folia: a region must never wait on the disk)
         io.github.amitelia.occultech.core.Tasks.async(() -> {

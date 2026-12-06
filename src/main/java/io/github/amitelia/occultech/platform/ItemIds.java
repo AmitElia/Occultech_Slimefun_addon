@@ -15,6 +15,11 @@ import org.bukkit.persistence.PersistentDataType;
 public final class ItemIds {
 
     public static final NamespacedKey KEY = new NamespacedKey("slimefun", "slimefun_item");
+    /**
+     * The id of the block a stack places, {@code slimefun:slimefun_block}. SlimeFunCore only stores a placed block (and
+     * so only runs it as a machine and lets cargo and Networks reach it) if the stack carries this.
+     */
+    public static final NamespacedKey BLOCK_KEY = new NamespacedKey("slimefun", "slimefun_block");
 
     private ItemIds() {}
 
@@ -33,5 +38,19 @@ public final class ItemIds {
 
     public static void set(@Nonnull ItemMeta meta, @Nonnull String id) {
         meta.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, id);
+    }
+
+    /** Marks the stack as placing block {@code id} (see {@link #BLOCK_KEY}). */
+    public static void setBlock(@Nonnull ItemMeta meta, @Nonnull String id) {
+        meta.getPersistentDataContainer().set(BLOCK_KEY, PersistentDataType.STRING, id);
+    }
+
+    /** The block id the stack places, or null. */
+    @Nullable
+    public static String blockOf(@Nullable ItemStack stack) {
+        if (stack == null || stack.getType().isAir() || !stack.hasItemMeta()) {
+            return null;
+        }
+        return stack.getPersistentDataContainer().get(BLOCK_KEY, PersistentDataType.STRING);
     }
 }

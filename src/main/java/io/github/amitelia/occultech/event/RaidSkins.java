@@ -4,7 +4,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Logger;
@@ -31,7 +30,7 @@ public final class RaidSkins {
 
     private static final String TEXTURE_URL = "http://textures.minecraft.net/texture/";
     /** username (lower case) -> {texture value, signature or null} */
-    private static final Map<String, String[]> SAVED = new HashMap<>();
+    private static final Map<String, String[]> SAVED = new java.util.concurrent.ConcurrentHashMap<>();   // commands and skin lookups on several threads
     @Nullable private static File file;
 
     private RaidSkins() {}

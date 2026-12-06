@@ -57,6 +57,49 @@ public interface SlimefunBridge {
 
     record AltarRecipe(@Nonnull List<String> ingredients, @Nonnull String output, int amount) {}
 
+    /**
+     * Places an Occultech block from code (the block already shows its look) the way Slimefun stores a player's
+     * placement, so its energy network, cargo and Networks know it. False if Slimefun refused or can't be reached.
+     */
+    default boolean placeAsSlimefun(@Nonnull org.bukkit.block.Block block, @Nonnull ItemStack item) {
+        return false;
+    }
+
+    /**
+     * Whether Slimefun stores the block at {@code block} as one of its own (machines, cargo and Networks only see those).
+     * True too while Slimefun hasn't loaded that chunk's blocks yet.
+     */
+    default boolean isSlimefunBlock(@Nonnull org.bukkit.block.Block block) {
+        return false;
+    }
+
+    /** Forgets a block placed with {@link #placeAsSlimefun} (Slimefun drops what its own menu held). */
+    default void removeAsSlimefun(@Nonnull org.bukkit.block.Block block) {}
+
+    /** What Slimefun's networks see of a placed block (self-test). */
+    @Nonnull
+    default Automation automationAt(@Nonnull org.bukkit.block.Block block, @Nonnull String id) {
+        return new Automation(false, false, false, false);
+    }
+
+    /**
+     * {@code stored}: Slimefun keeps the block (it was placed through Slimefun); {@code energy}: it has an energy
+     * component (takes power from an energy network); {@code cargo}: cargo nodes can move items in and out;
+     * {@code networks}: the Networks addon's importers, exporters and grids can.
+     */
+    record Automation(boolean stored, boolean energy, boolean cargo, boolean networks) {}
+
+    /** Puts items into a block through the storage path cargo and Networks use; how many went in, -1 if it couldn't. */
+    default int automationInsert(@Nonnull org.bukkit.block.Block block, @Nonnull String id, @Nonnull ItemStack item) {
+        return -1;
+    }
+
+    /** Takes up to {@code amount} items of {@code type} out of a block through that path; what came out, or null. */
+    @Nullable
+    default ItemStack automationWithdraw(@Nonnull org.bukkit.block.Block block, @Nonnull String id, @Nonnull org.bukkit.Material type, int amount) {
+        return null;
+    }
+
     /** A research of ours: key, legacy numeric id, name, level cost and the item ids it unlocks. */
     record ResearchDef(@Nonnull String key, int id, @Nonnull String name, int cost, @Nonnull List<String> items) {}
 }

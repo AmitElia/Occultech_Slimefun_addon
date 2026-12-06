@@ -50,7 +50,8 @@ public class ServitorShrine extends OcItem {
     private static final int RANGE_SLOT = 17;
     private static final String SPIRIT_ESSENCE = ItemKeys.slimefunId("SPIRIT_ESSENCE");
 
-    private final java.util.Map<org.bukkit.Location, String> shownRange = new java.util.HashMap<>();
+    /** Shrines tick on their own regions (Folia), so this is shared between threads. */
+    private final java.util.Map<org.bukkit.Location, String> shownRange = new java.util.concurrent.ConcurrentHashMap<>();
 
     public ServitorShrine(OcGroup group, ItemStack item, OcRecipeType type, ItemStack[] recipe, ItemStack output, RitualService rituals,
         ServitorService servitors) {
@@ -164,6 +165,7 @@ public class ServitorShrine extends OcItem {
             public void onPlayerBreak(BlockBreakEvent e, ItemStack tool, List<ItemStack> drops) {
                 rituals.holograms().clear(e.getBlock());
                 servitors.removeShrine(e.getBlock().getLocation());
+                shownRange.remove(e.getBlock().getLocation());
                 OcMenu menu = OcBlocks.getInventory(e.getBlock());
                 if (menu != null) {
                     menu.dropItems(e.getBlock().getLocation(), CONTRACT_SLOT, UPGRADE_SLOT);

@@ -43,7 +43,8 @@ public final class BetterModelVisuals {
 
     private static io.github.amitelia.occultech.boss.Prop wrap(DummyTracker tracker, org.bukkit.Location at) {
         Runnable show = () -> {
-            for (org.bukkit.entity.Player player : at.getWorld().getPlayers()) {
+            // only players near the prop (its own region on Folia): reading every player in the world reaches other regions
+            for (org.bukkit.entity.Player player : at.getWorld().getNearbyPlayers(at, PROP_VIEW)) {
                 if (player.getLocation().distanceSquared(at) < PROP_VIEW * PROP_VIEW && !tracker.isSpawned(player.getUniqueId())) {
                     tracker.spawn(BukkitAdapter.adapt(player));
                 }

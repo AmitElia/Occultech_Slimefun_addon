@@ -373,7 +373,7 @@ public final class BossFight {
     /** Ticks without a living player in the arena (Session P2: the away timer). */
     private int awayTicks;
     /** Players who died in the fight or disconnected from it and haven't come back yet: while one is out, the boss waits. */
-    private final Set<UUID> excused = new HashSet<>();
+    private final Set<UUID> excused = java.util.concurrent.ConcurrentHashMap.newKeySet();
     @Nullable private UUID summoner;
     private boolean ended;
     private Result result;
@@ -738,8 +738,25 @@ public final class BossFight {
 
     /** A player died in the fight or disconnected from it: until they're back, the boss waits instead of recovering. */
     void excuse(Player player) {
-        if (!ended && (presence.containsKey(player.getUniqueId()) || inArena(player))) {
-            excused.add(player.getUniqueId());
+        excuse(player.getUniqueId(), inArena(player));
+    }
+
+    /** The same, by id: {@code inArena} was read on the player's own thread (Folia: it may not be this fight's). */
+    void excuse(UUID player, boolean inArena) {
+        if (!ended && (inArena || presence.containsKey(player))) {
+            excused.add(player);
+        }
+    }
+
+    /**
+     * Runs {@code work} on this fight's region: now if this thread owns the arena, else scheduled there. Events about a
+     * player (death, quit) fire on that player's thread, which on Folia need not be this fight's.
+     */
+    void onFightThread(Runnable work) {
+        if (Tasks.owns(center)) {
+            work.run();
+        } else {
+            Tasks.at(center, work);
         }
     }
 
