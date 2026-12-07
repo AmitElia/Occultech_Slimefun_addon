@@ -30,17 +30,17 @@ import io.github.amitelia.occultech.boss.BossFight;
  * Tier-0 mini-boss (iron gear). A rapid-fire skeleton archer.
  * <ul>
  * <li>Volley: glows and draws audibly for 1s, then fires 5 arrows 3 ticks apart, cycling slowness, poison and spectral.</li>
- * <li>Wards: every 15s raises 2 amethyst ward crystals (4 hits each); while any stands, Volley takes 70% less damage.</li>
+ * <li>Wards: every 12s raises 2 amethyst ward crystals (4 hits each); while any stands, Volley takes 70% less damage.</li>
  * </ul>
  * Ranged, so the engine's anti-pillar teleport is off.
  */
 public final class Volley extends BossBehavior {
 
-    private static final io.github.amitelia.occultech.boss.Mechanic ARROW = io.github.amitelia.occultech.boss.Mechanic.of("VOLLEY", "Arrow", 6, io.github.amitelia.occultech.boss.Mechanic.Kind.PROJECTILE, false);
+    private static final io.github.amitelia.occultech.boss.Mechanic ARROW = io.github.amitelia.occultech.boss.Mechanic.of("VOLLEY", "Arrow", 8, io.github.amitelia.occultech.boss.Mechanic.Kind.PROJECTILE, false);
 
-    private static final int VOLLEY_INTERVAL = 120;
+    private static final int VOLLEY_INTERVAL = 100;
     private static final int VOLLEY_WARNING = 20;
-    private static final int WARD_INTERVAL = 300;
+    private static final int WARD_INTERVAL = 240;
     private static final double WARDED_MULTIPLIER = 0.3;
     private static final Particle.DustOptions WARD_BEAM = new Particle.DustOptions(Color.fromRGB(170, 110, 255), 1F);
 
@@ -51,7 +51,7 @@ public final class Volley extends BossBehavior {
     private static final double WARD_TIP = 1.24;
     private static final double GEODE = 3.0;
     /** Between bursts the model fires single snap shots: one every SHOT_INTERVAL ticks, SHOT_RELEASE after its clip starts. */
-    private static final int SHOT_INTERVAL = 40;
+    private static final int SHOT_INTERVAL = 30;
     private static final int SHOT_RELEASE = 10;
     private static final double CRACK_AT = 0.4;
 
@@ -80,7 +80,7 @@ public final class Volley extends BossBehavior {
                 s.setCustomNameVisible(true);
                 s.getEquipment().setItemInMainHand(new ItemStack(Material.BOW));
                 s.getEquipment().setHelmet(new ItemStack(Material.CHAINMAIL_HELMET));
-                BossFight.setAttribute(s, Attribute.MAX_HEALTH, 160);
+                BossFight.setAttribute(s, Attribute.MAX_HEALTH, 200);
                 BossFight.setAttribute(s, Attribute.MOVEMENT_SPEED, 0.27);
                 BossFight.setAttribute(s, Attribute.KNOCKBACK_RESISTANCE, 0.5);
                 BossFight.setAttribute(s, Attribute.FOLLOW_RANGE, 32);
@@ -261,7 +261,7 @@ public final class Volley extends BossBehavior {
             Tasks.teleport(arrow, from);
             arrow.setVelocity(direction);
         }
-        // arrow damage scales with speed: 1.2 x 2.1 ~ 3 per arrow, a full volley ~ 45% of an iron-geared player's health
+        // the label sets what the arrow deals (ARROW): ~15% of an iron-geared player's health each, a full volley ~75%
         arrow.setDamage(1.2);
         fight.label(arrow, ARROW);
         arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);

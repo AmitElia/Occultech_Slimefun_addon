@@ -43,9 +43,9 @@ import io.papermc.paper.datacomponent.item.DyedItemColor;
  * brew (docs/art/bosses/witch_coven/overhaul). Each sister has her own body and vessel: the cauldron witch, the bottle
  * witch and the pot witch, each a Mythic carrier with its own model when MythicMobs and BetterModel are installed.
  * <ul>
- * <li>Healer (green): heals the most wounded sister every 4s.</li>
+ * <li>Healer (green): heals the most wounded sister every 3.5s.</li>
  * <li>Curser (purple): marks the nearest player's spot for 1s, then weakens and slows whoever is still on it.</li>
- * <li>Bomber (red): throws a harming potion every 4s (each sister throws her own thing: a glob, a bottle, a wave).</li>
+ * <li>Bomber (red): throws a harming potion every 3s (each sister throws her own thing: a glob, a bottle, a wave).</li>
  * </ul>
  * Each action starts its clip early enough that the clip's release lands on the real moment, and a witch's cast is
  * dropped if she dies or loses the role before it lands. Kill the healer first. Ranged, so the anti-pillar teleport is
@@ -53,7 +53,7 @@ import io.papermc.paper.datacomponent.item.DyedItemColor;
  */
 public final class WitchCoven extends BossBehavior {
 
-    private static final io.github.amitelia.occultech.boss.Mechanic HARMING = io.github.amitelia.occultech.boss.Mechanic.of("WITCH_COVEN", "Potion of Harming", 6, io.github.amitelia.occultech.boss.Mechanic.Kind.MAGIC, true);
+    private static final io.github.amitelia.occultech.boss.Mechanic HARMING = io.github.amitelia.occultech.boss.Mechanic.of("WITCH_COVEN", "Potion of Harming", 8, io.github.amitelia.occultech.boss.Mechanic.Kind.MAGIC, true);
 
     private enum Role {
         HEALER("Healer", ChatColor.GREEN, Color.fromRGB(150, 214, 108)),
@@ -85,11 +85,11 @@ public final class WitchCoven extends BossBehavior {
     }
 
     private static final int ROTATE_INTERVAL = 300;
-    private static final int HEAL_INTERVAL = 80;
-    private static final int CURSE_INTERVAL = 100;
+    private static final int HEAL_INTERVAL = 70;
+    private static final int CURSE_INTERVAL = 80;
     private static final int CURSE_WARNING = 20;
     private static final double CURSE_RADIUS = 1.4;
-    private static final int BOMB_INTERVAL = 80;
+    private static final int BOMB_INTERVAL = 60;
     /** How long before its moment each clip starts: its release (the strike, the pour, the throw) lands on it. */
     private static final int ROTATE_LEAD = 10;
     private static final int HEAL_LEAD = 15;
@@ -132,7 +132,7 @@ public final class WitchCoven extends BossBehavior {
             double angle = Math.PI * 2 * i / 3;
             Location spot = at.clone().add(Math.cos(angle) * 2.5, 0, Math.sin(angle) * 2.5);
             Witch witch = fight.spawnBoss(all[i].name(), Witch.class, spot, w -> {
-                BossFight.setAttribute(w, Attribute.MAX_HEALTH, 80);
+                BossFight.setAttribute(w, Attribute.MAX_HEALTH, 100);
                 BossFight.setAttribute(w, Attribute.KNOCKBACK_RESISTANCE, 0.4);
                 BossFight.setAttribute(w, Attribute.FOLLOW_RANGE, 24);
                 w.setCustomNameVisible(true);
@@ -274,8 +274,8 @@ public final class WitchCoven extends BossBehavior {
                 Location at = player.getLocation();
                 if (at.getWorld() == curseMark.getWorld() && Math.abs(at.getY() - curseMark.getY()) < 2
                     && Math.hypot(at.getX() - curseMark.getX(), at.getZ() - curseMark.getZ()) <= reach) {
-                    player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 100, 0));
-                    player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 0));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 140, 0));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 80, 0));
                 }
             }
         }

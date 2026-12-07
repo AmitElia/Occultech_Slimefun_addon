@@ -32,9 +32,9 @@ then rerun the self-test. Each boss keeps its notes (problems reported, findings
 
 | Tier | Boss | Session done | Notes |
 |---|---|---|---|
-| 0 | Brood Mother | [ ] | fixes in (AI, damage, tracking, animations, egg model take 2: silk cocoon); self-test 647/0 on run-canvas, all Brood Mother checks pass on run-folia; pending: pack push, run-folia deploy of take 2, a played fight. [boss-fixes/brood-mother.md](boss-fixes/brood-mother.md) |
-| 0 | Volley | [ ] | |
-| 0 | Witch Coven | [ ] | |
+| 0 | Brood Mother | [ ] | fixes in (AI, damage, tracking, animations, egg model take 2: silk cocoon; 2026-12-07 harder: health 400, slam 29%, pounce 26%, faster pace); self-test 647/0 on run-canvas, all Brood Mother checks pass on run-folia; pending: pack push, run-folia deploy of take 2, a played fight. [boss-fixes/brood-mother.md](boss-fixes/brood-mother.md) |
+| 0 | Volley | [ ] | harder, same mechanics (health 200, arrow 8 = 15%, faster bursts, shots and wards); self-test 647/0 on run-canvas; pending: a played fight. [boss-fixes/volley.md](boss-fixes/volley.md) |
+| 0 | Witch Coven | [ ] | harder, same mechanics (health 100 each, harming 8 = 27%, faster throws, curses and heals); self-test 647/0 on run-canvas; pending: a played fight. [boss-fixes/witch-coven.md](boss-fixes/witch-coven.md) |
 | 0 | Mire Monarch (Elder of Ash) - gate | [ ] | |
 | 1 | The Unbound | [ ] | |
 | 1 | Night Matriarch | [ ] | |

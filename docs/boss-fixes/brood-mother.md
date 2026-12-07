@@ -93,3 +93,30 @@ their own end planes), no half-clear texels.
   same day before these changes, so they come from its state, not from this fix.
 - Not yet seen in a real client: the fight played end to end (tracking, bites, slam, pounce landing), the clips and
   the egg in game.
+
+## Harder, same mechanics (2026-12-07)
+Reported: "damage is underwhelming", "needs to be more difficult", "don't change any of the mechanics". Only numbers
+changed; no attack added, removed or reworked. Telegraph lengths stay: the slam lands and the pounce launches on
+their clips' frames (1.25 s, 1.0 s).
+
+| What | Was | Now |
+|---|---|---|
+| Health (Mythic `Health`, vanilla body) | 320 | 400 |
+| Fang slam damage (share) | 12 (26%) | 13 (29%) |
+| Pounce damage (share) | 10 (20%) | 12 (26%) |
+| Spiderling bite (share) / spiderling health | 4 (7%) / 12 | 5 (9%) / 16 |
+| Bite (share) | 9 (18%) | 9 (18%), already at the band's top |
+| Bite cooldown (frenzied) | 25 (20) ticks | 20 (16) |
+| Fang slam cooldown | 140 | 110 |
+| Pounce cooldown | 120 | 100 |
+| Egg sacs | every 240 | every 200 |
+| Web zone | every 160 | every 130 (webs last 160, so two can overlap) |
+
+`/occultech balance`: all four in band (151 attacks graded, 0 outside). Unit tests 79/0. Self-test on `run-canvas`: 647 passed, 0 failed.
+
+## Tier 0 band (proposal, not applied)
+Graded against the tier 0 kit (iron, Protection II, Normal), the hardest hits are now at the top of their bands:
+Bite 18% (band 8-18%), Fang slam 29% (12-30%), Potion of Harming 27% (12-30%). Any more damage per hit needs a wider
+tier 0 band. If the user wants that, a proposal: melee/projectile **10-22%**, telegraphed **15-35%**, adds 3-12%. Under it
+the next step would be Bite 11 (22%), Fang slam 15 (35%), Pounce 14 (32%), Arrow 10 (20%), Harming 10 (34%).
+

@@ -33,10 +33,10 @@ import io.github.amitelia.occultech.boss.Mechanic;
  * target), runs it down at a sprinting player's pace, turns to face it and bites from her own jaws, not the small
  * carrier's reach. She switches prey when someone else is much closer or when her prey is out of reach and someone
  * hurts her.</li>
- * <li>Bite: a quick snap every ~1.2 s while her prey is within her jaws' reach (the clip's rear-back is the tell).</li>
+ * <li>Bite: a quick snap every ~1 s (0.8 s frenzied) while her prey is within her jaws' reach (the clip's rear-back is the tell).</li>
  * <li>Fang Slam: up close she rears up on her hind legs (a 1.2 s wedge on the floor) and slams her front legs down.</li>
  * <li>Pounce: at range she crouches for 1 s over a mark under her prey, then leaps and lands on the mark.</li>
- * <li>Egg sacs: lays 2 sacs every 12 s (one from her abdomen, one across the arena); each hatches 3 cave spiders
+ * <li>Egg sacs: lays 2 sacs every 10 s (one from her abdomen, one across the arena); each hatches 3 cave spiders
  * after 6 s unless smashed (3 hits). The spiderlings hunt too.</li>
  * <li>Web zone: marks a player's spot (1.5 s warning), then a web slows anyone inside for 8 s.</li>
  * <li>Below 40% health she is frenzied: she runs and bites faster.</li>
@@ -47,9 +47,9 @@ import io.github.amitelia.occultech.boss.Mechanic;
 public final class BroodMother extends BossBehavior {
 
     private static final Mechanic BITE = Mechanic.of("BROOD_MOTHER", "Bite", 9, Mechanic.Kind.MELEE, false);
-    private static final Mechanic SLAM = Mechanic.of("BROOD_MOTHER", "Fang slam", 12, Mechanic.Kind.AREA, true);
-    private static final Mechanic POUNCE = Mechanic.of("BROOD_MOTHER", "Pounce", 10, Mechanic.Kind.AREA, true);
-    private static final Mechanic SPIDERLING = Mechanic.of("BROOD_MOTHER", "Spiderling bite", 4, Mechanic.Kind.ADD, false);
+    private static final Mechanic SLAM = Mechanic.of("BROOD_MOTHER", "Fang slam", 13, Mechanic.Kind.AREA, true);
+    private static final Mechanic POUNCE = Mechanic.of("BROOD_MOTHER", "Pounce", 12, Mechanic.Kind.AREA, true);
+    private static final Mechanic SPIDERLING = Mechanic.of("BROOD_MOTHER", "Spiderling bite", 5, Mechanic.Kind.ADD, false);
 
     private static final Color WEB = Color.fromRGB(235, 235, 235);
     private static final Color DANGER = Color.fromRGB(150, 30, 30);
@@ -59,20 +59,20 @@ public final class BroodMother extends BossBehavior {
     // ---- pace (ticks). Decisions run every 5 ticks, so these are multiples of 5.
     /** The spawn clip: she unfolds into her threat display before the first attack. */
     private static final int SPAWN_CLIP = 45;
-    private static final int SAC_INTERVAL = 240;
+    private static final int SAC_INTERVAL = 200;
     private static final int HATCH_DELAY = 120;
     /** The last stretch before a sac hatches: it starts to quiver. */
     private static final int HATCH_QUIVER = 40;
-    private static final int WEB_INTERVAL = 160;
+    private static final int WEB_INTERVAL = 130;
     private static final int WEB_WARNING = 30;
-    private static final int BITE_COOLDOWN = 25;
-    private static final int BITE_COOLDOWN_FRENZIED = 20;
+    private static final int BITE_COOLDOWN = 20;
+    private static final int BITE_COOLDOWN_FRENZIED = 16;
     /** From the start of the bite clip to the snap (the rear-back). */
     private static final int BITE_WINDUP = 5;
-    private static final int SLAM_COOLDOWN = 140;
+    private static final int SLAM_COOLDOWN = 110;
     private static final int SLAM_WARNING = 25;
     private static final int SLAM_RECOVER = 15;
-    private static final int POUNCE_COOLDOWN = 120;
+    private static final int POUNCE_COOLDOWN = 100;
     private static final int POUNCE_WARNING = 20;
     /** Ticks in the air: the pounce clip's flight (launch at 1.0 s, touchdown at 1.9 s). */
     private static final int LEAP_TICKS = 18;
@@ -135,7 +135,7 @@ public final class BroodMother extends BossBehavior {
             if (!fight.usesMythicBody()) {   // the Mythic body sets these in its mob file and stays unscaled under the model
                 s.setCustomName(ChatColor.DARK_RED + "Brood Mother");
                 s.setCustomNameVisible(true);
-                BossFight.setAttribute(s, Attribute.MAX_HEALTH, 320);
+                BossFight.setAttribute(s, Attribute.MAX_HEALTH, 400);
                 BossFight.setAttribute(s, Attribute.SCALE, 2.2);
                 BossFight.setAttribute(s, Attribute.MOVEMENT_SPEED, 0.37);
                 BossFight.setAttribute(s, Attribute.KNOCKBACK_RESISTANCE, 0.6);
@@ -558,7 +558,7 @@ public final class BroodMother extends BossBehavior {
         at.getWorld().spawnParticle(Particle.BLOCK, at, 20, 0.3, 0.3, 0.3, Material.COBWEB.createBlockData());
         for (int i = 0; i < 3; i++) {
             CaveSpider spider = fight.spawnAdd(CaveSpider.class, at, s -> {
-                BossFight.setAttribute(s, Attribute.MAX_HEALTH, 12);
+                BossFight.setAttribute(s, Attribute.MAX_HEALTH, 16);
                 s.setHealth(12);
                 fight.label(s, SPIDERLING);
             });
