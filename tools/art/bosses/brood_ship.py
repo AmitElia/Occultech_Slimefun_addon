@@ -36,8 +36,17 @@ def main():
     MODELS.mkdir(parents=True, exist_ok=True)
     (MODELS / f"{MODEL_ID}.bbmodel").write_text(json.dumps(rig, indent=1) + "\n", encoding="utf-8")
     egg_model = egg.build()
-    clash = [c for c in flicker_pairs(egg_model.cubes) if not (c[1].rsplit("_", 1)[0] == c[3].rsplit("_", 1)[0]
-                                                                 and c[1].rsplit("_", 1)[1] in "xyz")]
+    def buried(a, b):
+        """Pairs inside one bev mass: its core boxes, and edge pieces on opposite corners (their inner faces share a
+        plane through the middle of the mass, which the outer pieces cover)."""
+        (pa, ta), (pb, tb) = a.rsplit("_", 1), b.rsplit("_", 1)
+        if pa != pb:
+            return False
+        if ta in "xyz" and tb in "xyz":
+            return True
+        return len(ta) == len(tb) == 3 and ta[:2] == tb[:2] and {ta[2], tb[2]} in ({"1", "2"}, {"0", "3"})
+
+    clash = [c for c in flicker_pairs(egg_model.cubes) if not buried(c[1], c[3])]
     if clash:
         raise SystemExit(f"{egg.MODEL_ID}: faces that would flicker in game: {clash[:5]}")
     (MODELS / f"{egg.MODEL_ID}.bbmodel").write_bytes((egg.OUT / f"{egg.MODEL_ID}.bbmodel").read_bytes())

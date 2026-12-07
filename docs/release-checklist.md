@@ -32,7 +32,7 @@ then rerun the self-test. Each boss keeps its notes (problems reported, findings
 
 | Tier | Boss | Session done | Notes |
 |---|---|---|---|
-| 0 | Brood Mother | [ ] | fixes in (AI, damage, tracking, animations, egg model); self-test 647/0 on run-canvas, all Brood Mother checks pass on run-folia; pending: pack push, user review and a played fight. [boss-fixes/brood-mother.md](boss-fixes/brood-mother.md) |
+| 0 | Brood Mother | [ ] | fixes in (AI, damage, tracking, animations, egg model take 2: silk cocoon); self-test 647/0 on run-canvas, all Brood Mother checks pass on run-folia; pending: pack push, run-folia deploy of take 2, a played fight. [boss-fixes/brood-mother.md](boss-fixes/brood-mother.md) |
 | 0 | Volley | [ ] | |
 | 0 | Witch Coven | [ ] | |
 | 0 | Mire Monarch (Elder of Ash) - gate | [ ] | |

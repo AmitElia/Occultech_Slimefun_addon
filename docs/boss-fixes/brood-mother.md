@@ -72,16 +72,22 @@ the scripted arc (crouch 0-1.0 s, air 1.0-1.9 s, land, recover by 2.4 s); spawn 
 curls and twitches. Mythic: `BROOD_MOTHER_BITE`, `_SLAM_PREPARE`, `_FRENZY`; the old `~onAttack` bite is gone.
 
 ### 4. Egg sac model (`tools/art/bosses/brood_egg.py` -> `occultech_brood_egg`)
-A silk teardrop of two bevelled masses, a wax-and-silk puddle with tethers, a lit melted candle on top (her look),
-spiderling shadows in the silk and red eyes peeking out. Hits 1-2 tear off the silk wraps (`shard_0`, `shard_1`),
-hit 3 plays `shatter`; `quiver` plays for the last 2 s before hatching, `hatch` as it splits and the spiders climb
-out. `BossFight.FightObject.sounds(...)` gives it egg sounds instead of amethyst. Installed by `MythicPackInstaller`;
-the self-test checks it is drawn and stands on the floor. No flicker pairs, no half-clear texels.
+Take 1 (a silk teardrop on a wax puddle with a lit candle, level silk rings, eye cubes on its sides) was rejected on
+2026-12-07: it read as a birthday cake and the red eyes stuck out of the silk in the wrong places. Take 2, the
+"cocoon" (picked over a nodding two-mass egg): one upright bevelled silk mass on a cut-out orb web on the floor, two
+small sacs fused to its foot, and two silk threads a side pinning it down (`shard_0`, `shard_1`: hit 1 snaps one
+side's threads, hit 2 the other's, hit 3 plays `shatter`). The spiderlings are painted into the silk itself, a dark
+curled body and a pair of red eyes on each outward face, so nothing floats. The threads sit directly in the shard
+bones: BetterModel hides a bone but not its children. `quiver` plays for the last 2 s before hatching, `hatch` as it
+sags open. `BossFight.FightObject.sounds(...)` gives it egg sounds instead of amethyst. Installed by
+`MythicPackInstaller`; the self-test checks it is drawn and stands on the floor. No flicker pairs (bev edge pieces get
+their own end planes), no half-clear texels.
 
 ### Ship and tests
 - `brood_ship.py` ships the new clips and the egg; pack rebuilt with BetterModel's build (+27 egg files, sample
-  models filtered), published to the local pack clone (sha1 cb98d020, **not pushed**), jar rebuilt after the pack.
-- Unit tests 79/0. Self-test on `run-canvas` (the Canvas copy): 647 passed, 0 failed, including the new egg checks.
+  models filtered), published to the local pack clone (take 1: sha1 cb98d020; take 2: sha1 ab663980, **not pushed**), jar rebuilt after the pack.
+- Unit tests 79/0. Self-test on `run-canvas` (the Canvas copy): 647 passed, 0 failed, including the new egg checks
+  (take 1, and again with take 2 on 2026-12-07).
   On `run-folia` (the played world): 641 passed, 5 failed. Every Brood Mother check passes; the 5 failures (ghost
   shrine spot holds white concrete, Drowned Elder glide-back, Guardian Eye beam) already showed in that world earlier the
   same day before these changes, so they come from its state, not from this fix.

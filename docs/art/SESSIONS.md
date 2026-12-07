@@ -1283,3 +1283,8 @@ vanilla-textured room. Nexo furniture only (plan: `docs/art/furniture/christmas/
 wraps that tear off per hit, a lit candle, spiderling shadows and peeking eyes. Lit GIFs of both:
 `tools/art/bosses/brood_gif.py` -> `docs/art/bosses/brood_mother/fixes/lit/`. Shipped by `brood_ship.py`. Waiting for
 the user's review. Notes in `docs/boss-fixes/brood-mother.md`.
+
+Egg take 2 (2026-12-07): the user said take 1 read as a birthday cake and its eyes were misplaced. Rebuilt in
+`brood_egg.py` as a silk cocoon on a cut-out orb web, held by four threads, spiderlings and red eyes painted into the
+silk; the cocoon shape was picked over a nodding two-mass egg. Rejected on the way: thick guy-lines (sticks), cut-out
+web veils (paper cutouts), a 22.5-degree lean (a tipped crate).
