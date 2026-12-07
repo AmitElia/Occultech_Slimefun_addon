@@ -1274,3 +1274,12 @@ borrowed O4/O5 models for its beams and rings. New parts, all in O4's greys and 
 `tools/art/xmas/f1_style.py` -> `docs/art/furniture/christmas/f1_style/`: a red velvet armchair, a red and gold present and a
 decorated tree at 16 texels a block, painted to STYLE.md (top-left light, hue-shifted ramps, bevelled edges), rendered in a
 vanilla-textured room. Nexo furniture only (plan: `docs/art/furniture/christmas/plan.md`). Waiting for the user's approval.
+
+## Brood Mother bug-fix: animation pass 2 and the egg sac (2026-12-06)
+
+`tools/art/bosses/brood_s9.py` -> `docs/art/bosses/brood_mother/fixes/animation/`: every clip re-authored as motion
+(planted-foot leg IK, spring follow-through, the walk sized to her 5.9 blocks/s chase), new `slam` and `frenzy`.
+`tools/art/bosses/brood_egg.py` -> `docs/art/bosses/brood_mother/egg/`: `occultech_brood_egg`, a silk teardrop with
+wraps that tear off per hit, a lit candle, spiderling shadows and peeking eyes. Lit GIFs of both:
+`tools/art/bosses/brood_gif.py` -> `docs/art/bosses/brood_mother/fixes/lit/`. Shipped by `brood_ship.py`. Waiting for
+the user's review. Notes in `docs/boss-fixes/brood-mother.md`.

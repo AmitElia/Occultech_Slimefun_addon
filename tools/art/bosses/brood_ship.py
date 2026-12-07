@@ -1,7 +1,8 @@
 """Brood Mother redesign, session 8: ship her.
 
 - src/main/models/occultech_brood_mother.bbmodel: the session 7 rig (painted, glowing eyes and flames, hair cards,
-  hitbox, the nine clips), without the six held test poses of session 3.
+  hitbox) with the bug-fix session's clips (brood_s9.py: planted-foot IK, the chase-speed walk, slam, frenzy);
+- src/main/models/occultech_brood_egg.bbmodel: her egg sac (brood_egg.py).
 - Refuses to ship if any two faces share a plane (they flicker in game; bosskit.checks.flicker_pairs).
 
 Run from the repository root after the session scripts: python tools/art/bosses/brood_ship.py
@@ -14,11 +15,11 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "art"))
 from bosskit.bbmodel import rename_group  # noqa: E402
 from bosskit.checks import flicker_pairs  # noqa: E402
-from bosses import brood_s3 as s3, brood_s4 as s4, brood_s7 as s7  # noqa: E402
+from bosses import brood_egg as egg, brood_s3 as s3, brood_s4 as s4, brood_s9 as s9  # noqa: E402
 
 MODELS = ROOT / "src/main/models"
 MODEL_ID = "occultech_brood_mother"
-RIG = ROOT / "docs/art/bosses/brood_mother/overhaul/s7_animation" / f"{s3.MODEL_ID}.bbmodel"
+RIG = s9.OUT / f"{s3.MODEL_ID}.bbmodel"
 
 
 def main():
@@ -27,13 +28,19 @@ def main():
         raise SystemExit(f"{MODEL_ID}: faces that would flicker in game: {clash[:5]}")
     rig = json.loads(RIG.read_text(encoding="utf-8"))
     rig["name"] = MODEL_ID
-    clips = set(s7.clips())
-    rig["animations"] = [a for a in rig["animations"] if a["name"] in clips]   # the held test poses stay in review
+    clips = {c.name for c in s9.clip_set(s9.Rig())}
+    rig["animations"] = [a for a in rig["animations"] if a["name"] in clips]
     # BetterModel's "h" tag turns only the head bone; "hi" (head with children) turns what hangs off it too, so the
     # eyes, jaws and anything else on the head follow where she looks
     rename_group(rig, "h_head", "hi_head")
     MODELS.mkdir(parents=True, exist_ok=True)
     (MODELS / f"{MODEL_ID}.bbmodel").write_text(json.dumps(rig, indent=1) + "\n", encoding="utf-8")
+    egg_model = egg.build()
+    clash = [c for c in flicker_pairs(egg_model.cubes) if not (c[1].rsplit("_", 1)[0] == c[3].rsplit("_", 1)[0]
+                                                                 and c[1].rsplit("_", 1)[1] in "xyz")]
+    if clash:
+        raise SystemExit(f"{egg.MODEL_ID}: faces that would flicker in game: {clash[:5]}")
+    (MODELS / f"{egg.MODEL_ID}.bbmodel").write_bytes((egg.OUT / f"{egg.MODEL_ID}.bbmodel").read_bytes())
     print(json.dumps({"model": MODEL_ID, "animations": [a["name"] for a in rig["animations"]],
                       "elements": len(rig["elements"])}))
 

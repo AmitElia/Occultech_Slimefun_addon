@@ -39,7 +39,7 @@ public final class MythicPackInstaller {
         "Mobs/Gallus.yml", "Skills/Gallus.yml"
     };
     private static final String[] MODELS = {
-        "occultech_volley.bbmodel", "occultech_volley_ward.bbmodel", "occultech_brood_mother.bbmodel",
+        "occultech_volley.bbmodel", "occultech_volley_ward.bbmodel", "occultech_brood_mother.bbmodel", "occultech_brood_egg.bbmodel",
         "occultech_witch_coven_cauldron.bbmodel", "occultech_witch_coven_bottles.bbmodel", "occultech_witch_coven_pot.bbmodel",
         "occultech_the_unbound.bbmodel", "occultech_night_matriarch.bbmodel",
         "occultech_masquerade.bbmodel", "occultech_masquerade_jack.bbmodel",

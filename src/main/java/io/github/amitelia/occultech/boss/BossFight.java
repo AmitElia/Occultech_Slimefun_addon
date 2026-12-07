@@ -205,6 +205,9 @@ public final class BossFight {
         private int hits;
         /** Breaks without the generic crit, soul burst and amethyst sounds: the behavior's onBreak draws its own. */
         private boolean quiet;
+        private Sound hitSound = Sound.BLOCK_AMETHYST_BLOCK_HIT;
+        private Sound breakSound = Sound.BLOCK_AMETHYST_BLOCK_BREAK;
+        @Nullable private Color burstColor = Color.fromRGB(180, 140, 255);
 
         private FightObject(ItemDisplay display, Interaction hitbox, int hits, Runnable onBreak, @Nullable Prop prop) {
             this.display = display;
@@ -240,6 +243,14 @@ public final class BossFight {
             return this;
         }
 
+        /** The sounds of a hit and of the break, and the break's burst colour (null: none): amethyst by default. */
+        public FightObject sounds(Sound hit, Sound broken, @Nullable Color burst) {
+            hitSound = hit;
+            breakSound = broken;
+            burstColor = burst;
+            return this;
+        }
+
         void hit() {
             if (quiet) {
                 if (--hits > 0) {
@@ -254,7 +265,7 @@ public final class BossFight {
             }
             if (--hits > 0) {
                 display.getWorld().spawnParticle(Particle.CRIT, display.getLocation(), 8, 0.2, 0.2, 0.2, 0.1);
-                display.getWorld().playSound(display.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_HIT, 1F, 1.2F);
+                display.getWorld().playSound(display.getLocation(), hitSound, 1F, 1.2F);
                 if (prop != null) {
                     prop.hidePart("shard_" + (maxHits - hits - 1));   // one piece breaks off per hit
                     prop.animate("hit");
@@ -262,8 +273,10 @@ public final class BossFight {
                 return;
             }
             display.getWorld().spawnParticle(Particle.BLOCK, display.getLocation(), 20, 0.3, 0.3, 0.3, Material.COBWEB.createBlockData());
-            display.getWorld().playSound(display.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1F, 0.8F);
-            AirEffects.burst(BossFight.this, display.getLocation().clone().add(0, 0.6, 0), AirEffects.Burst.SOUL, Color.fromRGB(180, 140, 255), 2.4F);
+            display.getWorld().playSound(display.getLocation(), breakSound, 1F, 0.8F);
+            if (burstColor != null) {
+                AirEffects.burst(BossFight.this, display.getLocation().clone().add(0, 0.6, 0), AirEffects.Burst.SOUL, burstColor, 2.4F);
+            }
             if (prop != null) {
                 // the shatter plays out, then the model goes; the hitbox and the object are gone at once
                 prop.animate("shatter");

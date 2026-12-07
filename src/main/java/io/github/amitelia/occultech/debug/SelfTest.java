@@ -1030,6 +1030,15 @@ final class SelfTest {
             check("the Brood Mother's Mythic carrier stays unscaled under the model", carrier != null
                 && Math.abs(carrier.getAttribute(org.bukkit.attribute.Attribute.SCALE).getValue() - 1.0) < 0.001,
                 carrier == null ? "no carrier" : "scale " + carrier.getAttribute(org.bukkit.attribute.Attribute.SCALE).getValue());
+            if (io.github.amitelia.occultech.integration.mythic.BetterModelVisuals.available("occultech_brood_egg")) {
+                // she lays her first sacs at once; spawn one the way she does and check the model draws it
+                BossFight.FightObject sac = currentFight.spawnObject(altar.getLocation().add(3.5, 1, 0.5), "occultech_brood_egg",
+                    org.bukkit.Material.SNIFFER_EGG, 1.3F, 1.5F, 1.6F, 3, () -> { });
+                check("the Brood Mother's egg sacs are drawn by the egg model", sac.hasProp(), "vanilla look");
+                check("an egg sac stands on the ground", sac.location().clone().subtract(0, 0.6, 0).getBlock().getType().isSolid(),
+                    "floating at y " + sac.location().getY());
+                sac.remove();
+            }
         }
         if ("THE_UNBOUND".equals(bossId) && currentFight.usesMythicBody()
             && plugin.getServer().getPluginManager().isPluginEnabled("BetterModel")

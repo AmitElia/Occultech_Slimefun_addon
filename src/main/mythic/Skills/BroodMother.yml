@@ -1,7 +1,22 @@
 # Look and sound only. BroodMother.java decides when each of these runs, telegraphs, and deals every hit.
+BROOD_MOTHER_BITE:
+  Skills:
+  # the 0.25 s rear-back is the tell; the server checks her reach at the snap
+  - state{m=occultech_brood_mother;s=bite} @self
+  - sound{s=entity.spider.ambient;v=1.2;p=1.4} @self
+BROOD_MOTHER_SLAM_PREPARE:
+  Skills:
+  # she rears up on her hind legs through the 1.25 s wedge, then slams her front legs down on it
+  - state{m=occultech_brood_mother;s=slam} @self
+BROOD_MOTHER_FRENZY:
+  Skills:
+  # below 40% she shrieks and shakes; from then on she runs and bites faster
+  - state{m=occultech_brood_mother;s=frenzy} @self
+  - sound{s=entity.spider.death;v=2;p=0.5} @self
+  - particles{p=angry_villager;a=6;hs=1;vs=0.4;y=2.2} @self
 BROOD_MOTHER_POUNCE_PREPARE:
   Skills:
-  # the 1 s tell (head up, front legs high, jaws wide), the leap the server throws her into, the landing
+  # the 1 s tell (head up, front legs high, jaws wide), the 0.9 s arc the server flies her along, the landing
   - state{m=occultech_brood_mother;s=pounce} @self
 BROOD_MOTHER_WEB_PREPARE:
   Skills:
